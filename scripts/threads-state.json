@@ -34,7 +34,7 @@
     "sm_250823_c66b51"
   ],
   "counters": {
-    "family": 1,
+    "family": 2,
     "kids": 2,
     "snap": 1
   },
@@ -93,6 +93,15 @@
         "id": "18128090128715060",
         "permalink": "https://www.threads.com/@studio_mean/post/DgVUP3oGm5p",
         "postedAt": "2026-11-29T16:59:59.448Z"
+      }
+    },
+    "sm_260530_0b9a01": {
+      "category": "family",
+      "variant": "family-2",
+      "en": {
+        "id": "18123344560954428",
+        "permalink": "https://www.threads.com/@studio_mean/post/DgV7l6jlNSk",
+        "postedAt": "2026-11-29T22:43:49.349Z"
       }
     }
   }
