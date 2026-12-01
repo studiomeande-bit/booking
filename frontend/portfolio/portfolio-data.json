@@ -1,6 +1,6 @@
 {
   "generatedAt": "2026-04-28T21:20:20.660583+00:00",
-  "total": 176,
+  "total": 180,
   "dedupedRemoved": 8,
   "categories": [
     {
@@ -33,6 +33,46 @@
     }
   ],
   "photos": [
+    {
+      "id": "sm_260830_288406_01",
+      "name": "sm_260830_288406_01.jpg",
+      "category": "snap",
+      "categoryLabel": "Snap",
+      "folderName": "스냅",
+      "timestamp": 1793285149000,
+      "w": 960,
+      "h": 1440
+    },
+    {
+      "id": "sm_260830_288406_02",
+      "name": "sm_260830_288406_02.jpg",
+      "category": "snap",
+      "categoryLabel": "Snap",
+      "folderName": "스냅",
+      "timestamp": 1793285120000,
+      "w": 960,
+      "h": 1440
+    },
+    {
+      "id": "sm_260830_288406_03",
+      "name": "sm_260830_288406_03.jpg",
+      "category": "snap",
+      "categoryLabel": "Snap",
+      "folderName": "스냅",
+      "timestamp": 1795560300000,
+      "w": 960,
+      "h": 1440
+    },
+    {
+      "id": "sm_260830_288406_04",
+      "name": "sm_260830_288406_04.jpg",
+      "category": "snap",
+      "categoryLabel": "Snap",
+      "folderName": "스냅",
+      "timestamp": 1795547993000,
+      "w": 960,
+      "h": 1440
+    },
     {
       "id": "sm_261014_b2f07f_01",
       "name": "sm_261014_b2f07f_01.jpg",
