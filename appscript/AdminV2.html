@@ -11772,8 +11772,8 @@ function viewSubmission(rowIndex){
         const printLabel=escHtml(getPhotoPrintLabel(p));
         /* 다인 컷 — 프로필은 인원수만큼 보정 슬롯을 쓴다(2026-09-23). 리터처가 "이 컷은 3인 보정"
            을 한눈에 봐야 하므로 사진번호 옆에 붙인다. 1인은 기본값이라 표시하지 않는다. */
-        const persons=Math.min(3,Math.max(1,parseInt(p&&p.persons,10)||1));
-        const personChip=persons>1?`<span style="background:#e0e7ff;color:#3730a3;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700;white-space:nowrap;">${persons>=3?'3인 이상':persons+'인'}</span>`:'';
+        const persons=Math.min(6,Math.max(1,parseInt(p&&p.persons,10)||1));   // 백일·돌은 정확한 인원(최대 6)을 받는다(2026-12-02)
+        const personChip=persons>1?`<span style="background:#e0e7ff;color:#3730a3;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700;white-space:nowrap;">${persons===3?'3인 이상':persons+'인'}</span>`:'';
         const marksHtml=renderSelectMarksOverlay(p);   // 고객이 사진 위에 그린 동그라미(2026-10-14) — 셀렉 화면과 같은 % 좌표로 다시 그린다
         return `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;display:flex;gap:10px;align-items:flex-start;"><span style="background:#dbeafe;color:#1e40af;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700;white-space:nowrap;">${num}번</span>${personChip}<div style="display:flex;flex-direction:column;gap:4px;min-width:0;"><span style="display:inline-block;font-size:11px;font-weight:700;color:#7c5a12;background:#fef3c7;border-radius:999px;padding:2px 8px;width:max-content;">${printLabel}</span>${note?`<span style="font-size:12px;color:#475569;white-space:pre-line;">${note}</span>`:'<span style="font-size:11px;color:#94a3b8;">요청사항 없음</span>'}${p&&p.noteKo?`<span style="font-size:12px;color:#3730a3;background:#eef2ff;border-radius:6px;padding:4px 8px;white-space:pre-line;"><b>🇰🇷 번역</b> ${escHtml(p.noteKo)}</span>`:''}${marksHtml}</div></div>`;
       }).join('')}</div>`
@@ -11809,6 +11809,7 @@ function viewSubmission(rowIndex){
     const numText=p.photoNum?`${escHtml(String(p.photoNum))}번 · `:'';
     extrasHtml+=`<div style="padding:8px 0;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;"><span>${numText}${escHtml(p.label||'인화')} ×${qty}${tier}</span><span><b style="${free?'color:#0f766e;':''}">${free?'무료(기본제공)':amount+'€'}</b></span></div>`;
   });
+  if(Number(sel.extraOtherAmt)>0) extrasHtml+=`<div style="padding:8px 0;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;"><span>급행 · 동반 인원 보정(백일·돌)</span><span><b>${sel.extraOtherAmt}€</b></span></div>`;
   if(sel.totalExtra>0) extrasHtml+=`<div style="padding:10px 0;display:flex;justify-content:space-between;font-weight:700;"><span>총 추가금액</span><span style="color:#ef4444;">${sel.totalExtra}€</span></div>`;
   document.getElementById('submissionExtras').innerHTML=extrasHtml
     ?`<div style="font-weight:700;font-size:13px;margin-bottom:8px;">출력 작업 지시서 · 추가 주문</div>

@@ -27267,6 +27267,7 @@ function getSelectSession(sessionId){
     let bookingAddress='';
     let bookingPayMethod='';
     let bookingOptionCell='';   // 급행을 예약 때 샀는지(옵션 열 express) — 셀렉에서 두 번 팔지 않게
+    let companionFee=0;         // 백일·돌 프로필 동반 인원 보정비(2026-12-02) — 화면 미러용
     let selectWithdrawUrl=buildSelectWithdrawUrl_(0,null);
     try{
       const bri=parseInt(row[SELECT_COL['예약장부행']])||0;
@@ -27278,6 +27279,7 @@ function getSelectSession(sessionId){
         bookingAddress=String(bRow[BOOKING_COL['고객주소']]||'');
         bookingPayMethod=String(bRow[BOOKING_COL['결제수단']]||'');
         bookingOptionCell=String(bRow[BOOKING_COL['옵션']]||'');
+        companionFee=selectCompanionFeeForRow_(row,null,bRow);
       }
     }catch(e){}
     _timing.booking=Date.now()-_t0;
@@ -27294,6 +27296,7 @@ function getSelectSession(sessionId){
       productDescription:productDescription,
       baseRetouchCount:parseInt(row[SELECT_COL['기본보정수']])||0,
       retouchPrice:parseInt(row[SELECT_COL['리터칭단가']])||10,
+      companionFee:companionFee,
       volumeTiers:{retouch:getSelectVolumeTiers_('retouch'),print:getSelectVolumeTiers_('print')},
       existingRatings:(function(){
         try{
@@ -27577,14 +27580,47 @@ function selectNoteWithMarks_(note,marks){
   const lines=(marks||[]).map(function(m,i){ return '◎'+(SELECT_MARK_NUMS_[i]||(i+1))+(m.t?' '+m.t:'')+' ('+selectMarkPosLabel_(m)+')'; });
   return [base].concat(lines).filter(Boolean).join('\n');
 }
+/* 인원 상한 6 — 백일·돌 프로필은 함께 나온 사람마다 요금이 붙어 정확한 수가 필요하다(2026-12-02).
+   슬롯 차감(일반 프로필)은 종전대로 3에서 멈춘다(selectPhotoRetouchSlots_). */
+const SELECT_PERSONS_MAX_=6;
 function normalizeSelectPersons_(value){
   const n=parseInt(value,10);
   if(!(n>1)) return 1;
-  return n>3?3:n;
+  return n>SELECT_PERSONS_MAX_?SELECT_PERSONS_MAX_:n;
 }
 /* 이 사진이 소비하는 보정 슬롯 수. perPerson 이 아니면 항상 1(= 종전 동작). */
 function selectPhotoRetouchSlots_(photo,perPerson){
-  return perPerson?normalizeSelectPersons_(photo&&photo.persons):1;
+  return perPerson?Math.min(3,normalizeSelectPersons_(photo&&photo.persons)):1;
+}
+/* ===== 백일·돌 프로필 동반 인원 보정비 (사장님 확정 2026-12-02) =====
+ * 백일·돌 프로필은 아기 1인 기준. 한 컷 = 보정 1장(슬롯 차감 없음)이고, 아기 말고 함께 나온 사람
+ * (가족·형제)은 1명당 €15 를 따로 받는다. 포함 장수를 넘는 아기 단독 컷은 종전 리터칭단가(€10).
+ * 급행처럼 **볼륨 할인 밖**의 별도 금액이다. 서비스컷(스튜디오가 준 무료 컷)과 빈 행은 받지 않는다.
+ * 적용 대상: 촬영종류 prof + 예약 요청사항의 백일/돌 표기 + **이 날 이후 만든 셀렉 세션**
+ * (이미 보낸 세션의 금액이 재제출 때 바뀌지 않게). 화면 미러는 select.js companionTotals. */
+const SELECT_COMPANION_RETOUCH_FEE_=15;
+const SELECT_COMPANION_FEE_FROM_='2026-12-02';
+function selectCompanionFeeForRow_(row,bookingSheet,bookingRowData){
+  try{
+    if(!row||String(row[SELECT_COL['촬영종류']]||'').trim().toLowerCase()!=='prof') return 0;
+    const created=parseDateSafe_(row[SELECT_COL['생성일시']]).str.slice(0,10);
+    if(!created||created<SELECT_COMPANION_FEE_FROM_) return 0;
+    const bRow=parseInt(row[SELECT_COL['예약장부행']],10);
+    if(!(bRow>1)) return 0;
+    const bk=bookingRowData||(bookingSheet||ensureSheets_().bookingSheet).getRange(bRow,1,1,CONFIG.BOOKING_HEADERS.length).getValues()[0];
+    const t=parseBookingBabyTypeFromRow_(bk);
+    return (t==='baekil'||t==='dol')?SELECT_COMPANION_RETOUCH_FEE_:0;
+  }catch(e){ return 0; }
+}
+function computeSelectCompanionFee_(photos,fee){
+  const f=Math.max(0,Number(fee)||0);
+  let count=0;
+  if(f>0) (photos||[]).forEach(function(p){
+    if(!p||p.isService) return;
+    if(String(p.num||'').trim()===''&&String(p.note||'').trim()==='') return;
+    count+=normalizeSelectPersons_(p.persons)-1;
+  });
+  return {count:count,fee:f,amount:roundCurrency_(count*f)};
 }
 /* ====== 셀렉 볼륨 할인 (2026-08-09 사장님 지시: 많이 담을수록 할인 → 객단가 상승 유도) ======
  * 구간은 설정 시트로 조정 가능(형식 "장수:퍼센트,장수:퍼센트,..."), 없으면 아래 기본값.
@@ -27678,12 +27714,13 @@ function computeSelectExtraRetouch_(photos,baseCount,caps){
 
 /** 제출·수정 공용 — 보정 무료 슬롯 캡. 동의는 제출값 우선(시트는 아직 갱신 전일 수 있다),
  *  둘 다 없으면 미동의로 본다(priceSelectPrints_ 의 agreedMarketing 판정과 동일 규칙). */
-function buildSelectRetouchCaps_(sub,row){
+function buildSelectRetouchCaps_(sub,row,companionFee){
   var agreed=/^y/i.test(String((sub&&sub.marketing)||'').trim())
     || (!(sub&&sub.marketing) && /^y/i.test(String((row&&row[SELECT_COL['마케팅동의']])||'').trim()));
   return{
     marketingAgreed:agreed,
-    perPerson:isSelectPerPersonRetouchGroup_(row&&row[SELECT_COL['촬영종류']]),
+    // 백일·돌 프로필(동반 인원 요금)은 한 컷 = 1슬롯 — 인원은 computeSelectCompanionFee_ 가 따로 받는다
+    perPerson:isSelectPerPersonRetouchGroup_(row&&row[SELECT_COL['촬영종류']])&&!(Number(companionFee)>0),
     bonusCap:normalizeSelectMarketingBonusCount_(
       row&&row[SELECT_COL['마케팅보너스수']],row&&row[SELECT_COL['촬영종류']],row&&row[SELECT_COL['상품']]),
     serviceCap:Math.max(0,parseInt(row&&row[SELECT_COL['서비스컷수']],10)||0)
@@ -28024,16 +28061,19 @@ function buildSelectPhotoLineHtml_(photo,scopeLimited,lang){
 
 /* 관리자 알림의 '보정선택' 칸 — 제출·수정 알림이 같은 문구를 써야 해서 한 곳에 둔다.
    prof 다인 컷은 장수와 슬롯이 다르므로(3장 신청인데 5슬롯) 둘 다 보여준다. */
-function buildSelectRetouchSummaryHtml_(row,photos,extraRetouch,extraRetouchAmt){
+function buildSelectRetouchSummaryHtml_(row,photos,extraRetouch,extraRetouchAmt,companion){
   const real=selectRealRetouchPhotos_(photos);
   if(!real.length) return '<b style="color:#b45309;">보정 없음 — 출력만(원본)</b>';
-  const perPerson=isSelectPerPersonRetouchGroup_(row&&row[6]);
+  const perPerson=isSelectPerPersonRetouchGroup_(row&&row[6])&&!(companion&&Number(companion.fee)>0);   // 백일·돌은 한 컷 = 1장
   const slots=real.reduce(function(sum,p){return sum+selectPhotoRetouchSlots_(p,perPerson);},0);
   const base=parseInt(row&&row[SELECT_COL['기본보정수']],10)||0;
   const head=perPerson&&slots!==real.length
     ? `${real.length}컷 · <b>보정 ${slots}장분</b>(인원 기준 · 기본 ${base}장)`
     : `${real.length}장`;
-  return `${head} (추가 ${extraRetouch}장 × ${row[9]}€ = ${extraRetouchAmt}€)`;
+  const comp=(companion&&companion.count>0)
+    ? ` · <b>동반 인원 ${companion.count}명 × ${companion.fee}€ = ${companion.amount}€</b>(백일·돌 프로필)`
+    : '';
+  return `${head} (추가 ${extraRetouch}장 × ${row[9]}€ = ${extraRetouchAmt}€)${comp}`;
 }
 function normalizeSelectCaptureOneNumber_(value){
   const raw=String(value==null?'':value).trim();
@@ -30468,7 +30508,9 @@ function submitPhotoSelection(sessionId,sub){
     const photocard=normalizeSelectPhotocard_(sub.photocard,row);
     const baseCount=parseInt(row[SELECT_COL['기본보정수']])||0;
     const retouchPrice=parseInt(row[SELECT_COL['리터칭단가']])||10;
-    const extraRetouch=computeSelectExtraRetouch_(photos,baseCount,buildSelectRetouchCaps_(sub,row));
+    const companionFee=selectCompanionFeeForRow_(row,sheets.bookingSheet);   // 백일·돌 프로필만 >0 (2026-12-02)
+    const extraRetouch=computeSelectExtraRetouch_(photos,baseCount,buildSelectRetouchCaps_(sub,row,companionFee));
+    const companion=computeSelectCompanionFee_(photos,companionFee);          // 동반 인원 보정비 — 급행처럼 볼륨 할인 밖
     const extraRetouchAmtRaw=extraRetouch*retouchPrice;
     const priced=priceSelectPrints_(sub,row,decoupled);
     const prints=priced.prints;
@@ -30496,7 +30538,7 @@ function submitPhotoSelection(sessionId,sub){
     const extraPrintsAmt=roundCurrency_(extraPrintsAmtRaw-printVd.discount);
     const expressInfo=getSelectExpressInfo_(row);
     const expressAmt=computeSelectExpressAmt_(expressInfo,sub,photos);   // 셀렉 때 급행 — 서버 재계산, 볼륨 할인 밖
-    const totalExtra=roundCurrency_(extraRetouchAmt+extraPrintsAmt+expressAmt);
+    const totalExtra=roundCurrency_(extraRetouchAmt+extraPrintsAmt+expressAmt+companion.amount);
     const delivery=validateSelectDelivery_(sub,row[SELECT_COL['픽업캘린더ID']],row,prints,photocard,priced.deliveryDriverItems);
     const rowNum=idx+2;
     const pickupEventId=syncSelectPickupEvent_(row[SELECT_COL['픽업캘린더ID']],row,sessionId,delivery);
@@ -30514,7 +30556,7 @@ function submitPhotoSelection(sessionId,sub){
       delivery.mailAddressText||delivery.mailAddress||'',
       pickupEventId||''
     ]]);
-    const earlyStartVal=recordSelectEarlyStart_(sheets.ss,selSh,rowNum,sub,extraRetouch+(expressAmt>0?1:0),now);
+    const earlyStartVal=recordSelectEarlyStart_(sheets.ss,selSh,rowNum,sub,extraRetouch+(expressAmt>0?1:0)+(companion.amount>0?1:0),now);
     const saveCheck=verifySelectSubmissionSaved_(selSh,rowNum,photos.length,submittedStatus);
     const bookingRow=parseInt(row[SELECT_COL['예약장부행']]);
     let extraInvoiceNumber='';
@@ -30530,7 +30572,7 @@ function submitPhotoSelection(sessionId,sub){
           : '/우편수령';
         const photocardSummary=photocard?`/포토카드:${photocard.frontNum||'-'}-${photocard.backNum||'-'}`:'';
         const printChargeCount=prints.length+(printUpgrade.items||[]).length;
-        const summary=`[셀렉${now.slice(0,10)}]보정${selectRealRetouchPhotos_(photos).length}장(+${extraRetouch})${printChargeCount?'/출력'+printChargeCount+'건':''}${photocardSummary}${selectMarketing==='Y'?'/마케팅동의':''}${deliverySummary}`;
+        const summary=`[셀렉${now.slice(0,10)}]보정${selectRealRetouchPhotos_(photos).length}장(+${extraRetouch})${companion.count?'/동반'+companion.count+'명':''}${printChargeCount?'/출력'+printChargeCount+'건':''}${photocardSummary}${selectMarketing==='Y'?'/마케팅동의':''}${deliverySummary}`;
         bSh.getRange(bookingRow,19).setValue(existing?existing+' | '+summary:summary);
       }catch(e){}
     }
@@ -30545,7 +30587,7 @@ function submitPhotoSelection(sessionId,sub){
     }
     if(totalExtra>0){
       try{
-          syncSelectPrintOrder_(sheets.printSheet,sessionId,row,prints,extraRetouch,retouchPrice,totalExtra,now,printUpgrade.items,expressAmt>0?['급행 작업×1('+expressAmt+'€)']:[]);
+          syncSelectPrintOrder_(sheets.printSheet,sessionId,row,prints,extraRetouch,retouchPrice,totalExtra,now,printUpgrade.items,(expressAmt>0?['급행 작업×1('+expressAmt+'€)']:[]).concat(companion.amount>0?['동반 인원 보정×'+companion.count+'('+companion.amount+'€)']:[]));
       }catch(e){}
       if(shouldIssueExtraInvoice){
         try{
@@ -30561,6 +30603,7 @@ function submitPhotoSelection(sessionId,sub){
             items.push({description:`${p.photoNum}번 ${p.label}`,qty:Number(p.qty)||1,unitGross:Number(p.price)||0});
           });
           if(expressAmt>0) items.push({description:'급행 작업 (보정본 셀렉 후 3일)',qty:1,unitGross:expressAmt});
+          if(companion.amount>0) items.push({description:`동반 인원 보정 ${companion.count}명 (백일·돌 프로필, 1명당 €${companion.fee})`,qty:companion.count,unitGross:companion.fee});
           if(retouchVd.discount>0) items.push({description:`볼륨 할인 — 추가 보정 ${extraRetouch}장 (-${retouchVd.percent}%)`,qty:1,unitGross:-retouchVd.discount,isDiscount:true});
           if(printVd.discount>0) items.push({description:`볼륨 할인 — 인화 ${chargedPrintUnits}장 (-${printVd.percent}%)`,qty:1,unitGross:-printVd.discount,isDiscount:true});
           const res=createInvoiceRecord_({
@@ -30591,23 +30634,25 @@ function submitPhotoSelection(sessionId,sub){
       }
     }else{
       try{
-        syncSelectPrintOrder_(sheets.printSheet,sessionId,row,prints,extraRetouch,retouchPrice,totalExtra,now,printUpgrade.items,expressAmt>0?['급행 작업×1('+expressAmt+'€)']:[]);
+        syncSelectPrintOrder_(sheets.printSheet,sessionId,row,prints,extraRetouch,retouchPrice,totalExtra,now,printUpgrade.items,(expressAmt>0?['급행 작업×1('+expressAmt+'€)']:[]).concat(companion.amount>0?['동반 인원 보정×'+companion.count+'('+companion.amount+'€)']:[]));
       }catch(e){}
     }
     bumpCalCacheVer_();
     try{lock.releaseLock();}catch(e){} lockHeld=false;
-    sendSelectSubmitAlert_(row,photos,displayPrints,extraRetouch,extraRetouchAmt,extraPrintsAmt,totalExtra,selectMarketing,delivery,photocard,[],{retouch:retouchVd,print:printVd,total:roundCurrency_(retouchVd.discount+printVd.discount),express:{amt:expressAmt,atBooking:expressInfo.boughtAtBooking,submittedAt:now}},earlyStartVal);
+    sendSelectSubmitAlert_(row,photos,displayPrints,extraRetouch,extraRetouchAmt,extraPrintsAmt,totalExtra,selectMarketing,delivery,photocard,[],{retouch:retouchVd,print:printVd,total:roundCurrency_(retouchVd.discount+printVd.discount),express:{amt:expressAmt,atBooking:expressInfo.boughtAtBooking,submittedAt:now},companion:companion},earlyStartVal);
     if(!sub.suppressCustomerEmail){
-      try{sendCustomerSelectReceipt_(row,photos,displayPrints,extraRetouch,extraRetouchAmt,extraPrintsAmt,totalExtra,selectMarketing,delivery,photocard,[],{retouch:retouchVd,print:printVd,total:roundCurrency_(retouchVd.discount+printVd.discount),express:{amt:expressAmt,atBooking:expressInfo.boughtAtBooking,submittedAt:now}},false,earlyStartVal);}catch(e){Logger.log('고객 영수증 메일 오류:'+e.message);try{logMessage_({channel:'select',direction:'outbound',type:'receipt',to:String(row[3]||''),subject:'셀렉 접수확인 메일 실패 — '+row[2],status:'실패',meta:{error:String(e.message||e)}});}catch(_){}}
+      try{sendCustomerSelectReceipt_(row,photos,displayPrints,extraRetouch,extraRetouchAmt,extraPrintsAmt,totalExtra,selectMarketing,delivery,photocard,[],{retouch:retouchVd,print:printVd,total:roundCurrency_(retouchVd.discount+printVd.discount),express:{amt:expressAmt,atBooking:expressInfo.boughtAtBooking,submittedAt:now},companion:companion},false,earlyStartVal);}catch(e){Logger.log('고객 영수증 메일 오류:'+e.message);try{logMessage_({channel:'select',direction:'outbound',type:'receipt',to:String(row[3]||''),subject:'셀렉 접수확인 메일 실패 — '+row[2],status:'실패',meta:{error:String(e.message||e)}});}catch(_){}}
     }
     return{
       ok:true,
       totalExtra,
       expressAmt,
+      companionAmt:companion.amount,
+      companionCount:companion.count,
       extraRetouch,
       extraRetouchAmt,
       extraPrintsAmt,
-      volumeDiscount:{retouch:retouchVd,print:printVd,total:roundCurrency_(retouchVd.discount+printVd.discount),express:{amt:expressAmt,atBooking:expressInfo.boughtAtBooking,submittedAt:now}},
+      volumeDiscount:{retouch:retouchVd,print:printVd,total:roundCurrency_(retouchVd.discount+printVd.discount),express:{amt:expressAmt,atBooking:expressInfo.boughtAtBooking,submittedAt:now},companion:companion},
       invoiceNumber:extraInvoiceNumber||'',
       deliveryMethod:delivery.method,
 	      pickupAt:delivery.pickupDate&&delivery.pickupTime?`${delivery.pickupDate} ${delivery.pickupTime}`:'',
@@ -30688,7 +30733,7 @@ function sendSelectSubmitAlert_(row,photos,prints,extraRetouch,extraRetouchAmt,e
   const marksLinkHtml=selectMarksLinkHtml_(row,photos);
   const surveyHtml=selectSurveyHtml_(parseSelectSurveyCell_(SELECT_COL['보정설문JSON']!=null?row[SELECT_COL['보정설문JSON']]:''),'ko',true);
   const printChargeItems=(printUpgradeItems||[]).concat(prints||[]);
-  const html=`<div style="font-family:-apple-system,sans-serif;max-width:600px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;"><div style="background:#2D2A26;padding:16px 20px;"><h2 style="margin:0;color:#fff;font-size:16px;">📷 사진 셀렉 제출됨</h2></div><div style="padding:20px;"><table style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;margin-bottom:16px;">${td('고객명',`<b>${row[2]}</b>`)}${td('상품',row[7])}${td('보정선택',buildSelectRetouchSummaryHtml_(row,photos,extraRetouch,extraRetouchAmt))}${td('포토카드',photocard?escapeHtml_(buildSelectPhotocardText_(photocard)):'없음')}${td('출력물',`${alertMeta.printCell}${alertMeta.chargeCount?` (${extraPrintsAmt}€)`:''}`)}${td('수령방식',alertMeta.deliveryCell)}${td('마케팅',marketing==='Y'?'✅ 동의':'미동의')}${td('추가금액',`<b style="color:#10b981;">${totalExtra}€</b>`)}${selectEarlyStartAlertRow_(td,extraRetouch+(Number(ex.amt)>0?1:0),earlyStartVal)+buildSelectExpressAlertRow_(td,ex)}${alertMeta.resendRow}</table>${marksLinkHtml}${surveyHtml}${captureOneHtml}<b>보정 요청:</b><ul style="margin:6px 0;">${selectRealRetouchPhotos_(photos).map(function(p){return buildSelectPhotoLineHtml_(p,isSelectRetouchScopeLimitedGroup_(row[6])===true);}).join('')||'<li>없음 — 보정 없이 출력만 진행</li>'}</ul>${photocard?'<b>포토카드:</b>'+buildSelectPhotocardHtml_(photocard):''}<b>출력 작업 지시서:</b><ul style="margin:6px 0;">${alertMeta.workItems.length?alertMeta.workItems.map(formatSelectPrintItemHtml_).join(''):'<li>없음</li>'}</ul></div></div>`;
+  const html=`<div style="font-family:-apple-system,sans-serif;max-width:600px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;"><div style="background:#2D2A26;padding:16px 20px;"><h2 style="margin:0;color:#fff;font-size:16px;">📷 사진 셀렉 제출됨</h2></div><div style="padding:20px;"><table style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;margin-bottom:16px;">${td('고객명',`<b>${row[2]}</b>`)}${td('상품',row[7])}${td('보정선택',buildSelectRetouchSummaryHtml_(row,photos,extraRetouch,extraRetouchAmt,volumeDiscount&&volumeDiscount.companion))}${td('포토카드',photocard?escapeHtml_(buildSelectPhotocardText_(photocard)):'없음')}${td('출력물',`${alertMeta.printCell}${alertMeta.chargeCount?` (${extraPrintsAmt}€)`:''}`)}${td('수령방식',alertMeta.deliveryCell)}${td('마케팅',marketing==='Y'?'✅ 동의':'미동의')}${td('추가금액',`<b style="color:#10b981;">${totalExtra}€</b>`)}${selectEarlyStartAlertRow_(td,extraRetouch+(Number(ex.amt)>0?1:0)+(Number(((volumeDiscount&&volumeDiscount.companion)||{}).amount)>0?1:0),earlyStartVal)+buildSelectExpressAlertRow_(td,ex)}${alertMeta.resendRow}</table>${marksLinkHtml}${surveyHtml}${captureOneHtml}<b>보정 요청:</b><ul style="margin:6px 0;">${selectRealRetouchPhotos_(photos).map(function(p){return buildSelectPhotoLineHtml_(p,isSelectRetouchScopeLimitedGroup_(row[6])===true);}).join('')||'<li>없음 — 보정 없이 출력만 진행</li>'}</ul>${photocard?'<b>포토카드:</b>'+buildSelectPhotocardHtml_(photocard):''}<b>출력 작업 지시서:</b><ul style="margin:6px 0;">${alertMeta.workItems.length?alertMeta.workItems.map(formatSelectPrintItemHtml_).join(''):'<li>없음</li>'}</ul></div></div>`;
   sendTrackedEmail_({to:CONFIG.ADMIN_EMAIL,subject:`[사진셀렉]${(Number(ex.amt)>0||ex.atBooking)?' ⚡급행':''} ${row[2]}님 제출 — 추가금액 ${totalExtra}€`,htmlBody:html},{public:true,bucket:'select',type:'셀렉제출'});
 }
 
@@ -30711,7 +30756,7 @@ function sendCustomerSelectReceipt_(row,photos,prints,extraRetouch,extraRetouchA
   const photoListHtml=`<ul style="margin:6px 0 0;padding-left:18px;">${realPhotos.map(function(p){return buildSelectPhotoLineHtml_(p,false,lang);}).join('')}</ul>`;
   /* prof 다인 컷: 고른 '컷 수' 와 청구 기준인 '보정 장수' 가 다르다 — 왜 추가금이 붙었는지
      영수증에서 바로 읽혀야 한다(2026-09-23 인원 기준 과금 도입). */
-  const _perPerson=isSelectPerPersonRetouchGroup_(row[SELECT_COL['촬영종류']]);
+  const _perPerson=isSelectPerPersonRetouchGroup_(row[SELECT_COL['촬영종류']])&&!(Number(((volumeDiscount&&volumeDiscount.companion)||{}).fee)>0);
   const _slotTotal=realPhotos.reduce(function(sum,p){return sum+selectPhotoRetouchSlots_(p,_perPerson);},0);
   const personsNote=(_perPerson&&_slotTotal!==realPhotos.length)
     ? (lang==='en'
@@ -30719,6 +30764,15 @@ function sendCustomerSelectReceipt_(row,photos,prints,extraRetouch,extraRetouchA
         : lang==='de'
           ? `<br><span style="color:#64748b;font-size:12px;">Bewerbungsfotos werden pro Person berechnet: Ein Foto mit mehreren Personen verbraucht pro Person eine Retusche — ${realPhotos.length} Fotos = ${_slotTotal} Retuschen.</span>`
           : `<br><span style="color:#64748b;font-size:12px;">프로필 촬영은 1인 기준 가격이라, 여러 명이 나온 컷은 인원수만큼 보정 장수를 사용합니다 — ${realPhotos.length}컷 = 보정 ${_slotTotal}장분.</span>`)
+    : '';
+  /* 백일·돌 프로필 동반 인원 보정비(2026-12-02) — 총액에 들어간 이유가 영수증에서 읽혀야 한다 */
+  const _comp=(volumeDiscount&&volumeDiscount.companion)||{};
+  const companionNote=Number(_comp.amount)>0
+    ? (lang==='en'
+        ? `<br><span style="color:#64748b;font-size:12px;">100-day / first-birthday profiles are priced for the baby — additional people in your photos: ${_comp.count} × €${_comp.fee} = <b>€${_comp.amount}</b>.</span>`
+        : lang==='de'
+          ? `<br><span style="color:#64748b;font-size:12px;">100-Tage- / Geburtstagsprofile sind für das Baby berechnet — weitere Personen auf Ihren Fotos: ${_comp.count} × €${_comp.fee} = <b>€${_comp.amount}</b>.</span>`
+          : `<br><span style="color:#64748b;font-size:12px;">백일·돌 프로필은 아기 1인 기준이라, 함께 나온 분은 1명당 보정비가 추가됩니다 — 동반 ${_comp.count}명 × €${_comp.fee} = <b>€${_comp.amount}</b>.</span>`)
     : '';
   const printChargeItems=(printUpgradeItems||[]).concat(prints||[]);
   const printListHtml=printChargeItems.length?`<ul style="margin:6px 0 0;padding-left:18px;">${printChargeItems.map(formatSelectPrintItemHtml_).join('')}</ul>`:'';
@@ -30729,11 +30783,11 @@ function sendCustomerSelectReceipt_(row,photos,prints,extraRetouch,extraRetouchA
   const deliveryLine=getSelectDeliveryCustomerLine_(delivery,lang);
   // 유료 추가금이 있으면 이 메일이 추가 주문의 확정 문서다 — 철회 안내(보정)·철회권 없음(인화류). 0원 제출은 그대로.
   const legalHtml=Number(totalExtra)>0?buildSelectExtraLegalHtml_(lang,{
-    paidRetouch:(Number(extraRetouch)>0&&Number(extraRetouchAmt)>0)||Number(ex.amt)>0,   // 급행도 유료 서비스 — 같은 철회·조기 이행 안내
+    paidRetouch:(Number(extraRetouch)>0&&Number(extraRetouchAmt)>0)||Number(ex.amt)>0||Number(_comp.amount)>0,   // 급행·동반 인원 보정도 유료 서비스 — 같은 철회·조기 이행 안내
     paidPrints:Number(extraPrintsAmt)>0||printChargeItems.some(function(p){return Number(p&&p.price)>0;}),
     earlyStartAt:earlyStartVal||'',withdrawUrl:getSelectWithdrawUrlForRow_(row)}):'';
   const cntLabel=(n)=>lang==='ko'?`${n}장`:String(n);
-  const summaryHtml=`<div style="border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin:14px 0;font-size:13px;line-height:2.0;"><b>${lang==='ko'?'접수 내역':lang==='en'?'Summary':'Zusammenfassung'}</b><br>• ${lang==='ko'?'보정 선택':lang==='en'?'Photos selected':'Ausgewählt'}: <b>${realPhotos.length?cntLabel(realPhotos.length):(lang==='ko'?'없음 (원본 출력만)':lang==='en'?'None (prints from the original photos only)':'Keine (nur Abzüge der Originalbilder)')}</b>${extraRetouch>0?` (+${cntLabel(extraRetouch)} × ${row[9]}€ = ${extraRetouchAmt}€)`:''}${personsNote}<br>${photocardLine}${printChargeItems.length?`• ${lang==='ko'?'출력물':lang==='en'?'Extra print items':'Zusätzliche Drucke'}: ${printChargeItems.length}${lang==='ko'?'건':''} (${extraPrintsAmt}€)<br>`:''}${(volumeDiscount&&volumeDiscount.total>0)?`• <b style="color:#0e7a4f;">${lang==='ko'?'볼륨 할인':lang==='de'?'Mengenrabatt':'Volume discount'}: -${volumeDiscount.total}€</b>${volumeDiscount.retouch&&volumeDiscount.retouch.discount>0?` · ${lang==='ko'?'보정':'Retouch'} -${volumeDiscount.retouch.percent}%`:''}${volumeDiscount.print&&volumeDiscount.print.discount>0?` · ${lang==='ko'?'인화':lang==='de'?'Druck':'Prints'} -${volumeDiscount.print.percent}%`:''}<br>`:''}${deliveryLine}• ${lang==='ko'?'마케팅 동의':lang==='en'?'Marketing':'Marketing'}: ${marketing==='Y'?'✅':'❌'}<br>${totalExtra>0?`• <b style="color:#ef4444;">${lang==='ko'?'총 추가금액':lang==='en'?'Total extra':'Gesamtaufpreis'}: ${totalExtra}€</b><br><span style="color:#64748b;">${lang==='ko'?'추가 금액은 사진 수령 시 결제해 주시면 됩니다 (현금·카드).':lang==='en'?'The extra amount is payable when you receive your photos (cash or card).':'Der Aufpreis wird bei der Abholung Ihrer Fotos fällig (bar oder Karte).'}</span>`:''}</div>`;
+  const summaryHtml=`<div style="border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin:14px 0;font-size:13px;line-height:2.0;"><b>${lang==='ko'?'접수 내역':lang==='en'?'Summary':'Zusammenfassung'}</b><br>• ${lang==='ko'?'보정 선택':lang==='en'?'Photos selected':'Ausgewählt'}: <b>${realPhotos.length?cntLabel(realPhotos.length):(lang==='ko'?'없음 (원본 출력만)':lang==='en'?'None (prints from the original photos only)':'Keine (nur Abzüge der Originalbilder)')}</b>${extraRetouch>0?` (+${cntLabel(extraRetouch)} × ${row[9]}€ = ${extraRetouchAmt}€)`:''}${personsNote}${companionNote}<br>${photocardLine}${printChargeItems.length?`• ${lang==='ko'?'출력물':lang==='en'?'Extra print items':'Zusätzliche Drucke'}: ${printChargeItems.length}${lang==='ko'?'건':''} (${extraPrintsAmt}€)<br>`:''}${(volumeDiscount&&volumeDiscount.total>0)?`• <b style="color:#0e7a4f;">${lang==='ko'?'볼륨 할인':lang==='de'?'Mengenrabatt':'Volume discount'}: -${volumeDiscount.total}€</b>${volumeDiscount.retouch&&volumeDiscount.retouch.discount>0?` · ${lang==='ko'?'보정':'Retouch'} -${volumeDiscount.retouch.percent}%`:''}${volumeDiscount.print&&volumeDiscount.print.discount>0?` · ${lang==='ko'?'인화':lang==='de'?'Druck':'Prints'} -${volumeDiscount.print.percent}%`:''}<br>`:''}${deliveryLine}• ${lang==='ko'?'마케팅 동의':lang==='en'?'Marketing':'Marketing'}: ${marketing==='Y'?'✅':'❌'}<br>${totalExtra>0?`• <b style="color:#ef4444;">${lang==='ko'?'총 추가금액':lang==='en'?'Total extra':'Gesamtaufpreis'}: ${totalExtra}€</b><br><span style="color:#64748b;">${lang==='ko'?'추가 금액은 사진 수령 시 결제해 주시면 됩니다 (현금·카드).':lang==='en'?'The extra amount is payable when you receive your photos (cash or card).':'Der Aufpreis wird bei der Abholung Ihrer Fotos fällig (bar oder Karte).'}</span>`:''}</div>`;
   /* 보정본 예정일을 날짜로(2026-09-29) — 제출일 기준, 급행이면 3일. 날짜 계산이 실패하면 예전 문구로 */
   const _subYmd=String(ex.submittedAt||Utilities.formatDate(new Date(),CONFIG.TIMEZONE,'yyyy-MM-dd')).slice(0,10);
   const _due=retouchDueFromSubmission_(_subYmd,isExpress);
@@ -30868,7 +30922,9 @@ function updatePhotoSelection(sessionId,sub,lock){   // lock: submitPhotoSelecti
     const photocard=normalizeSelectPhotocard_(sub.photocard,row);
     const baseCount=parseInt(row[SELECT_COL['기본보정수']])||0;
     const retouchPrice=parseInt(row[SELECT_COL['리터칭단가']])||10;
-    const extraRetouch=computeSelectExtraRetouch_(photos,baseCount,buildSelectRetouchCaps_(sub,row));
+    const companionFee=selectCompanionFeeForRow_(row,sheets.bookingSheet);   // 백일·돌 프로필만 >0 (2026-12-02)
+    const extraRetouch=computeSelectExtraRetouch_(photos,baseCount,buildSelectRetouchCaps_(sub,row,companionFee));
+    const companion=computeSelectCompanionFee_(photos,companionFee);          // 동반 인원 보정비 — 급행처럼 볼륨 할인 밖
     const extraRetouchAmtRaw=extraRetouch*retouchPrice;
     const priced=priceSelectPrints_(sub,row,decoupled);
     const prints=priced.prints;
@@ -30896,7 +30952,7 @@ function updatePhotoSelection(sessionId,sub,lock){   // lock: submitPhotoSelecti
     const extraPrintsAmt=roundCurrency_(extraPrintsAmtRaw-printVd.discount);
     const expressInfo=getSelectExpressInfo_(row);
     const expressAmt=computeSelectExpressAmt_(expressInfo,sub,photos);   // 셀렉 때 급행 — 서버 재계산, 볼륨 할인 밖
-    const totalExtra=roundCurrency_(extraRetouchAmt+extraPrintsAmt+expressAmt);
+    const totalExtra=roundCurrency_(extraRetouchAmt+extraPrintsAmt+expressAmt+companion.amount);
     const delivery=validateSelectDelivery_(sub,row[SELECT_COL['픽업캘린더ID']],row,prints,photocard,priced.deliveryDriverItems);
     const rowNum=idx+2;
     const pickupEventId=syncSelectPickupEvent_(row[SELECT_COL['픽업캘린더ID']],row,sessionId,delivery);
@@ -30915,7 +30971,7 @@ function updatePhotoSelection(sessionId,sub,lock){   // lock: submitPhotoSelecti
       delivery.mailAddressText||delivery.mailAddress||'',
       pickupEventId||''
     ]]);
-    const earlyStartVal=recordSelectEarlyStart_(sheets.ss,selSh,rowNum,sub,extraRetouch+(expressAmt>0?1:0),now);
+    const earlyStartVal=recordSelectEarlyStart_(sheets.ss,selSh,rowNum,sub,extraRetouch+(expressAmt>0?1:0)+(companion.amount>0?1:0),now);
     // 이미 인화가 끝난 세션이 수정에서 픽업으로 전환(또는 픽업인데 미예약 유지)한 경우:
     // markSelectPrintDone_은 다시 안 오므로 여기서 예약 안내 메일을 보낸다(멱등 컬럼으로 1회).
     if(delivery.method==='pickup'&&!delivery.pickupDate){
@@ -30930,7 +30986,7 @@ function updatePhotoSelection(sessionId,sub,lock){   // lock: submitPhotoSelecti
       try{syncBookingAfterSelectSubmitted_(sheets.bookingSheet,bookingRow,selectMarketing);}catch(e){}
     }
     try{
-      syncSelectPrintOrder_(sheets.printSheet,sessionId,row,prints,extraRetouch,retouchPrice,totalExtra,now,printUpgrade.items,expressAmt>0?['급행 작업×1('+expressAmt+'€)']:[]);
+      syncSelectPrintOrder_(sheets.printSheet,sessionId,row,prints,extraRetouch,retouchPrice,totalExtra,now,printUpgrade.items,(expressAmt>0?['급행 작업×1('+expressAmt+'€)']:[]).concat(companion.amount>0?['동반 인원 보정×'+companion.count+'('+companion.amount+'€)']:[]));
     }catch(e){}
     bumpCalCacheVer_();
     if(lock){ try{lock.releaseLock();}catch(e){} }
@@ -30941,17 +30997,19 @@ function updatePhotoSelection(sessionId,sub,lock){   // lock: submitPhotoSelecti
     const captureOneText=buildSelectCaptureOneSearchText_(photos);
     const captureOneHtml=captureOneText?`<div style="background:#f8fafc;border:1px solid #dbeafe;border-radius:10px;padding:12px 14px;margin-bottom:16px;"><div style="font-size:12px;font-weight:700;color:#1e40af;margin-bottom:6px;">Capture One 검색용</div><code style="font-family:Menlo,Consolas,monospace;font-size:13px;color:#0f172a;white-space:normal;word-break:break-word;">${escapeHtml_(captureOneText)}</code></div>`:'';
     const printChargeItems=displayPrints||[];
-    const html=`<div style="font-family:-apple-system,sans-serif;max-width:600px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;"><div style="background:#f59e0b;padding:16px 20px;"><h2 style="margin:0;color:#fff;font-size:16px;">✏️ 사진 셀렉 수정됨</h2></div><div style="padding:20px;"><p style="color:#92400e;background:#fef3c7;padding:10px;border-radius:8px;font-size:13px;margin-bottom:14px;">⚠️ ${row[2]}님이 기존 셀렉 내용을 수정했습니다.</p><table style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;margin-bottom:16px;">${td('고객명',`<b>${row[2]}</b>`)}${td('상품',row[7])}${td('보정선택',buildSelectRetouchSummaryHtml_(row,photos,extraRetouch,extraRetouchAmt))}${td('포토카드',photocard?escapeHtml_(buildSelectPhotocardText_(photocard)):'없음')}${td('출력물',`${alertMeta.printCell}${alertMeta.chargeCount?` (${extraPrintsAmt}€)`:''}`)}${td('수령방식',alertMeta.deliveryCell)}${td('마케팅',selectMarketing==='Y'?'✅ 동의':'미동의')}${td('추가금액',`<b style="color:#10b981;">${totalExtra}€</b>`)}${selectEarlyStartAlertRow_(td,extraRetouch+(expressAmt>0?1:0),earlyStartVal)+buildSelectExpressAlertRow_(td,{amt:expressAmt,atBooking:expressInfo.boughtAtBooking,submittedAt:now})}${alertMeta.resendRow}</table>${selectMarksLinkHtml_(row,photos)}${selectSurveyHtml_(parseSelectSurveyCell_(SELECT_COL['보정설문JSON']!=null?row[SELECT_COL['보정설문JSON']]:''),'ko',true)}${captureOneHtml}<b>보정 요청:</b><ul style="margin:6px 0;">${selectRealRetouchPhotos_(photos).map(function(p){return buildSelectPhotoLineHtml_(p,isSelectRetouchScopeLimitedGroup_(row[6])===true);}).join('')||'<li>없음 — 보정 없이 출력만 진행</li>'}</ul>${photocard?'<b>포토카드:</b>'+buildSelectPhotocardHtml_(photocard):''}<b>출력 작업 지시서:</b><ul style="margin:6px 0;">${alertMeta.workItems.length?alertMeta.workItems.map(formatSelectPrintItemHtml_).join(''):'<li>없음</li>'}</ul></div></div>`;
+    const html=`<div style="font-family:-apple-system,sans-serif;max-width:600px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;"><div style="background:#f59e0b;padding:16px 20px;"><h2 style="margin:0;color:#fff;font-size:16px;">✏️ 사진 셀렉 수정됨</h2></div><div style="padding:20px;"><p style="color:#92400e;background:#fef3c7;padding:10px;border-radius:8px;font-size:13px;margin-bottom:14px;">⚠️ ${row[2]}님이 기존 셀렉 내용을 수정했습니다.</p><table style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;margin-bottom:16px;">${td('고객명',`<b>${row[2]}</b>`)}${td('상품',row[7])}${td('보정선택',buildSelectRetouchSummaryHtml_(row,photos,extraRetouch,extraRetouchAmt,companion))}${td('포토카드',photocard?escapeHtml_(buildSelectPhotocardText_(photocard)):'없음')}${td('출력물',`${alertMeta.printCell}${alertMeta.chargeCount?` (${extraPrintsAmt}€)`:''}`)}${td('수령방식',alertMeta.deliveryCell)}${td('마케팅',selectMarketing==='Y'?'✅ 동의':'미동의')}${td('추가금액',`<b style="color:#10b981;">${totalExtra}€</b>`)}${selectEarlyStartAlertRow_(td,extraRetouch+(expressAmt>0?1:0)+(companion.amount>0?1:0),earlyStartVal)+buildSelectExpressAlertRow_(td,{amt:expressAmt,atBooking:expressInfo.boughtAtBooking,submittedAt:now})}${alertMeta.resendRow}</table>${selectMarksLinkHtml_(row,photos)}${selectSurveyHtml_(parseSelectSurveyCell_(SELECT_COL['보정설문JSON']!=null?row[SELECT_COL['보정설문JSON']]:''),'ko',true)}${captureOneHtml}<b>보정 요청:</b><ul style="margin:6px 0;">${selectRealRetouchPhotos_(photos).map(function(p){return buildSelectPhotoLineHtml_(p,isSelectRetouchScopeLimitedGroup_(row[6])===true);}).join('')||'<li>없음 — 보정 없이 출력만 진행</li>'}</ul>${photocard?'<b>포토카드:</b>'+buildSelectPhotocardHtml_(photocard):''}<b>출력 작업 지시서:</b><ul style="margin:6px 0;">${alertMeta.workItems.length?alertMeta.workItems.map(formatSelectPrintItemHtml_).join(''):'<li>없음</li>'}</ul></div></div>`;
     sendTrackedEmail_({to:CONFIG.ADMIN_EMAIL,subject:`[셀렉수정]${(expressAmt>0||expressInfo.boughtAtBooking)?' ⚡급행':''} ${row[2]}님 — 추가금액 ${totalExtra}€`,htmlBody:html},{public:true,bucket:'select',type:'셀렉수정'});
     /* 수정 제출에도 고객 확인 메일 — 종전엔 관리자만 알고 고객은 무통지였다(2026-08-31).
        금액이 바뀌는 행동이라 최종 기준이 어느 쪽인지 고객에게도 남아야 한다. */
     if(!sub.suppressCustomerEmail){
-      try{sendCustomerSelectReceipt_(row,photos,displayPrints,extraRetouch,extraRetouchAmt,extraPrintsAmt,totalExtra,selectMarketing,delivery,photocard,[],{retouch:retouchVd,print:printVd,total:roundCurrency_(retouchVd.discount+printVd.discount),express:{amt:expressAmt,atBooking:expressInfo.boughtAtBooking,submittedAt:now}},true,earlyStartVal);}catch(e){Logger.log('셀렉 수정 고객 메일 오류:'+e.message);try{logMessage_({channel:'select',direction:'outbound',type:'receipt',to:String(row[3]||''),subject:'셀렉 수정확인 메일 실패 — '+row[2],status:'실패',meta:{error:String(e.message||e)}});}catch(_){}}
+      try{sendCustomerSelectReceipt_(row,photos,displayPrints,extraRetouch,extraRetouchAmt,extraPrintsAmt,totalExtra,selectMarketing,delivery,photocard,[],{retouch:retouchVd,print:printVd,total:roundCurrency_(retouchVd.discount+printVd.discount),express:{amt:expressAmt,atBooking:expressInfo.boughtAtBooking,submittedAt:now},companion:companion},true,earlyStartVal);}catch(e){Logger.log('셀렉 수정 고객 메일 오류:'+e.message);try{logMessage_({channel:'select',direction:'outbound',type:'receipt',to:String(row[3]||''),subject:'셀렉 수정확인 메일 실패 — '+row[2],status:'실패',meta:{error:String(e.message||e)}});}catch(_){}}
     }
     return{
       ok:true,
       totalExtra,
       expressAmt,
+      companionAmt:companion.amount,
+      companionCount:companion.count,
       extraRetouch,
       extraRetouchAmt,
       extraPrintsAmt,
@@ -31026,6 +31084,8 @@ function getSelectDashboard(token){
 	              adminAlert:String(sr[SELECT_COL['어드민알림']]||''),
 	              retouchSentAt:parseDateSafe_(sr[SELECT_COL['보정본발송일시']]).str.slice(0,16),
               totalExtra:Number(sr[SELECT_COL['총추가금액']])||0,
+              // 총액 중 보정·인화 열에 없는 몫 = 급행 + 백일·돌 동반 인원 보정비(2026-12-02) — 어드민 내역이 총액과 맞게
+              extraOtherAmt:Math.max(0,roundCurrency_((Number(sr[SELECT_COL['총추가금액']])||0)-(Number(sr[SELECT_COL['추가보정금액']])||0)-(Number(sr[SELECT_COL['추가인화금액']])||0))),
               expressAtSelect:SELECT_COL['급행']!=null&&!!parseSelectExpressCell_(sr[SELECT_COL['급행']]),
               product:String(sr[SELECT_COL['상품']]||''),
               baseCount:Number(sr[SELECT_COL['기본보정수']])||0,
@@ -31938,7 +31998,12 @@ function updateSelectManualAdmin(token,bookingRowIndex,manualData){
     const extraPrintsAmt=parseInt(manualData.extraPrintsAmt)||0;
     // 셀렉 때 산 급행은 수기 입력으로 지워지지 않게 총액에 그대로 둔다(수기 화면엔 급행 칸이 없다)
     const keptExpress=SELECT_COL['급행']!=null?roundCurrency_(Number((parseSelectExpressCell_(selRow[SELECT_COL['급행']])||{}).amt)||0):0;
-    const totalExtra=roundCurrency_(extraRetouchAmt+extraPrintsAmt+keptExpress);
+    /* 백일·돌 동반 인원 보정비도 그대로 둔다(2026-12-02) — 전용 열이 없어 총액에만 들어 있으므로 옛 총액에서
+       보정·인화·급행을 뺀 나머지로 되읽는다(수기 입력을 거듭해도 유지된다). 백일·돌 세션에서만. */
+    const keptCompanion=selectCompanionFeeForRow_(selRow,sheets.bookingSheet)>0
+      ? Math.max(0,roundCurrency_((Number(selRow[SELECT_COL['총추가금액']])||0)-(Number(selRow[SELECT_COL['추가보정금액']])||0)-(Number(selRow[SELECT_COL['추가인화금액']])||0)-keptExpress))
+      : 0;
+    const totalExtra=roundCurrency_(extraRetouchAmt+extraPrintsAmt+keptExpress+keptCompanion);
     const now=Utilities.formatDate(new Date(),CONFIG.TIMEZONE,'yyyy-MM-dd HH:mm');
     const photos=Array.from({length:totalPhotos},(_,i)=>({num:i+1,note:''}));
     selSh.getRange(selRowIdx,14,1,9).setValues([[now,JSON.stringify(photos),extraRetouch,extraRetouchAmt,'[]',extraPrintsAmt,manualData.marketing||'N',totalExtra,'제출완료']]);
