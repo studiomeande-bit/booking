@@ -36,7 +36,7 @@
   "counters": {
     "family": 4,
     "kids": 2,
-    "snap": 3
+    "snap": 4
   },
   "sessions": {
     "sm_260724_1a5419": {
@@ -158,6 +158,15 @@
         "id": "18158264095529889",
         "permalink": "https://www.threads.com/@studio_mean/post/Dgi3ytxmqZR",
         "postedAt": "2026-12-04T23:20:40.291Z"
+      }
+    },
+    "sm_260815_5141d3": {
+      "category": "snap",
+      "variant": "snap-xmas",
+      "en": {
+        "id": "18488509903118181",
+        "permalink": "https://www.threads.com/@studio_mean/post/DgkzOmHlrP6",
+        "postedAt": "2026-12-05T17:19:15.523Z"
       }
     }
   }
