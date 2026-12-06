@@ -1,6 +1,6 @@
 {
   "generatedAt": "2026-04-28T21:20:20.660583+00:00",
-  "total": 180,
+  "total": 183,
   "dedupedRemoved": 8,
   "categories": [
     {
@@ -33,6 +33,36 @@
     }
   ],
   "photos": [
+    {
+      "id": "sm_261126_6b4223_01",
+      "name": "sm_261126_6b4223_01.jpg",
+      "category": "portrait",
+      "categoryLabel": "Portrait",
+      "folderName": "프로필",
+      "timestamp": 1795974917029,
+      "w": 960,
+      "h": 1440
+    },
+    {
+      "id": "sm_261126_6b4223_02",
+      "name": "sm_261126_6b4223_02.jpg",
+      "category": "portrait",
+      "categoryLabel": "Portrait",
+      "folderName": "프로필",
+      "timestamp": 1795974902118,
+      "w": 960,
+      "h": 1440
+    },
+    {
+      "id": "sm_261126_6b4223_03",
+      "name": "sm_261126_6b4223_03.jpg",
+      "category": "portrait",
+      "categoryLabel": "Portrait",
+      "folderName": "프로필",
+      "timestamp": 1795985143588,
+      "w": 960,
+      "h": 1440
+    },
     {
       "id": "sm_260830_288406_01",
       "name": "sm_260830_288406_01.jpg",
