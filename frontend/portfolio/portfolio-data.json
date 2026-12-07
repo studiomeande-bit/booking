@@ -1,6 +1,6 @@
 {
   "generatedAt": "2026-04-28T21:20:20.660583+00:00",
-  "total": 183,
+  "total": 187,
   "dedupedRemoved": 8,
   "categories": [
     {
@@ -33,6 +33,46 @@
     }
   ],
   "photos": [
+    {
+      "id": "sm_261127_b1efaa_01",
+      "name": "sm_261127_b1efaa_01.jpg",
+      "category": "family",
+      "categoryLabel": "Family",
+      "folderName": "가족사진",
+      "timestamp": 1796227552607,
+      "w": 960,
+      "h": 1440
+    },
+    {
+      "id": "sm_261127_b1efaa_02",
+      "name": "sm_261127_b1efaa_02.jpg",
+      "category": "family",
+      "categoryLabel": "Family",
+      "folderName": "가족사진",
+      "timestamp": 1796227530250,
+      "w": 960,
+      "h": 1440
+    },
+    {
+      "id": "sm_261127_b1efaa_03",
+      "name": "sm_261127_b1efaa_03.jpg",
+      "category": "family",
+      "categoryLabel": "Family",
+      "folderName": "가족사진",
+      "timestamp": 1796227526158,
+      "w": 960,
+      "h": 1440
+    },
+    {
+      "id": "sm_261127_b1efaa_04",
+      "name": "sm_261127_b1efaa_04.jpg",
+      "category": "family",
+      "categoryLabel": "Family",
+      "folderName": "가족사진",
+      "timestamp": 1796227545229,
+      "w": 960,
+      "h": 1440
+    },
     {
       "id": "sm_261126_6b4223_01",
       "name": "sm_261126_6b4223_01.jpg",
