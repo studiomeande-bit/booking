@@ -6900,6 +6900,8 @@ function renderReview() {
       const babyTypeLabel = getBabyTypeLabel(state.babyType);
       rows.push([state.lang === 'en' ? 'Session Type' : state.lang === 'de' ? 'Aufnahmetyp' : '촬영 종류', babyTypeLabel]);
     }
+    const siblings = getActiveSiblingCount();
+    if (siblings) rows.push([copy.siblingLabel, copy.siblingOption(siblings, formatEuroAmount(getSiblingAddonFee(siblings)))]);
   }
   const studioFamily = getStudioFamilyValue();
   if (studioFamily) rows.push([copy.reviewStudioFamily, studioFamily]);
