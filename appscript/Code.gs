@@ -9626,7 +9626,19 @@ function saveProductsData(token,arr){
   if(sh.getLastRow()>1) sh.getRange(2,1,sh.getLastRow()-1,13).clearContent();
   const rows=(arr||[]).map(p=>[p.id,p.g,p.nameKo,p.nameEn,p.nameDe,p.p,p.d,p.prep,p.t,p.descKo,p.descEn,p.descDe,p.discountRate||0]).filter(r=>r[0]);
   if(rows.length) sh.getRange(2,1,rows.length,13).setValues(rows);
-  invalidateProductCache_();return{ok:true};
+  invalidateProductCache_();notifyShuttleProductCacheClear_();return{ok:true};
+}
+/* 셔틀(public-api)의 상품 캐시(1시간)도 지운다 — 안 그러면 어드민에서 고친 상품이 예약 사이트에 최대 1시간 늦게 뜬다.
+   notifyShuttleSelectCacheClear_ 와 같은 HMAC·5분 창. 실패는 무시(캐시는 스스로 만료). 락 안에서 부르지 말 것. */
+function notifyShuttleProductCacheClear_(){
+  try{
+    const ts=String(Date.now());
+    UrlFetchApp.fetch(PUBLIC_API_EXEC_URL_+'?api=cache-clear',{
+      method:'post',contentType:'application/json',
+      payload:JSON.stringify({api:'cache-clear',scope:'products',ts:ts,sig:bookingRowActionTokenFromSeed_(['prodcacheclear',ts].join('|'))}),
+      muteHttpExceptions:true,followRedirects:true
+    });
+  }catch(e){ Logger.log('shuttle product cache-clear skipped: '+e.message); }
 }
 function saveSiteSettings(token,s){
   assertAdmin_(token);

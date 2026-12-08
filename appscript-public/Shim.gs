@@ -213,6 +213,14 @@ function doPost(e) {
   /* 셀렉 사진 목록 캐시 무효화 — 메인이 재촬영·폴더 교체·세션 생성 때 보낸다(CacheService 는 프로젝트별이라 메인이 못 지운다).
      인증은 양쪽이 공유하는 ACTION_SECRET HMAC(sync-props 로 복사) + 5분 창. 지우는 것은 **이 세션·이 폴더의 사진 목록 키뿐**이고
      값을 쓰거나 돌려주지 않는다(최악의 경우 다음 조회가 Drive 를 다시 읽을 뿐). */
+  if (api === 'cache-clear' && body.scope === 'products') {
+    /* 상품 목록 캐시(products_v7, 1시간) — 메인 어드민의 상품 저장(saveProductsData) 직후 보낸다. 같은 HMAC·5분 창, 지우기만 한다. */
+    const pts = String(body.ts || '').trim();
+    if (!/^\d{10,}$/.test(pts) || Math.abs(Date.now() - Number(pts)) > 300000) return jsonError_('INVALID_ARGUMENT', 'stale or malformed');
+    if (String(body.sig || '') !== bookingRowActionTokenFromSeed_(['prodcacheclear', pts].join('|'))) return jsonError_('UNAUTHORIZED', 'bad signature');
+    try { CacheService.getScriptCache().remove(PRODUCTS_CACHE_KEY()); } catch (err) {}
+    return jsonOk_({ cleared: 1 });
+  }
   if (api === 'cache-clear') {
     const sessionId = String(body.sessionId || '').trim();
     const folderId = String(body.folderId || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 64);
