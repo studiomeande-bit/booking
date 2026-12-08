@@ -74,17 +74,17 @@ for (const f of ['appscript-public/Public.gs', 'appscript-board/Board.gs']) {
   const src = readFileSync(join(ROOT, f), 'utf8');
   ok(/function getStudioBabyShootMin_\(/.test(src), `${f} 에 getStudioBabyShootMin_ 포함(재생성 필요: build-public-api / build-board-api)`);
 }
-// 형제 옵션(프로필 + 백일·돌만): 첫째 +35, 그 뒤 +30, 1명당 +15분 — 견적·행·재견적 맥락이 같은 값
+// 형제 옵션(프로필 + 백일·돌만): 첫째 +35, 그 뒤 +30, 시간 추가 없음(12/08 정정) — 견적·행·재견적 맥락이 같은 값
 const s2 = M.calculateQuote_({ itemId: 'pp', people: 1, date: '2027-02-10', babyType: 'dol', siblingCount: 2 });
-ok(s2.totalPrice === 130 + 35 + 30 && s2.shootDuration === 90, 'Pro 돌 + 형제 2명 = €195 · 촬영 90분', [s2.totalPrice, s2.shootDuration]);
+ok(s2.totalPrice === 130 + 35 + 30 && s2.shootDuration === 60, 'Pro 돌 + 형제 2명 = €195 · 촬영 60분 그대로', [s2.totalPrice, s2.shootDuration]);
 const s4 = M.calculateQuote_({ itemId: 'pp', people: 1, date: '2027-02-10', babyType: 'baekil', siblingCount: 9 });
 ok(s4.siblingCount === 3 && s4.totalPrice === 130 + 35 + 60, '형제 최대 3명으로 자름', [s4.siblingCount, s4.totalPrice]);
 for (const [id, baby] of [['pp', 'infant'], ['pp', ''], ['sb', 'dol']]) {
   const q = M.calculateQuote_({ itemId: id, people: 3, date: '2027-02-10', babyType: baby, siblingCount: 2 });
   ok(q.siblingCount === 0 && !q.siblingFee, `형제 옵션 대상 아님: ${id}/${baby || '-'}`, [q.siblingCount, q.siblingFee]);
 }
-const sibRow = row('prof', '프로필 Professional', '[돌촬영]', 1, '아기촬영: 돌촬영 | 형제추가: 2명 / +65€ / 추가 30분');
-ok(M.getBookingDurationMinFromRow_(sibRow, 60) === 90, '행 재동기화: 형제 2명 = 90분(견적과 같게)', M.getBookingDurationMinFromRow_(sibRow, 60));
+const sibRow = row('prof', '프로필 Professional', '[돌촬영]', 1, '아기촬영: 돌촬영 | 형제추가: 2명 / +65€');
+ok(M.getBookingDurationMinFromRow_(sibRow, 60) === 60, '행 재동기화: 형제 2명이어도 60분(견적과 같게)', M.getBookingDurationMinFromRow_(sibRow, 60));
 ok(M._bookingQuoteContextFromRow_(sibRow).siblingCount === 2, '재견적 맥락 siblingCount 2', M._bookingQuoteContextFromRow_(sibRow).siblingCount);
 // 가격은 그대로
 const a = M.calculateQuote_({ itemId: 'sb', people: 3, date: '2027-02-10', babyType: 'dol' });

@@ -867,7 +867,7 @@ const COPY = {
     siblingLabel: '형제 추가 (만 13세 이하)',
     siblingNone: '추가 안 함',
     siblingOption: (n, fee) => `${n}명 (+€${fee})`,
-    siblingHint: '형제 1명당 촬영 15분이 늘어나요. 형제 단독 보정 1장 · 함께 찍은 보정 1장 · 6x4 인화 1장 포함 (첫째 €35, 그다음부터 1명당 €30).',
+    siblingHint: '촬영 시간은 그대로예요. 형제 단독 보정 1장 · 함께 찍은 보정 1장 · 6x4 인화 1장 포함 (첫째 €35, 그다음부터 1명당 €30).',
     babyTileGuide: (price) => `<b>가족사진도 함께 남기실 거라면 스튜디오 촬영을 추천드려요.</b><ul><li>가족 모두가 주인공 — 함께 나온 컷도 추가 보정비 없이 고르실 수 있어요</li><li>구도·인원 자유 (스튜디오 Basic €${price}, 2인 기준 · 1인 추가 €30)</li><li>A4 출력 포함 · 백일·돌 상차림 무료</li><li>백일·돌은 45분 동안 여유 있게 촬영해요</li><li>할머니·할아버지도 함께 오셔도 좋아요</li></ul>`,
     babyTileStudioBtn: '스튜디오 촬영 보기',
     siblingTileGuide: '<b>아이들끼리만 함께 찍는 세션이에요.</b> 모두 만 13세 이하 · 촬영 45분 · 배경 1개 · 의상 1벌 · 보정 4장 · 인화 A4 1장 + 6x4 2장. 부모님 동반 컷과 상차림은 없어요 — 백일·돌 아기가 있다면 "백일 · 돌"이나 "스튜디오"에서 예약해 주세요.',
@@ -1114,7 +1114,7 @@ const COPY = {
     siblingLabel: 'Add siblings (aged 13 or under)',
     siblingNone: 'No siblings',
     siblingOption: (n, fee) => `${n} (+€${fee})`,
-    siblingHint: 'Each sibling adds 15 minutes. Includes 1 retouched photo of the sibling, 1 retouched photo together and one 6x4 print (first sibling €35, each further sibling €30).',
+    siblingHint: 'Session length stays the same. Includes 1 retouched photo of the sibling, 1 retouched photo together and one 6x4 print (first sibling €35, each further sibling €30).',
     babyTileGuide: (price) => `<b>Planning family photos as well? We recommend a Studio session.</b><ul><li>Everyone is in focus — photos with family need no extra retouching fee</li><li>Free choice of composition and group size (Studio Basic €${price} for 2 people, +€30 per extra person)</li><li>A4 print included · free 100-day / first-birthday table setup</li><li>100-day and first-birthday sessions get a relaxed 45 minutes</li><li>Grandparents are welcome too</li></ul>`,
     babyTileStudioBtn: 'See Studio sessions',
     siblingTileGuide: '<b>A session just for the kids together.</b> All aged 13 or under · 45-minute shoot · 1 background · 1 outfit · 4 retouched photos · prints: 1× A4 + 2× 6x4. No photos with parents and no table setup — for a 100-day or first-birthday baby, please book under "100 Days & 1st Birthday" or "Studio".',
@@ -1361,7 +1361,7 @@ const COPY = {
     siblingLabel: 'Geschwister dazubuchen (bis 13 Jahre)',
     siblingNone: 'Keine Geschwister',
     siblingOption: (n, fee) => `${n} (+${fee} €)`,
-    siblingHint: 'Pro Geschwisterkind 15 Minuten länger. Inklusive 1 retuschiertes Einzelfoto, 1 retuschiertes gemeinsames Foto und 1 Abzug 10x15 (erstes Geschwisterkind 35 €, jedes weitere 30 €).',
+    siblingHint: 'Die Shooting-Dauer bleibt gleich. Inklusive 1 retuschiertes Einzelfoto, 1 retuschiertes gemeinsames Foto und 1 Abzug 10x15 (erstes Geschwisterkind 35 €, jedes weitere 30 €).',
     babyTileGuide: (price) => `<b>Sie möchten auch Familienfotos? Dann empfehlen wir ein Studio-Shooting.</b><ul><li>Alle stehen im Mittelpunkt – Fotos mit Familie ohne Retusche-Aufpreis</li><li>Freie Wahl von Bildaufbau und Personenzahl (Studio Basic ${price} € für 2 Personen, +30 € je weitere Person)</li><li>A4-Abzug inklusive · Tischdeko zum 100. Tag / 1. Geburtstag gratis</li><li>100-Tage- und Geburtstags-Shootings dauern entspannte 45 Minuten</li><li>Großeltern sind herzlich willkommen</li></ul>`,
     babyTileStudioBtn: 'Studio-Shootings ansehen',
     siblingTileGuide: '<b>Ein Shooting nur für die Kinder.</b> Alle bis 13 Jahre · 45 Minuten · 1 Hintergrund · 1 Outfit · 4 retuschierte Fotos · Abzüge: 1× A4 + 2× 10x15. Keine Fotos mit Eltern und keine Tischdeko – für ein Baby zum 100. Tag oder 1. Geburtstag bitte unter „100 Tage & 1. Geburtstag" oder „Studio" buchen.',
@@ -3572,7 +3572,7 @@ function requiresExplicitBabyBirthdayType(product = state.selectedProduct) {
   return !!product && (state.surveyKeys.includes('baby') || isBabyTile(product)) && !isBabyBirthdayType(state.babyType);
 }
 
-/* 형제 옵션 — 프로필 + 백일·돌일 때만 (서버 getSiblingAddonCount_ 와 같은 조건). 첫째 €35, 그 뒤 1명당 €30, 1명당 +15분. */
+/* 형제 옵션 — 프로필 + 백일·돌일 때만 (서버 getSiblingAddonCount_ 와 같은 조건). 첫째 €35, 그 뒤 1명당 €30. 촬영 시간은 그대로(12/08 정정). */
 const SIBLING_ADDON_MAX = 3;
 function getSiblingAddonFee(n) { return n > 0 ? 35 + (n - 1) * 30 : 0; }
 function needsSiblingOption(product = state.selectedProduct) {
@@ -4097,10 +4097,10 @@ function getPreviewQuote() {
     passAddonDur = passportDurationMin(passAddonPeople);
   }
 
-  // 서버 calculateQuote_ 와 같은 규칙: 백일·돌 스튜디오 Basic 45분, 형제 1명당 +15분
+  // 서버 calculateQuote_ 와 같은 규칙: 백일·돌 스튜디오 Basic 45분 (형제 옵션은 시간 추가 없음)
   const duration = item.t === 'passport'
     ? passportDurationMin(people)
-    : Math.max(Number(item.d || 0), item.id === 'sb' && isBabyBirthdayType(getActiveBabyType(item)) ? 45 : 0) + siblingCount * 15;
+    : Math.max(Number(item.d || 0), item.id === 'sb' && isBabyBirthdayType(getActiveBabyType(item)) ? 45 : 0);
   const prep = Number(item.prep || 0);
   return {
     itemId: item.id,
