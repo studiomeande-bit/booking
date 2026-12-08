@@ -14,14 +14,14 @@
   <link rel="dns-prefetch" href="https://script.google.com">
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <link rel="dns-prefetch" href="https://script.googleusercontent.com">
-  <link rel="preload" href="./booking.min.css?v=e9caa251f3" as="style">
+  <link rel="preload" href="./booking.min.css?v=bf83798be5" as="style">
   <link rel="icon" href="./studio-mean-logo.png" type="image/png">
   <meta name="description" content="Studio mean - Fotostudio in Oberursel. Passbilder, Profil, Studio und Outdoor Shooting buchen.">
   <meta property="og:title" content="Studio mean Booking">
   <meta property="og:description" content="Fotoshooting in Oberursel buchen">
   <meta property="og:image" content="https://booking.studio-mean.com/studio-mean-logo.png">
   <meta property="og:type" content="website">
-  <link rel="stylesheet" href="./booking.min.css?v=e9caa251f3">
+  <link rel="stylesheet" href="./booking.min.css?v=bf83798be5">
   <script src="/site-analytics.js?v=91301f4520"></script>
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHP3VVZ6GN"></script>
 </head>
@@ -130,6 +130,7 @@
         <p id="productHelp">세부 패키지와 추가 설정을 선택합니다.</p>
       </div>
       <div id="productGrid" class="product-grid"></div>
+      <div id="tileGuide" class="detail-box tile-guide hidden-field" role="note"></div>
       <div id="passportPanel" class="detail-box hidden">
         <div id="passportTitle" class="detail-title">여권/비자 옵션</div>
         <p id="passportCopy" class="detail-copy">촬영 국가를 선택하면 국가별 추가 비용을 함께 반영합니다.</p>
@@ -156,6 +157,12 @@
           <span id="babyTypeFieldLabel" class="block-label">촬영 종류</span>
           <div id="babyTypeHint" class="muted-copy hidden-field"></div>
           <div id="babyTypeGrid" class="survey-grid"></div>
+          <p id="babyStudioUpsell" class="muted-copy hidden-field" role="note"></p>
+        </div>
+        <div id="siblingField" class="hidden-field form-block">
+          <span id="siblingLabel" class="block-label">형제 추가</span>
+          <select id="siblingCount"></select>
+          <div id="siblingHint" class="muted-copy"></div>
         </div>
         <label id="peopleField" class="inline-field hidden">
           <span id="generalPeopleLabel">인원</span>
@@ -503,6 +510,6 @@
     </div>
   </footer>
   <script src="./widerruf/widerruf-text.js?v=988727a276"></script>
-  <script src="./booking.min.js?v=86a149ac85"></script>
+  <script src="./booking.min.js?v=979f396c7a"></script>
 </body>
 </html>

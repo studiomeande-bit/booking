@@ -970,15 +970,35 @@ function photoHasRequest(photo) {
  * 스튜디오·스냅·웨딩·마이리얼트립은 장 단위 그대로.
  * ⚠ 서버 computeSelectExtraRetouch_ 가 청구 정본이다 — 여기는 표시 미러이므로 규칙을 같게 둘 것. */
 function isPerPersonRetouchSession() {
-  return String(state.session?.itemGroup || '').trim().toLowerCase() === 'prof';
+  return String(state.session?.itemGroup || '').trim().toLowerCase() === 'prof' && !companionFee();
 }
+/* 백일·돌 프로필(사장님 확정 2026-12-02): 한 컷 = 보정 1장(아기 기준), 함께 나온 사람은 1명당 companionFee(€15).
+   서버(selectCompanionFeeForRow_)가 세션에 companionFee 를 실어 줄 때만 켜진다 — 서버 computeSelectCompanionFee_ 미러. */
+function companionFee() {
+  return Number(state.session?.companionFee || 0);
+}
+function showPersonsPicker() {
+  return isPerPersonRetouchSession() || companionFee() > 0;
+}
+const PERSONS_MAX = 6;
 function normalizePersons(value) {
   const n = parseInt(value, 10);
   if (!(n > 1)) return 1;
-  return n > 3 ? 3 : n;
+  return n > PERSONS_MAX ? PERSONS_MAX : n;
 }
 function photoRetouchSlots(photo) {
-  return isPerPersonRetouchSession() ? normalizePersons(photo?.persons) : 1;
+  return isPerPersonRetouchSession() ? Math.min(3, normalizePersons(photo?.persons)) : 1;
+}
+// 이 컷에서 아기 말고 함께 나온 사람 수 — 서비스컷(스튜디오가 준 무료 컷)과 빈 행은 받지 않는다
+function photoCompanions(photo) {
+  if (!(companionFee() > 0) || photo?.isService) return 0;
+  if (!String(photo?.num || '').trim() && !String(photo?.note || '').trim()) return 0;
+  return normalizePersons(photo?.persons) - 1;
+}
+function companionTotals() {
+  const fee = companionFee();
+  const count = state.photos.reduce((sum, p) => sum + photoCompanions(p), 0);
+  return { count, fee, amount: money2(count * fee) };
 }
 
 function normalizePrintTypeId(typeId) {
@@ -1718,7 +1738,7 @@ function expressAmount() {
 function calcTotal() {
   const r = calcRetouchDiscount();
   const p = calcPrintDiscount();
-  return money2((r.raw - r.vd.discount) + (p.raw - p.vd.discount) + expressAmount());
+  return money2((r.raw - r.vd.discount) + (p.raw - p.vd.discount) + expressAmount() + companionTotals().amount);
 }
 
 /* ========================================================================
@@ -3244,16 +3264,18 @@ function wirePhotocardZoom() {
    프로필은 1인 기준 가격이라 인원수만큼 보정 슬롯을 쓴다(사장님 확정 2026-09-23).
    기본값 1 — 대다수 프로필 컷이 1인이라 고객이 아무것도 안 만져도 종전과 같게 동작한다. */
 function personPickerHtml(photo, index) {
-  if (!isPerPersonRetouchSession()) return '';
+  if (!showPersonsPicker()) return '';
   const c = copy();
   const current = normalizePersons(photo.persons);
-  const opts = [1, 2, 3].map((n) => `
+  const companion = companionFee() > 0;
+  const opts = (companion ? [1, 2, 3, 4, 5, 6] : [1, 2, 3]).map((n) => `
     <button type="button" class="person-opt${current === n ? ' on' : ''}" data-photo-persons="${index}" data-persons="${n}">
-      ${escapeHtml(c.personOpt(n))}
+      ${escapeHtml(companion ? c.personOptExact(n) : c.personOpt(n))}
     </button>`).join('');
+  const hint = companion ? c.personHintCompanion(companionFee()) : c.personHint;
   return `
     <div class="field field-full field-persons">
-      <label>${escapeHtml(c.personLabel)} <small style="color:#8e6235;">${escapeHtml(c.personHint)}</small></label>
+      <label>${escapeHtml(c.personLabel)} <small style="color:#8e6235;">${escapeHtml(hint)}</small></label>
       <div class="person-picker">${opts}</div>
     </div>`;
 }
@@ -3270,7 +3292,8 @@ function renderPhotos() {
     const paidSlots = photoPaidSlots(photo, index);
     const source = photo.source || (photo.isBonus ? 'bonus' : 'manual');
     // 다인 컷은 한 장에 여러 슬롯이 유료일 수 있다 — 금액을 그대로 곱해 보여준다
-    const extra = paidSlots > 0 ? `<span class="extra-badge">+€${money2(paidSlots * retouchPrice)}</span>` : '';
+    const photoExtra = money2(paidSlots * retouchPrice + photoCompanions(photo) * companionFee());
+    const extra = photoExtra > 0 ? `<span class="extra-badge">+€${photoExtra}</span>` : '';
     const bonus = photo.isService
       ? `<span class="service-badge">${escapeHtml(c.badgeService)}</span>`
       : photo.isBonus
@@ -3403,6 +3426,8 @@ function updatePhotoCounter() {
     : c.extraCostNone;
   if (rvd.discount > 0) extraLine += ' ' + c.vdApplied(rvd.percent, money2(extra * retouchPrice - rvd.discount));
   if (extra > 0 && rvd.remainToNext > 0) extraLine += ' ' + c.vdNudge(rvd.remainToNext, rvd.nextPercent);
+  const comp = companionTotals();
+  if (comp.count > 0) extraLine = (extra > 0 ? extraLine + ' · ' : '') + c.companionLine(comp.count, comp.fee, comp.amount);
   els.extraCost.textContent = extraLine;
 }
 
@@ -3839,8 +3864,9 @@ function updateReview() {
     ? reviewRows.map(([photo, index]) => {
         const source = photo.source || (photo.isBonus ? 'bonus' : 'manual');
         const paidSlots = photoPaidSlots(photo, index);
-        const extra = paidSlots > 0
-          ? `+€${money2(paidSlots * retouchPrice)}`
+        const photoExtra = money2(paidSlots * retouchPrice + photoCompanions(photo) * companionFee());
+        const extra = photoExtra > 0
+          ? `+€${photoExtra}`
           : photo.isService
             ? c.badgeService
             : photo.isBonus
@@ -3851,7 +3877,7 @@ function updateReview() {
         return `
           <div class="review-item">
             <div>
-              <strong>${escapeHtml(photo.num || c.reviewPhotoFallback(index + 1))}</strong>${isPerPersonRetouchSession() && normalizePersons(photo.persons) > 1 ? ` <span class="person-chip">${escapeHtml(c.personOpt(normalizePersons(photo.persons)))}</span>` : ''}
+              <strong>${escapeHtml(photo.num || c.reviewPhotoFallback(index + 1))}</strong>${showPersonsPicker() && normalizePersons(photo.persons) > 1 ? ` <span class="person-chip">${escapeHtml(companionFee() > 0 ? c.personOptExact(normalizePersons(photo.persons)) : c.personOpt(normalizePersons(photo.persons)))}</span>` : ''}
               <div class="review-note">${escapeHtml(photo.note || '')}${(photo.marks || []).length ? `<br>◎ ${escapeHtml(markSummaryText(photo))}` : ''}</div>
             </div>
             <div style="text-align:right;">
@@ -3865,6 +3891,10 @@ function updateReview() {
     const r = calcRetouchDiscount();
     if (r.vd.discount > 0) {
       els.reviewPhotos.innerHTML += `<div class="review-item volume-line"><span>${escapeHtml(c.vdReviewRetouch(r.count, r.vd.percent))}</span><strong>-€${r.vd.discount}</strong></div>`;
+    }
+    const comp = companionTotals();
+    if (comp.count > 0) {
+      els.reviewPhotos.innerHTML += `<div class="review-item volume-line"><span>${escapeHtml(c.companionLine(comp.count, comp.fee, comp.amount))}</span><strong>+€${comp.amount}</strong></div>`;
     }
   }
 
@@ -3965,10 +3995,10 @@ function legalCopy() {
   const legal = state.session?.legal;
   return legal ? (legal[state.lang] || legal.ko) : null;
 }
-function hasPaidRetouch() { return calcRetouchDiscount().raw > 0 || expressAmount() > 0; }   // 급행도 유료 서비스(조기 이행 요청 대상)
+function hasPaidRetouch() { return calcRetouchDiscount().raw > 0 || companionTotals().amount > 0 || expressAmount() > 0; }   // 급행도 유료 서비스(조기 이행 요청 대상)
 /* 조기 이행 요청 문구는 산 것에 맞춘다 — 급행만 산 손님에게 '유료 추가 보정' 이라고 하면 왜 체크하라는지 알 수 없다 */
 function earlyStartKind() {
-  const r = calcRetouchDiscount().raw > 0, x = expressAmount() > 0;
+  const r = calcRetouchDiscount().raw > 0 || companionTotals().amount > 0, x = expressAmount() > 0;
   return r && x ? 'Both' : x ? 'Express' : r ? 'Retouch' : '';
 }
 function earlyStartWarnText() { const k = earlyStartKind(); return copy()[`warnEarlyStart${k}`] || copy().warnEarlyStartRetouch; }
@@ -4421,6 +4451,7 @@ function buildMockSession() {
     baseRetouchCount: mock.baseRetouchCount,
     printsDisabled: !!mock.printsDisabled,
     retouchPrice: 10,
+    companionFee: group === 'prof' && new URLSearchParams(globalThis.location.search).get('baby') ? 15 : 0,
     marketingBonusCount: 2,
     serviceCutCount: 2,
     lang: 'ko',

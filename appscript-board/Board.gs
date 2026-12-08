@@ -1,7 +1,7 @@
 /* ⚠️ 생성 파일 — 직접 수정 금지.
  * 정본: appscript/Code.gs. 재생성: node scripts/build-board-api.mjs
- * 생성 시각: 2026-10-15T19:28:22.789Z
- * 포함 함수 95개 / 상수 27개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
+ * 생성 시각: 2026-12-08T11:36:08.885Z
+ * 포함 함수 100개 / 상수 28개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
 const CONFIG = {
   APP_TITLE: 'Studio mean',
   TIMEZONE: 'Europe/Berlin',
@@ -895,7 +895,10 @@ function getBookingDurationMinFromRow_(row,fallbackMin){
        전엔 상품 기본값 d=15 만 써서, 어드민 저장·확정·일정변경·정합 점검이 캘린더를 다시 쓸 때마다 3·4인 여권 블록이 15분으로
        줄었고, 비는 15~25분을 온라인 엔진이 빈 슬롯으로 내줬다(2026-10-06 이도현 3인 16:30 ↔ JONGDEOK KIM 3인 16:45 겹침). */
     if(product.t==='passport') return Math.max(15,getPassportComboDurationMin_(row[BOOKING_COL['인원']]));
-    return Math.max(15,(Number(product.d||0)+getBookingPassportComboDurationMinFromRow_(row))||60);
+    const rowBaby=parseBookingBabyTagFromRow_(row);
+    const baseMin=Math.max(Number(product.d||0),getStudioBabyShootMin_(product,rowBaby))   // 백일·돌 스튜디오 Basic 45분 — 견적과 같은 판정
+      +getSiblingAddonCount_(product,rowBaby,parseBookingSiblingCountFromRow_(row))*SIBLING_ADDON_SHOOT_MIN;   // 형제 옵션 1명당 +15분
+    return Math.max(15,(baseMin+getBookingPassportComboDurationMinFromRow_(row))||60);
   }
   return Math.max(15,Number(fallbackMin||0)||60);
 }
@@ -991,6 +994,41 @@ function roundCurrency_(value){
 function formatEuroAmount_(value){
   const rounded=roundCurrency_(value);
   return Number.isInteger(rounded)?String(rounded):rounded.toFixed(2);
+}
+
+const STUDIO_BASIC_BABY_SHOOT_MIN=45;
+
+function getStudioBabyShootMin_(item,babyType){
+  const k=String(babyType||'').trim().toLowerCase();
+  return (item&&item.id==='sb'&&(k==='baekil'||k==='dol'))?STUDIO_BASIC_BABY_SHOOT_MIN:0;
+}
+
+function parseBookingBabyTypeFromText_(text){
+  const t=String(text||'');
+  if(/돌촬영/.test(t)) return 'dol';
+  if(/백일촬영/.test(t)) return 'baekil';
+  return '';
+}
+
+function parseBookingBabyTagFromRow_(row){
+  if(!row) return '';
+  return parseBookingBabyTypeFromText_([
+    String(row[BOOKING_COL['옵션']]||''),
+    String(row[BOOKING_COL['추가항목']]||''),
+    String(row[BOOKING_COL['요청사항']]||'')
+  ].join(' | '));
+}
+
+function getSiblingAddonCount_(item,babyType,count){
+  const k=String(babyType||'').trim().toLowerCase();
+  if(!item||item.g!=='prof'||(k!=='baekil'&&k!=='dol')) return 0;
+  return Math.max(0,Math.min(SIBLING_ADDON_MAX,parseInt(count,10)||0));
+}
+
+function parseBookingSiblingCountFromRow_(row){
+  if(!row) return 0;
+  const m=(String(row[BOOKING_COL['추가항목']]||'')+' | '+String(row[BOOKING_COL['요청사항']]||'')).match(/형제추가\s*[:=]\s*(\d+)\s*명/);
+  return m?parseInt(m[1],10)||0:0;
 }
 
 function normalizeReturnName_(name){
