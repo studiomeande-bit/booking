@@ -1,7 +1,7 @@
 /* ⚠️ 생성 파일 — 직접 수정 금지.
  * 정본: appscript/Code.gs. 재생성: node scripts/build-public-api.mjs
- * 생성 시각: 2026-12-02T07:56:22.893Z
- * 포함 함수 199개 / 상수 44개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
+ * 생성 시각: 2026-12-08T11:36:08.817Z
+ * 포함 함수 202개 / 상수 46개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
 const CONFIG = {
   APP_TITLE: 'Studio mean',
   TIMEZONE: 'Europe/Berlin',
@@ -876,6 +876,23 @@ function formatEuroAmount_(value){
   return Number.isInteger(rounded)?String(rounded):rounded.toFixed(2);
 }
 
+const STUDIO_BASIC_BABY_SHOOT_MIN=45;
+
+function getStudioBabyShootMin_(item,babyType){
+  const k=String(babyType||'').trim().toLowerCase();
+  return (item&&item.id==='sb'&&(k==='baekil'||k==='dol'))?STUDIO_BASIC_BABY_SHOOT_MIN:0;
+}
+
+const SIBLING_ADDON_FIRST_FEE=35, SIBLING_ADDON_EXTRA_FEE=30, SIBLING_ADDON_SHOOT_MIN=15, SIBLING_ADDON_MAX=3;
+
+function getSiblingAddonCount_(item,babyType,count){
+  const k=String(babyType||'').trim().toLowerCase();
+  if(!item||item.g!=='prof'||(k!=='baekil'&&k!=='dol')) return 0;
+  return Math.max(0,Math.min(SIBLING_ADDON_MAX,parseInt(count,10)||0));
+}
+
+function getSiblingAddonFee_(n){ return n>0?SIBLING_ADDON_FIRST_FEE+(n-1)*SIBLING_ADDON_EXTRA_FEE:0; }
+
 function calculateQuote_(request){
   const item=getProductById_(request.itemId);
   const people=Math.max(1,parseInt(request.people)||1);
@@ -978,6 +995,9 @@ function calculateQuote_(request){
   if(weekendSurcharge) total+=weekendSurcharge;
   const optMeta={dog:15,bg:20,outfit:20};
   if(item.t!=='custom') optionKeys.forEach(k=>{if(optMeta[k])total+=optMeta[k];});
+  const siblingCount=getSiblingAddonCount_(item,request.babyType,request.siblingCount);
+  const siblingFee=getSiblingAddonFee_(siblingCount);
+  total+=siblingFee;
   // 연령 기반 프로필 가격 로직
   const ageGroup=request.ageGroup||'adult';
   let kidsDiscount=0,seniorFree=false;
@@ -1032,7 +1052,7 @@ function calculateQuote_(request){
   const deliveryEstimate=request.date?buildDeliveryEstimate_(String(request.date).slice(0,10),item,expressFee>0):null;
   const duration=isGenericBusinessProduct_(item)
     ? businessHours*60
-    : (item.t==='passport'?getPassportComboDurationMin_(people):item.d);
+    : (item.t==='passport'?getPassportComboDurationMin_(people):Math.max(Number(item.d||0),getStudioBabyShootMin_(item,request.babyType))+siblingCount*SIBLING_ADDON_SHOOT_MIN);
   // 여권 콤보 추가 시 duration에 합산
   const passAddon=(item.g==='prof'||item.g==='stud')&&!!request.passAddon;
   const passAddonPeople=Math.max(1,Math.min(10,parseInt(request.passAddonPeople,10)||1));   // 음수를 보내면 총액·계약금이 깎였다(2026-09-21 감사) — 폼은 1~4 만 보낸다
@@ -1042,7 +1062,7 @@ function calculateQuote_(request){
   if(passAddon)total+=passAddonPrice;
   const isDeposit=total>100&&item.g!=='pass'&&item.g!=='biz'&&item.g!=='promo'&&!isQuoteOnly;
   const depositAmount=total<=100?0:(item.g==='wed'?roundCurrency_(total*0.20):(isDeposit?50:0));
-  return{itemId:item.id,itemGroup:item.g,itemType:item.t,people,totalPrice:roundCurrency_(Math.max(0,total)),duration,prep:item.prep,totalDuration:duration+item.prep+passAddonDur,shootDuration:duration+passAddonDur,isDeposit,depositAmount,balanceAmount:roundCurrency_(Math.max(0,total-depositAmount)),product:item,optionKeys,passCountries,passPersonCountries,otherCountry,totalCountries,productDiscount,returnDiscount,familyDiscount,eventDiscount,earlyBirdDiscount,marketingDiscount,weekendSurcharge,isQuoteOnly,isReturn:!!(request.isReturn&&isReturnDiscountEligibleItem_(item)),marketing:request.marketing||false,passAddon,passAddonPeople,passAddonDur,productLabelKo,productLabelEn,productLabelDe,businessMode,businessHours,businessVideoEdit,businessAddonKeys,ageGroup,kidsDiscount,seniorFree,seniorDiscApplied,seniorDiscount,seniorDiscountKind,seniorDiscountLabel,expressFee,expressFeeOffer,deliveryEstimate};
+  return{itemId:item.id,itemGroup:item.g,itemType:item.t,people,siblingCount,siblingFee,totalPrice:roundCurrency_(Math.max(0,total)),duration,prep:item.prep,totalDuration:duration+item.prep+passAddonDur,shootDuration:duration+passAddonDur,isDeposit,depositAmount,balanceAmount:roundCurrency_(Math.max(0,total-depositAmount)),product:item,optionKeys,passCountries,passPersonCountries,otherCountry,totalCountries,productDiscount,returnDiscount,familyDiscount,eventDiscount,earlyBirdDiscount,marketingDiscount,weekendSurcharge,isQuoteOnly,isReturn:!!(request.isReturn&&isReturnDiscountEligibleItem_(item)),marketing:request.marketing||false,passAddon,passAddonPeople,passAddonDur,productLabelKo,productLabelEn,productLabelDe,businessMode,businessHours,businessVideoEdit,businessAddonKeys,ageGroup,kidsDiscount,seniorFree,seniorDiscApplied,seniorDiscount,seniorDiscountKind,seniorDiscountLabel,expressFee,expressFeeOffer,deliveryEstimate};
 }
 
 function parseBookingBabyTypeFromRow_(row){

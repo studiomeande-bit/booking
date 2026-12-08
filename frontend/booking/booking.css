@@ -5003,3 +5003,9 @@ a.partner-cta {
     padding: 10px 14px 12px;
   }
 }
+
+/* 백일·돌 / 형제·자매 타일 안내 + 형제 옵션 (2026-12-08) */
+.tile-guide { font-size: 14px; line-height: 1.6; color: #645c53; }
+.tile-guide ul { margin: 8px 0 12px; padding-left: 18px; }
+.tile-guide li { margin: 2px 0; }
+#siblingCount { width: 100%; margin: 6px 0; border: 0; border-radius: 8px; background: rgba(255,255,255,.82); padding: 14px 15px; font: inherit; font-size: 16px; }
