@@ -1,6 +1,6 @@
 /* ⚠️ 생성 파일 — 직접 수정 금지.
  * 정본: appscript/Code.gs. 재생성: node scripts/build-public-api.mjs
- * 생성 시각: 2026-12-08T11:36:08.817Z
+ * 생성 시각: 2026-12-08T11:48:57.751Z
  * 포함 함수 202개 / 상수 46개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
 const CONFIG = {
   APP_TITLE: 'Studio mean',
@@ -883,7 +883,7 @@ function getStudioBabyShootMin_(item,babyType){
   return (item&&item.id==='sb'&&(k==='baekil'||k==='dol'))?STUDIO_BASIC_BABY_SHOOT_MIN:0;
 }
 
-const SIBLING_ADDON_FIRST_FEE=35, SIBLING_ADDON_EXTRA_FEE=30, SIBLING_ADDON_SHOOT_MIN=15, SIBLING_ADDON_MAX=3;
+const SIBLING_ADDON_FIRST_FEE=35, SIBLING_ADDON_EXTRA_FEE=30, SIBLING_ADDON_MAX=3;
 
 function getSiblingAddonCount_(item,babyType,count){
   const k=String(babyType||'').trim().toLowerCase();
@@ -1052,7 +1052,7 @@ function calculateQuote_(request){
   const deliveryEstimate=request.date?buildDeliveryEstimate_(String(request.date).slice(0,10),item,expressFee>0):null;
   const duration=isGenericBusinessProduct_(item)
     ? businessHours*60
-    : (item.t==='passport'?getPassportComboDurationMin_(people):Math.max(Number(item.d||0),getStudioBabyShootMin_(item,request.babyType))+siblingCount*SIBLING_ADDON_SHOOT_MIN);
+    : (item.t==='passport'?getPassportComboDurationMin_(people):Math.max(Number(item.d||0),getStudioBabyShootMin_(item,request.babyType)));
   // 여권 콤보 추가 시 duration에 합산
   const passAddon=(item.g==='prof'||item.g==='stud')&&!!request.passAddon;
   const passAddonPeople=Math.max(1,Math.min(10,parseInt(request.passAddonPeople,10)||1));   // 음수를 보내면 총액·계약금이 깎였다(2026-09-21 감사) — 폼은 1~4 만 보낸다
