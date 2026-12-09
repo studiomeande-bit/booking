@@ -18,21 +18,30 @@ const nope = new Proxy({}, { get: () => () => { throw new Error('stub'); } });
 Object.assign(globalThis, { SpreadsheetApp: nope, CalendarApp: nope, MailApp: nope, UrlFetchApp: nope, DriveApp: nope, Logger: { log() {} },
   PropertiesService: { getScriptProperties: () => ({ getProperty: () => null, setProperty() {} }) },
   CacheService: { getScriptCache: () => ({ get: () => null, put() {}, remove() {} }) },
-  Utilities: { formatDate: () => '2026-12-08' }, Session: { getScriptTimeZone: () => 'Europe/Berlin' },
+  // '지금'(new Date()) 은 globalThis.__today 로 고정 — 2027 가격표는 예약 받는 때로 갈린다. 다른 날짜는 실제 값으로 포맷.
+  Utilities: { formatDate: (d, tz, f) => {
+    const t = Math.abs(d.getTime() - Date.now()) < 60000 ? new Date(`${globalThis.__today || '2026-12-08'}T12:00:00`) : d;
+    const z = (n) => String(n).padStart(2, '0');
+    return String(f || 'yyyy-MM-dd').replace('yyyy', t.getFullYear()).replace('MM', z(t.getMonth() + 1)).replace('dd', z(t.getDate()))
+      .replace('HH', z(t.getHours())).replace('mm', z(t.getMinutes())).replace('ss', z(t.getSeconds()));
+  } }, Session: { getScriptTimeZone: () => 'Europe/Berlin' },
   ScriptApp: { getService: () => ({ getUrl: () => '' }) }, HtmlService: {}, MimeType: {}, LockService: {} });
 const PRODUCTS = [
   { id: 'pass', g: 'pass', t: 'passport', p: 30, d: 15, prep: 0, nameKo: '여권/비자' },
   { id: 'sb', g: 'stud', t: 'group', p: 170, d: 30, prep: 15, nameKo: '스튜디오 Basic' },
   { id: 'sp', g: 'stud', t: 'group', p: 240, d: 60, prep: 15, nameKo: '스튜디오 Plus' },
   { id: 'sbd', g: 'stud', t: 'group', p: 200, d: 45, prep: 15, nameKo: '백일·돌 스튜디오', nameEn: '100 Days & 1st Birthday Studio', nameDe: 'Studio 100. Tag & 1. Geburtstag' },
-  { id: 'pp', g: 'prof', t: 'single', p: 130, d: 60, prep: 15, nameKo: '프로필 Professional' },
-];
+  { id: 'pb', g: 'prof', t: 'single', p: 65, d: 15, prep: 15, nameKo: '프로필 Basic' },
+  { id: 'pp', g: 'prof', t: 'single', p: 155, d: 60, prep: 15, nameKo: '프로필 Professional' },
+  { id: 'wp', g: 'wed', t: 'single', p: 650, d: 240, prep: 60, nameKo: '프리웨딩 Plus' },
+  { id: 'wprm', g: 'wed', t: 'single', p: 950, d: 360, prep: 60, nameKo: '프리웨딩 Premium' },
+];   // 시트 = 2027 새 가격(pp 155·pb 65·wprm 950). 2026 예약은 LEGACY_PRICE_BEFORE_2027
 const M = new Function(`${gs}
 function getCachedProducts_(){return ${JSON.stringify(PRODUCTS)};}
 function getPromoProducts_(){return [];} function getTfpProducts_(){return [];}
 function getSettingsMap_(){return {return_discount:'10'};}
 function getProductById_(id){return getCachedProducts_().find(function(p){return p.id===id;});}
-return {calculateQuote_,getBookingDurationMinFromRow_,getBookingFootprintMinFromRow_,_bookingQuoteContextFromRow_,getSelectProductKey_,getSelectIncludedPrintQuota_,BOOKING_COL,CONFIG};`)();
+return {calculateQuote_,getRetouchInfo_,getBookingPricedAt_,getCustomerProducts_,getBookingDurationMinFromRow_,getBookingFootprintMinFromRow_,_bookingQuoteContextFromRow_,getSelectProductKey_,getSelectIncludedPrintQuota_,BOOKING_COL,CONFIG};`)();
 let fail = 0;
 const ok = (c, label, got) => { if (c) return; fail++; console.error(`  ✗ ${label}${got === undefined ? '' : ` — 실제: ${JSON.stringify(got)}`}`); };
 const row = (group, product, memo, people = 3, extra = '') => {
@@ -95,28 +104,60 @@ ok(a.totalPrice === b.totalPrice && a.totalPrice === 200, '백일·돌이어도 
 const c = M.calculateQuote_({ itemId: 'sb', people: 3, date: '2027-02-10', babyType: 'dol', passAddon: true, passAddonPeople: 1 });
 ok(c.shootDuration === 60, '백일·돌 Basic + 여권 1인 = 45 + 15', c.shootDuration);
 
-// 백일·돌 스튜디오(sbd, 사장님 2026-12-09) — Basic + €30, 새 가격은 촬영일 2027-01-01부터. 2026 촬영 = Basic 가격.
-for (const [date, people, want] of [['2027-01-01', 2, 200], ['2027-03-06', 3, 230], ['2027-03-06', 4, 260], ['2026-12-31', 2, 170], ['2026-12-19', 3, 200], ['', 2, 200]]) {
-  const q = M.calculateQuote_({ itemId: 'sbd', people, date, babyType: 'dol' });
-  ok(q.totalPrice === want && q.shootDuration === 45 && q.totalDuration === 60, `sbd ${date || '(날짜 없음)'} ${people}인 = €${want} · 촬영 45`, [q.totalPrice, q.shootDuration, q.totalDuration]);
+// 2027 가격표(사장님 2026-12-09): 2026-12-31까지 **받은 예약**은 촬영일과 무관하게 옛 가격, 2027-01-01부터 받는 예약은 시트 새 가격.
+const at = (today, req) => { globalThis.__today = today; try { return M.calculateQuote_(req); } finally { globalThis.__today = ''; } };
+for (const [today, date, people, want] of [['2026-12-09', '2027-03-06', 2, 170], ['2026-12-09', '2026-12-19', 3, 200], ['2027-01-01', '2027-01-09', 2, 200], ['2027-01-05', '2027-03-06', 3, 230], ['2027-01-05', '2027-03-06', 4, 260], ['2026-12-31', '', 2, 170]]) {
+  const q = at(today, { itemId: 'sbd', people, date, babyType: 'dol' });
+  ok(q.totalPrice === want && q.shootDuration === 45 && q.totalDuration === 60, `sbd 예약 ${today} → 촬영 ${date || '-'} ${people}인 = €${want} · 촬영 45`, [q.totalPrice, q.shootDuration, q.totalDuration]);
 }
-ok(M.calculateQuote_({ itemId: 'sbd', people: 2, date: '2027-02-10', babyType: 'baekil', siblingCount: 2 }).siblingFee === 0, 'sbd 엔 형제 옵션 없음(인원으로 센다)');
-ok(M.calculateQuote_({ itemId: 'sbd', people: 2, date: '2027-02-10' }).depositAmount === 50, 'sbd 계약금 €50');
+for (const [id, p26, p27] of [['pb', 55, 65], ['pp', 130, 155]]) {
+  ok(at('2026-12-20', { itemId: id, people: 1, date: '2027-02-10' }).totalPrice === p26, `${id} 2026 예약(2027 촬영) = €${p26}`, at('2026-12-20', { itemId: id, people: 1, date: '2027-02-10' }).totalPrice);
+  ok(at('2027-01-02', { itemId: id, people: 1, date: '2027-02-10' }).totalPrice === p27, `${id} 2027 예약 = €${p27}`, at('2027-01-02', { itemId: id, people: 1, date: '2027-02-10' }).totalPrice);
+}
+// 기존 예약 재견적(상품변경·인보이스)은 예약 받은 때 — 2027 에 다시 계산해도 12월 예약은 옛 가격
+ok(at('2027-02-01', { itemId: 'pp', people: 1, date: '2027-02-10', priceAsOf: '2026-12-15 10:00' }).totalPrice === 130, '2027 재견적 + priceAsOf 2026-12 = €130');
+ok(at('2027-02-01', { itemId: 'sbd', people: 2, date: '2027-02-10', asOf: new Date('2026-12-15T10:00:00') }).totalPrice === 170, 'asOf(Date) 만 있어도 옛 가격');
+// 프리웨딩 영상 옵션 €300 — 2026 예약 Premium 은 영상 포함이라 안 판다
+const v1 = at('2027-01-03', { itemId: 'wprm', people: 2, date: '2027-05-01', optionKeys: ['video'] });
+ok(v1.totalPrice === 1250 && v1.optionKeys.includes('video'), '2027 Premium €950 + 영상 €300', [v1.totalPrice, v1.optionKeys]);
+const v2 = at('2026-12-20', { itemId: 'wprm', people: 2, date: '2027-05-01', optionKeys: ['video'] });
+ok(v2.totalPrice === 1100 && !v2.optionKeys.includes('video'), '2026 예약 Premium = €1,100 영상 포함, 옵션 키 지움', [v2.totalPrice, v2.optionKeys]);
+ok(at('2026-12-20', { itemId: 'wp', people: 2, date: '2027-05-01', optionKeys: ['video'] }).totalPrice === 950, 'Plus + 영상 = €950(2026 예약도 판매)');
+ok(!at('2027-01-03', { itemId: 'pp', people: 1, date: '2027-05-01', optionKeys: ['video'] }).optionKeys.includes('video'), '웨딩 외 상품엔 영상 옵션 없음');
+// 추가 보정 단가 — 2026 예약 €10, 2027 예약 €15, 웨딩 €20
+ok(M.getRetouchInfo_('stud', '스튜디오 Basic', '2026-12-10 10:00').price === 10, '추가 보정 2026 예약 €10');
+ok(M.getRetouchInfo_('snap', '야외/홈스냅 Plus', '2027-01-02 09:00').price === 15, '추가 보정 2027 예약 €15');
+ok(M.getRetouchInfo_('wed', '프리웨딩 Plus', '2026-12-10').price === 20, '웨딩 추가 보정 €20 그대로');
+// 예약 받은 때 = 동의시각·accepted_at·확정일시 중 가장 이른 값(마케팅 동의 변경이 동의시각을 덮어씀), 없으면 촬영일
+const pr = row('prof', '프로필 Professional', '', 1);
+pr[M.BOOKING_COL['동의시각']] = '2027-02-01 10:00:00'; pr[M.BOOKING_COL['확정일시']] = '2026-12-20 11:00'; pr[M.BOOKING_COL['예약일시']] = '2027-03-01 10:00';
+ok(at('2027-02-02', { itemId: 'pp', people: 1, date: '2027-03-01', priceAsOf: M.getBookingPricedAt_(pr) }).totalPrice === 130, 'pricedAt = 가장 이른 열(12-20) → 옛 가격');
+const pr2 = row('prof', '프로필 Professional', '', 1); pr2[M.BOOKING_COL['예약일시']] = '2025-06-01 10:00';
+ok(String(M.getBookingPricedAt_(pr2)).startsWith('2025-06-01'), '열 없는 옛 행 = 촬영일', M.getBookingPricedAt_(pr2));
+// 공개 카탈로그 = 지금 예약 가격 + 새 가격 pNext(12월만)
+globalThis.__today = '2026-12-09';
+const cat26 = M.getCustomerProducts_().find((x) => x.id === 'pp');
+globalThis.__today = '2027-01-01';
+const cat27 = M.getCustomerProducts_().find((x) => x.id === 'pp');
+globalThis.__today = '';
+ok(cat26.p === 130 && cat26.pNext === 155 && cat27.p === 155 && cat27.pNext === undefined, '공개 카탈로그 12월 €130(+pNext 155), 1월 €155', [cat26, cat27].map((x) => [x.p, x.pNext]));
 ok(M.calculateQuote_({ itemId: 'sb', people: 2, date: '2027-02-10' }).totalPrice === 170, '스튜디오 Basic 자체 가격은 그대로 €170');
+ok(at('2026-12-09', { itemId: 'sbd', people: 2, date: '2027-02-10' }).depositAmount === 50, 'sbd 계약금 €50');
 const sbdRow = row('stud', '백일·돌 스튜디오', '[돌촬영]', 3);
 ok(M.getBookingDurationMinFromRow_(sbdRow, 60) === 45, '행 재동기화 sbd 45분(견적과 같게)', M.getBookingDurationMinFromRow_(sbdRow, 60));
 ok(M.getBookingFootprintMinFromRow_(sbdRow) === 60, 'sbd 충돌 창 45 + 준비 15', M.getBookingFootprintMinFromRow_(sbdRow));
 ok(M.getSelectProductKey_('stud', '백일·돌 스튜디오') === 'sbd', '셀렉 상품 키 = sbd', M.getSelectProductKey_('stud', '백일·돌 스튜디오'));
 ok(JSON.stringify(M.getSelectIncludedPrintQuota_('stud', '백일·돌 스튜디오')) === JSON.stringify(M.getSelectIncludedPrintQuota_('stud', '스튜디오 Basic')), '셀렉 포함 인화 = Basic 과 같음(A4 1 + 6x4 2)');
-// 급행·인보이스 기준가도 같은 날짜 규칙(리뷰 2026-12-09): 2026 sbd 급행 = Basic €170 의 비율, 2027 = €200 의 비율
-const e26 = M.calculateQuote_({ itemId: 'sbd', people: 2, date: '2026-12-19', babyType: 'dol', optionKeys: ['express'] });
-const e27 = M.calculateQuote_({ itemId: 'sbd', people: 2, date: '2027-02-10', babyType: 'dol', optionKeys: ['express'] });
-const eSb = M.calculateQuote_({ itemId: 'sb', people: 2, date: '2026-12-19', optionKeys: ['express'] });
-ok(e26.expressFee > 0 && e26.expressFee === eSb.expressFee && e26.totalPrice === eSb.totalPrice, '2026 sbd 급행 = Basic 급행과 같음', [e26.expressFee, eSb.expressFee, e26.totalPrice, eSb.totalPrice]);
-ok(e27.expressFee > e26.expressFee && e27.totalPrice === 200 + e27.expressFee, '2027 sbd 급행 = €200 기준', [e27.expressFee, e27.totalPrice]);
-ok(/const base=getBabyStudioBasePrice_\(item,date\);/.test(gs), '인보이스 기본가 줄(_appendEngineInvoiceLines_)도 날짜 규칙');
+// 급행 기준가도 같은 규칙: 2026 예약 sbd 급행 = Basic €170 의 비율, 2027 예약 = €200 의 비율
+const e26 = at('2026-12-19', { itemId: 'sbd', people: 2, date: '2027-02-10', babyType: 'dol', optionKeys: ['express'] });
+const e27 = at('2027-01-04', { itemId: 'sbd', people: 2, date: '2027-02-10', babyType: 'dol', optionKeys: ['express'] });
+const eSb = at('2026-12-19', { itemId: 'sb', people: 2, date: '2027-02-10', optionKeys: ['express'] });
+ok(e26.expressFee > 0 && e26.expressFee === eSb.expressFee && e26.totalPrice === eSb.totalPrice, '2026 예약 sbd 급행 = Basic 급행과 같음', [e26.expressFee, eSb.expressFee, e26.totalPrice, eSb.totalPrice]);
+ok(e27.expressFee > e26.expressFee && e27.totalPrice === 200 + e27.expressFee, '2027 예약 sbd 급행 = €200 기준', [e27.expressFee, e27.totalPrice]);
+ok(/const base=getScheduledBasePrice_\(item,getBookingPricedAt_\(row\)\);/.test(gs), '인보이스 기본가 줄(_appendEngineInvoiceLines_)도 예약 받은 때 기준');
+ok(/priceAsOf:getBookingPricedAt_\(row\)\}\);/.test(gs), '인보이스 엔진 견적도 priceAsOf 를 넘김');
 const pub = readFileSync(join(ROOT, 'appscript-public/Public.gs'), 'utf8');
-ok(/function getBabyStudioBasePrice_\(/.test(pub), 'Public.gs 에 getBabyStudioBasePrice_ 포함(재생성 필요: build-public-api) — 예약 화면 견적은 셔틀이 계산');
+ok(/function getScheduledBasePrice_\(/.test(pub) && /function getCustomerProducts_\(\)\{\n  return getCachedProducts_\(\)\.filter\(isPublicBookingProduct_\)\.map/.test(pub), 'Public.gs 에 2027 가격표 포함(재생성 필요: build-public-api) — 예약 화면 카탈로그·견적은 셔틀이 계산');
 
 if (fail) { console.error(`check-studio-baby-duration: ${fail}건 실패`); process.exit(1); }
-console.log('check-studio-baby-duration: OK (견적·행 재동기화 두 경로 45분 일치, 백일·돌 스튜디오 2027 가격)');
+console.log('check-studio-baby-duration: OK (견적·행 재동기화 두 경로 45분 일치, 2027 가격표 = 예약 받은 때 기준)');

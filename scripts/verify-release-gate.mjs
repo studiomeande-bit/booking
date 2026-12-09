@@ -73,10 +73,10 @@ const retouchFn = gs.slice(
   gs.indexOf('function getDefaultSelectRetouchPrice_('),
   gs.indexOf('\n}', gs.indexOf('function getDefaultSelectRetouchPrice_('))
 );
-if (/g==='wed'\)\s*return\s*20/.test(retouchFn) && /return\s*10;?\s*$/.test(retouchFn.trim())) {
-  ok('[A4] getDefaultSelectRetouchPrice_: wed→€20, 기본 €10');
+if (/g==='wed'\)\s*return\s*20/.test(retouchFn) && /isBefore2027Price_\(pricedAt\)\s*\?\s*10\s*:\s*15;?\s*$/.test(retouchFn.trim())) {
+  ok('[A4] getDefaultSelectRetouchPrice_: wed→€20, 기본 €15 (2026 예약 €10)');
 } else {
-  bad('[A4] 셀렉 리터칭 기본단가 규칙이 바뀌었다 (wed→20 / else 10 이어야 함)');
+  bad('[A4] 셀렉 리터칭 기본단가 규칙이 바뀌었다 (wed→20 / else 2026 예약 10·이후 15 이어야 함)');
 }
 /* 주석을 걷어낸 **코드**에서만 본다. 2026-09-25 적발: 이 루프가 '암트'·'돌잔치'·'가족파티' 를 통과시킨 근거는
    €20 패턴이 아니라 **그 규칙이 은퇴했다고 적어 둔 주석**이었다("암트 예식·돌잔치·가족파티는 €10", 사장님 결정
