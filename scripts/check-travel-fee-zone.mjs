@@ -150,9 +150,12 @@ const SCAN_MODULE = [
   extractFn(gs, 'isDeliveryEstimateItem_'),
   extractFn(gs, 'getExpressRate_'),
   extractFn(gs, 'getExpressFeeForItem_'),
-  // 정가·급행 기준가 = 촬영일 기준 상품가(백일·돌 스튜디오 2026 = Basic, 2026-12-09)
+  // 정가·급행 기준가 = 예약 받은 때 기준 상품가(2027 가격표, 2026-12-09)
   gs.split('\n').find((l) => l.startsWith("const BABY_STUDIO_PRODUCT_ID=")),
-  extractFn(gs, 'getBabyStudioBasePrice_'),
+  gs.split('\n').find((l) => l.startsWith("const LEGACY_PRICE_BEFORE_2027=")),
+  extractFn(gs, 'isBefore2027Price_'),
+  extractFn(gs, 'getBookingPricedAt_'),
+  extractFn(gs, 'getScheduledBasePrice_'),
   'function getProductById_(id){return FAKE_PRODUCTS.find((p)=>p.id===id);}',
   extractFn(gs, 'parsePercentSetting_'),
   extractFn(gs, 'roundCurrency_'),

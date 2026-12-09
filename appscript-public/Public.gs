@@ -1,7 +1,7 @@
 /* ⚠️ 생성 파일 — 직접 수정 금지.
  * 정본: appscript/Code.gs. 재생성: node scripts/build-public-api.mjs
- * 생성 시각: 2026-12-09T17:45:36.375Z
- * 포함 함수 203개 / 상수 47개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
+ * 생성 시각: 2026-12-09T20:38:21.956Z
+ * 포함 함수 207개 / 상수 49개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
 const CONFIG = {
   APP_TITLE: 'Studio mean',
   TIMEZONE: 'Europe/Berlin',
@@ -337,9 +337,9 @@ function isDeliveryEstimateItem_(item){
   return true;
 }
 
-function getExpressFeeForItem_(item,date){
+function getExpressFeeForItem_(item,pricedAt){
   if(!isDeliveryEstimateItem_(item)) return 0;
-  const p=getBabyStudioBasePrice_(item,date);
+  const p=getScheduledBasePrice_(item,pricedAt);
   if(!(p>0)||item.t==='custom') return 0;
   const rate=getExpressRate_();
   if(!(rate>0)) return 0;
@@ -501,7 +501,10 @@ function isPublicBookingProduct_(product){
 }
 
 function getCustomerProducts_(){
-  return getCachedProducts_().filter(isPublicBookingProduct_);
+  return getCachedProducts_().filter(isPublicBookingProduct_).map(function(it){
+    const nowP=getScheduledBasePrice_(it,'');
+    return nowP===Number(it.p)?it:Object.assign({},it,{p:nowP,pNext:Number(it.p)});
+  });
 }
 
 function getTfpProducts_(){
@@ -878,15 +881,42 @@ function formatEuroAmount_(value){
 
 const STUDIO_BASIC_BABY_SHOOT_MIN=45;
 
-const BABY_STUDIO_PRODUCT_ID='sbd', BABY_STUDIO_NEW_PRICE_FROM='2027-01-01';
+const BABY_STUDIO_PRODUCT_ID='sbd', PRICE_2027_FROM='2027-01-01', BABY_STUDIO_NEW_PRICE_FROM=PRICE_2027_FROM;
 
-function getBabyStudioBasePrice_(item,date){
+const LEGACY_PRICE_BEFORE_2027={pb:55,pbus:95,pp:130,wprm:1100};
+
+const WEDDING_VIDEO_OPTION_FEE=300;
+
+function isBefore2027Price_(pricedAt){
+  let d=String((parseDateSafe_(pricedAt)||{}).str||'').slice(0,10);   // Date 객체·'yyyy-MM-dd HH:mm' 모두
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) d=Utilities.formatDate(new Date(),CONFIG.TIMEZONE,'yyyy-MM-dd');   // 모르면 지금 = 예약 받는 순간
+  return d<PRICE_2027_FROM;
+}
+
+function getBookingPricedAt_(row){
+  if(!row) return '';
+  const ts=['동의시각','accepted_at','확정일시'].map(function(h){
+    return BOOKING_COL[h]!=null?(parseDateSafe_(row[BOOKING_COL[h]])||{}).obj:null;
+  }).filter(function(d){return d instanceof Date&&!isNaN(d.getTime());}).map(function(d){return d.getTime();});
+  if(ts.length) return new Date(Math.min.apply(null,ts));
+  return String((parseDateSafe_(row[BOOKING_COL['예약일시']])||{}).str||'').slice(0,10);
+}
+
+function getScheduledBasePrice_(item,pricedAt){
   const base=Number(item&&item.p)||0;
-  if(!item||item.id!==BABY_STUDIO_PRODUCT_ID) return base;
-  const d=String(date||'').slice(0,10);
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>=BABY_STUDIO_NEW_PRICE_FROM) return base;
-  const sb=getProductById_('sb');
-  return (sb&&Number(sb.p)>0)?Math.min(base,Number(sb.p)):base;
+  if(!item||!isBefore2027Price_(pricedAt)) return base;
+  if(item.id===BABY_STUDIO_PRODUCT_ID){
+    const sb=getProductById_('sb');
+    return (sb&&Number(sb.p)>0)?Math.min(base,Number(sb.p)):base;
+  }
+  const old=Number(LEGACY_PRICE_BEFORE_2027[item.id]);
+  return old>0?old:base;
+}
+
+function getWeddingVideoOptionFee_(item,pricedAt){
+  if(!item||item.g!=='wed'||item.t==='custom'||!(Number(item.p)>0)) return 0;
+  if(item.id==='wprm'&&isBefore2027Price_(pricedAt)) return 0;
+  return WEDDING_VIDEO_OPTION_FEE;
 }
 
 function getStudioBabyShootMin_(item,babyType){
@@ -923,7 +953,8 @@ function calculateQuote_(request){
   const totalCountries=passPersonCountries.reduce(function(sum,codes){
     return sum + codes.filter(function(code){ return code && code!=='OTHER'; }).length;
   },0) + (otherCountry?1:0);
-  let total=getBabyStudioBasePrice_(item,request.date);   // 백일·돌 스튜디오만 촬영일로 갈린다(2026 = Basic 가격)
+  const priceAsOf=request.priceAsOf||request.asOf||'';   // 예약 받은 때 — 새 견적은 지금, 상품변경·인보이스는 예약행 기준
+  let total=getScheduledBasePrice_(item,priceAsOf);   // 2026 예약 = 옛 가격(2027 가격표)
   const isQuoteOnly=item.t==='custom'||Number(item.p)<=0;
   let productLabelKo=item.nameKo, productLabelEn=item.nameEn, productLabelDe=item.nameDe;
   let businessMode=String(request.businessMode||'photo');
@@ -1004,7 +1035,9 @@ function calculateQuote_(request){
   else if(item.t==='snap'&&!isMyRealTripProduct_(item)&&people===1) total-=30;
   const weekendSurcharge=getWeekendSurcharge_(item,request.date);
   if(weekendSurcharge) total+=weekendSurcharge;
-  const optMeta={dog:15,bg:20,outfit:20};
+  const videoFee=optionKeys.indexOf('video')>-1?getWeddingVideoOptionFee_(item,priceAsOf):0;
+  if(!(videoFee>0)&&optionKeys.indexOf('video')>-1) optionKeys.splice(optionKeys.indexOf('video'),1);   // 판매 대상 아님 — 라벨만 남지 않게
+  const optMeta={dog:15,bg:20,outfit:20,video:videoFee};
   if(item.t!=='custom') optionKeys.forEach(k=>{if(optMeta[k])total+=optMeta[k];});
   const siblingCount=getSiblingAddonCount_(item,request.babyType,request.siblingCount);
   const siblingFee=getSiblingAddonFee_(siblingCount);
@@ -1055,7 +1088,7 @@ function calculateQuote_(request){
   /* 급행(유료) — **할인 뒤에** 더한다: 재방문·이벤트·얼리버드 할인이 급행비를 깎지 않게(요금 = 상품가의 N%).
      판매 대상이 아니면 키를 지운다 — 요금 0 인데 '급행' 라벨만 장부·메일에 남는 일을 막는다.
      계약금 규칙(>100 → €50, 웨딩 20%)보다 먼저라 급행이 계약금 산정에 들어간다. */
-  const expressFeeOffer=getExpressFeeForItem_(item,request.date);
+  const expressFeeOffer=getExpressFeeForItem_(item,priceAsOf);
   const expressIdx=optionKeys.indexOf('express');
   const expressFee=(expressIdx>-1&&expressFeeOffer>0)?expressFeeOffer:0;
   if(expressIdx>-1&&!(expressFee>0)) optionKeys.splice(expressIdx,1);
@@ -2681,13 +2714,22 @@ function selectJsonArrayHasItems_(raw){
   }
 }
 
+function getSelectRowPricedAt_(row){
+  const bri=parseInt(row[SELECT_COL['예약장부행']],10)||0;
+  if(bri>=2){
+    try{ const sh=getDbSheet(); return getBookingPricedAt_(sh.getRange(bri,1,1,sh.getLastColumn()).getValues()[0]); }catch(e){}
+  }
+  return String((parseDateSafe_(row[SELECT_COL['촬영일']])||{}).str||'').slice(0,10);
+}
+
 function parseSelectExpressCell_(v){
   try{ const o=JSON.parse(String(v||'')); return (o&&Number(o.amt)>0)?o:null; }catch(e){ return null; }
 }
 
-function getSelectExpressInfo_(row,bookingOptionCell){
+function getSelectExpressInfo_(row,bookingOptionCell,pricedAt){
   const item=getSelectProductMeta_(row[SELECT_COL['촬영종류']],row[SELECT_COL['상품']]);
-  const fee=getExpressFeeForItem_(item,String((parseDateSafe_(row[SELECT_COL['촬영일']])||{}).str||'').slice(0,10));
+  if(pricedAt==null) pricedAt=getSelectRowPricedAt_(row);
+  const fee=getExpressFeeForItem_(item,pricedAt);
   let optCell=bookingOptionCell;
   if(optCell==null){
     const bri=parseInt(row[SELECT_COL['예약장부행']],10)||0;
@@ -2768,6 +2810,7 @@ function getSelectSession(sessionId){
     let bookingAddress='';
     let bookingPayMethod='';
     let bookingOptionCell='';   // 급행을 예약 때 샀는지(옵션 열 express) — 셀렉에서 두 번 팔지 않게
+    let bookingPricedAt=String((parseDateSafe_(row[SELECT_COL['촬영일']])||{}).str||'').slice(0,10);   // 가격표 기준(2026 예약 = 옛 가격)
     let companionFee=0;         // 백일·돌 프로필 동반 인원 보정비(2026-12-02) — 화면 미러용
     let selectWithdrawUrl=buildSelectWithdrawUrl_(0,null);
     try{
@@ -2780,6 +2823,7 @@ function getSelectSession(sessionId){
         bookingAddress=String(bRow[BOOKING_COL['고객주소']]||'');
         bookingPayMethod=String(bRow[BOOKING_COL['결제수단']]||'');
         bookingOptionCell=String(bRow[BOOKING_COL['옵션']]||'');
+        bookingPricedAt=getBookingPricedAt_(bRow);
         companionFee=selectCompanionFeeForRow_(row,null,bRow);
       }
     }catch(e){}
@@ -2841,7 +2885,7 @@ function getSelectSession(sessionId){
       /* 급행(2026-09-29) — 판매 여부·요금은 서버 정본. estimate = "오늘 제출하면" 보정본 예정일(휴무일 반영) */
       express:(function(){
         try{
-          const info=getSelectExpressInfo_(row,bookingOptionCell);
+          const info=getSelectExpressInfo_(row,bookingOptionCell,bookingPricedAt);
           const today=Utilities.formatDate(new Date(),CONFIG.TIMEZONE,'yyyy-MM-dd');
           const kept=info.boughtAtSelect&&info.storedAmt>0&&!info.boughtAtBooking;   // 셀렉 때 산 급행 = 산 가격 그대로(computeSelectExpressAmt_ 와 같은 규칙)
           return {offer:info.offer||kept,fee:kept?info.storedAmt:info.fee,atBooking:info.boughtAtBooking,atSelect:info.boughtAtSelect,
