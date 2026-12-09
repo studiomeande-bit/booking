@@ -2622,3 +2622,51 @@ strong.quote{ color: var(--sm-warn); font-weight: 700; }
   font-weight: 600;
   border-bottom: 1px solid currentColor;
 }
+
+/* ===== 보정 위치 표시(동그라미) ===== */
+.mark-panel { width: min(1100px, 96vw); }
+.mark-body { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 14px; padding: 12px 16px; overflow: hidden; min-height: 0; flex: 1; }
+@media (max-width: 760px) { .mark-body { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; } }
+.mark-stage { display: flex; align-items: center; justify-content: center; background: #1b1916; border-radius: 12px; min-height: 240px; height: 68vh; max-height: 68vh; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.mark-canvas { position: relative; display: inline-block; line-height: 0; }
+.mark-canvas img { max-width: 100%; max-height: 68vh; display: block; pointer-events: none; }
+.mark-layer { position: absolute; inset: 0; cursor: crosshair; }
+.mark-circle { position: absolute; transform: translate(-50%, -50%); aspect-ratio: 1 / 1; border: 3px solid #ffd166; border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(0,0,0,.55), inset 0 0 0 1.5px rgba(0,0,0,.45); cursor: grab; }
+.mark-circle.active { border-color: #ff6b4a; }
+.mark-circle.drawing { border-style: dashed; cursor: crosshair; }
+.mark-circle .mark-no { position: absolute; left: 50%; top: 0; transform: translate(-50%, -115%); background: #ffd166; color: #1b1916; font-weight: 800; font-size: 13px; line-height: 1; padding: 3px 7px; border-radius: 999px; white-space: nowrap; pointer-events: none; }
+.mark-circle.active .mark-no { background: #ff6b4a; color: #fff; }
+.mark-list { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.mark-item { display: flex; gap: 8px; align-items: flex-start; background: #fff; border: 1px solid #e8e0d2; border-radius: 10px; padding: 8px; }
+.mark-item.active { border-color: #ff6b4a; }
+.mark-item .mark-idx { flex: 0 0 auto; background: #ffd166; color: #1b1916; font-weight: 800; font-size: 12px; padding: 4px 8px; border-radius: 999px; }
+.mark-item.active .mark-idx { background: #ff6b4a; color: #fff; }
+.mark-item input { flex: 1; min-width: 0; border: 1px solid #d9d2c5; border-radius: 8px; padding: 7px 9px; font-size: 14px; }
+.mark-item .mark-del { flex: 0 0 auto; border: 0; background: transparent; color: #8a8378; font-size: 16px; cursor: pointer; padding: 4px; }
+.mark-empty { font-size: 13px; color: #8a8378; padding: 8px 2px; }
+.mark-foot { display: flex; justify-content: space-between; gap: 10px; padding: 10px 16px 14px; border-top: 1px solid #ece5d8; }
+.mark-foot .primary-btn { width: auto; min-width: 140px; }
+.entry-mark-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.entry-mark-btn { border: 1px solid #d9d2c5; background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; color: #2d2a26; }
+.entry-mark-btn:hover { border-color: #b54c2d; color: #b54c2d; }
+.entry-mark-summary { font-size: 12.5px; color: #6a655f; line-height: 1.5; }
+
+/* 보정 방향 설문(1~5) — 2026-10-15 */
+.survey-box { margin-bottom: 14px; }
+.survey-copy { font-size: 13.5px; color: #5c564f; line-height: 1.55; margin: 4px 0 12px; }
+.survey-axes { display: flex; flex-direction: column; gap: 10px; }
+.survey-row { display: grid; grid-template-columns: 1fr; gap: 6px; padding: 10px 12px; background: #fff; border: 1px solid #e8e0d2; border-radius: 12px; }
+.survey-row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.survey-row-label { font-weight: 700; font-size: 14.5px; color: #2d2a26; }
+.survey-row-pick { font-size: 12.5px; color: #8a8378; }
+.survey-scale { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.survey-btn { border: 1px solid #d9d2c5; background: #fff; border-radius: 10px; padding: 10px 0; font-size: 15px; font-weight: 700; color: #4a4540; cursor: pointer; touch-action: manipulation; }
+.survey-btn[aria-pressed="true"] { background: #2d2a26; border-color: #2d2a26; color: #fff; }
+.survey-btn.std[aria-pressed="false"] { border-style: dashed; }
+.survey-ends { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: #8a8378; }
+.survey-label { font-weight: 700; font-size: 13.5px; color: #2d2a26; margin: 14px 0 6px; }
+.survey-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.survey-chip { border: 1px solid #d9d2c5; background: #fff; border-radius: 999px; padding: 7px 12px; font-size: 13px; color: #2d2a26; cursor: pointer; }
+.survey-chip[aria-pressed="true"] { background: #b54c2d; border-color: #b54c2d; color: #fff; }
+.survey-note { width: 100%; margin-top: 10px; border: 1px solid #d9d2c5; border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+.review-survey { font-size: 13.5px; color: #4a4540; line-height: 1.55; padding: 8px 10px; background: #f6f1e9; border-radius: 10px; margin-bottom: 8px; }

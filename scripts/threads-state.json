@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "baseline": [
+    "sm_000000_162586",
+    "sm_000000_4d28f4",
+    "sm_000000_5884aa",
+    "sm_000000_6cc04c",
+    "sm_000000_91549c",
+    "sm_000000_b608b4",
+    "sm_000000_c17800",
+    "sm_000000_db4d80",
+    "sm_202408_62eca3",
+    "sm_202408_ef916e",
+    "sm_240316_2fec6b",
+    "sm_240316_7c9161",
+    "sm_240316_ca156c",
+    "sm_240408_3ff26b",
+    "sm_240427_d90364",
+    "sm_240827_014a80",
+    "sm_240827_c6263a",
+    "sm_250108_35304f",
+    "sm_250130_7d5d56",
+    "sm_250324_1aaba1",
+    "sm_250425_b72092",
+    "sm_250502_77d7aa",
+    "sm_250502_a22cee",
+    "sm_250510_46b264",
+    "sm_250517_a0b5d1",
+    "sm_250521_71ca44",
+    "sm_250607_aed345",
+    "sm_250607_d9bd88",
+    "sm_250823_481b78",
+    "sm_250823_5a4e70",
+    "sm_250823_c66b51"
+  ],
+  "counters": {
+    "family": 4,
+    "kids": 2,
+    "snap": 4
+  },
+  "sessions": {
+    "sm_260724_1a5419": {
+      "category": "family",
+      "variant": "family-1",
+      "en": {
+        "id": "18103370669407934",
+        "permalink": "https://www.threads.com/@studio_mean/post/DgIB6ECHLc-",
+        "postedAt": "2026-11-24T13:09:32.635Z"
+      },
+      "de": {
+        "id": "18653703745031198",
+        "permalink": "https://www.threads.com/@studio_mean/post/DgL0vtDDIxS",
+        "postedAt": "2026-11-26T00:31:26.232Z"
+      }
+    },
+    "sm_260331_41c673": {
+      "category": "kids",
+      "variant": "kids-1",
+      "en": {
+        "id": "17991726311877404",
+        "permalink": "https://www.threads.com/@studio_mean/post/DgJSUj8Gznh",
+        "postedAt": "2026-11-25T00:52:19.591Z"
+      },
+      "de": {
+        "id": "18093199208271837",
+        "permalink": "https://www.threads.com/@studio_mean/post/DgNwM6nmZSY",
+        "postedAt": "2026-11-26T18:30:18.712Z"
+      }
+    },
+    "sm_260711_eca744": {
+      "category": "kids",
+      "variant": "kids-2",
+      "en": {
+        "id": "17919071121541941",
+        "permalink": "https://www.threads.com/@studio_mean/post/DgOahJblId1",
+        "postedAt": "2026-11-27T00:40:08.506Z"
+      },
+      "de": {
+        "id": "18156216763542330",
+        "permalink": "https://www.threads.com/@studio_mean/post/DgTVYWgndQL",
+        "postedAt": "2026-11-28T22:31:26.150Z"
+      }
+    },
+    "sm_260706_6d7a3d": {
+      "category": "snap",
+      "variant": "snap-1",
+      "en": {
+        "id": "17876537781602123",
+        "permalink": "https://www.threads.com/@studio_mean/post/DgQTgWXiToI",
+        "postedAt": "2026-11-27T18:17:16.869Z"
+      },
+      "de": {
+        "id": "18128090128715060",
+        "permalink": "https://www.threads.com/@studio_mean/post/DgVUP3oGm5p",
+        "postedAt": "2026-11-29T16:59:59.448Z"
+      }
+    },
+    "sm_260530_0b9a01": {
+      "category": "family",
+      "variant": "family-2",
+      "en": {
+        "id": "18123344560954428",
+        "permalink": "https://www.threads.com/@studio_mean/post/DgV7l6jlNSk",
+        "postedAt": "2026-11-29T22:43:49.349Z"
+      },
+      "de": {
+        "id": "18644987875055872",
+        "permalink": "https://www.threads.com/@studio_mean/post/DgYYJQTnZAQ",
+        "postedAt": "2026-11-30T21:31:45.542Z"
+      }
+    },
+    "sm_260617_f3f0d0": {
+      "category": "snap",
+      "variant": "snap-2",
+      "en": {
+        "id": "18204649270378860",
+        "permalink": "https://www.threads.com/@studio_mean/post/DgZZaFHIN2O",
+        "postedAt": "2026-12-01T07:01:59.007Z"
+      },
+      "de": {
+        "id": "18131819429307252",
+        "permalink": "https://www.threads.com/@studio_mean/post/Dgb2rlEFCsQ",
+        "postedAt": "2026-12-02T05:56:19.546Z"
+      }
+    },
+    "sm_260625_8e2d87": {
+      "category": "family",
+      "variant": "family-3",
+      "en": {
+        "id": "18104868587378640",
+        "permalink": "https://www.threads.com/@studio_mean/post/DgctyEXITyW",
+        "postedAt": "2026-12-02T13:57:47.570Z"
+      },
+      "de": {
+        "id": "18001399509048275",
+        "permalink": "https://www.threads.com/@studio_mean/post/Dge5-B7nHG2",
+        "postedAt": "2026-12-03T10:22:46.647Z"
+      }
+    },
+    "sm_260923_45f98c": {
+      "category": "snap",
+      "variant": "snap-3",
+      "en": {
+        "id": "18061135007802070",
+        "permalink": "https://www.threads.com/@studio_mean/post/DgfwW9NGDua",
+        "postedAt": "2026-12-03T18:17:57.308Z"
+      },
+      "de": {
+        "id": "18177640021454725",
+        "permalink": "https://www.threads.com/@studio_mean/post/DgiNUjIiVPS",
+        "postedAt": "2026-12-04T17:09:32.634Z"
+      }
+    },
+    "sm_260905_da32cf": {
+      "category": "family",
+      "variant": "family-1",
+      "en": {
+        "id": "18158264095529889",
+        "permalink": "https://www.threads.com/@studio_mean/post/Dgi3ytxmqZR",
+        "postedAt": "2026-12-04T23:20:40.291Z"
+      },
+      "de": {
+        "id": "18029404484872828",
+        "permalink": "https://www.threads.com/@studio_mean/post/DglYZuAj-kC",
+        "postedAt": "2026-12-05T22:44:06.896Z"
+      }
+    },
+    "sm_260815_5141d3": {
+      "category": "snap",
+      "variant": "snap-xmas",
+      "en": {
+        "id": "18488509903118181",
+        "permalink": "https://www.threads.com/@studio_mean/post/DgkzOmHlrP6",
+        "postedAt": "2026-12-05T17:19:15.523Z"
+      },
+      "de": {
+        "id": "17954932860055904",
+        "permalink": "https://www.threads.com/@studio_mean/post/DgnXvKto3HJ",
+        "postedAt": "2026-12-06T17:16:43.416Z"
+      }
+    }
+  }
+}

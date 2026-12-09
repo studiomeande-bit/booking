@@ -326,6 +326,7 @@ const state = {
   printsSeeded: false,
   step: 0,
   submitted: false,
+  survey: { skin: 3, face: 3, body: 3, tone: 3, keep: [], note: '' },   // 보정 방향 설문(1~5, 3=표준) — 2026-10-15
   gallery: {
     loaded: false,
     loading: false,
@@ -483,6 +484,7 @@ function applyCopy() {
   const c = copy();
   document.documentElement.lang = state.lang;
   document.title = c.docTitle;
+  renderSurvey();   // 설문 행 글은 i18n 에서 그린다 — 언어 전환 때 다시
   /* site-analytics.js renders the cookie prompt before the session language is
      known, so tell it to re-apply its copy. */
   document.dispatchEvent(new CustomEvent('studiomean:langchange'));
@@ -586,6 +588,9 @@ queueMicrotask(boot);
 
 async function boot() {
   wireEvents();
+  wireMarkEditor();
+  wireSurvey();
+  renderSurvey();
   wireLanguageSwitcher();
   applyCopy();
   if (state.previewMode) {
@@ -833,6 +838,8 @@ function hydrateSession(session) {
   state.mailAddress = normalizeMailAddressText(session.existingMailAddress || session.bookingAddress || '');
   const existingPhotos = Array.isArray(session.existingPhotos) ? session.existingPhotos : [];
   state.photos = state.editMode ? existingPhotos.map(normalizePhoto) : [];
+  state.survey = normalizeSurvey(state.editMode ? session.existingSurvey : null);   // 보정 방향 설문 복원(수정 모드)
+  renderSurvey();
   state.studioA4Dismissed = false;
   const existingPrints = Array.isArray(session.existingPrints) ? session.existingPrints : [];
   state.prints = state.editMode
@@ -916,7 +923,8 @@ function normalizePhoto(photo) {
   const source = photo?.source || (isService ? 'service' : isBonus ? 'bonus' : 'manual');
   return {
     num: String(photo?.num || ''),
-    note: String(photo?.note || ''),
+    note: stripMarkLines(String(photo?.note || '')),   // 서버가 메모 끝에 붙인 '◎①…' 표시 줄은 화면에서 떼고, 제출 때 다시 만든다
+    marks: normalizeMarks(photo?.marks),
     persons: normalizePersons(photo?.persons),
     printType: normalizePrintTypeId(photo?.printType),
     isBonus,
@@ -925,21 +933,72 @@ function normalizePhoto(photo) {
   };
 }
 
+/* ===== 보정 위치 표시(동그라미) — 사장님 확정 2026-10-12 =====
+ * 한 장에 동그라미 최대 12개. 좌표·반지름은 사진 가로 기준 % 라 화면 크기와 무관하다.
+ * 서버(normalizeSelectMarks_)가 같은 규칙으로 다시 자르고, 메모 끝에 '◎① 글 (위치)' 줄을 붙여
+ * 메일·어드민·작업지시서가 그대로 읽는다. 화면은 그 줄을 떼고 marks 로 다시 그린다. */
+const MARK_MAX = 12;
+const MARK_LINE_RE = /^◎[①-⑫]/;
+function normalizeMarks(raw) {
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(0, MARK_MAX).map((m) => ({
+    x: Math.min(100, Math.max(0, Number(m?.x) || 0)),
+    y: Math.min(100, Math.max(0, Number(m?.y) || 0)),
+    r: Math.min(50, Math.max(1, Number(m?.r) || 5)),
+    t: String(m?.t || '').trim().slice(0, 120)
+  }));
+}
+function stripMarkLines(note) {
+  return String(note || '').split('\n').filter((l) => !MARK_LINE_RE.test(l.trim())).join('\n').trim();
+}
+const MARK_NUMS = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫';
+function markPosLabel(m) {
+  const col = m.x < 33 ? 0 : m.x > 67 ? 2 : 1, row = m.y < 33 ? 0 : m.y > 67 ? 2 : 1;
+  return (copy().markPos || [])[row * 3 + col] || '';
+}
+function markSummaryText(photo) {
+  return (photo?.marks || []).map((m, i) => `${MARK_NUMS[i] || (i + 1)} ${m.t || markPosLabel(m)}`).join(' · ');
+}
+/* 표시가 있는 행은 요청사항 칸이 비어도 완성으로 본다(동그라미 글이 곧 요청) */
+function photoHasRequest(photo) {
+  return !!String(photo?.note || '').trim() || (photo?.marks || []).some((m) => String(m.t || '').trim());
+}
+
 /* ===== 다인 컷 보정 슬롯 (사장님 확정 2026-09-23) ==========================================
  * 프로필(prof)은 1인 기준 가격이라(pb 1장 / pbus 2장 / pp 3장) 한 컷에 여러 명이 나오면
  * 포함 보정 슬롯을 인원수만큼 쓴다 — 1인=1 · 2인=2 · 3인 이상=3. 초과분은 기존 추가보정 단가.
  * 스튜디오·스냅·웨딩·마이리얼트립은 장 단위 그대로.
  * ⚠ 서버 computeSelectExtraRetouch_ 가 청구 정본이다 — 여기는 표시 미러이므로 규칙을 같게 둘 것. */
 function isPerPersonRetouchSession() {
-  return String(state.session?.itemGroup || '').trim().toLowerCase() === 'prof';
+  return String(state.session?.itemGroup || '').trim().toLowerCase() === 'prof' && !companionFee();
 }
+/* 백일·돌 프로필(사장님 확정 2026-12-02): 한 컷 = 보정 1장(아기 기준), 함께 나온 사람은 1명당 companionFee(€15).
+   서버(selectCompanionFeeForRow_)가 세션에 companionFee 를 실어 줄 때만 켜진다 — 서버 computeSelectCompanionFee_ 미러. */
+function companionFee() {
+  return Number(state.session?.companionFee || 0);
+}
+function showPersonsPicker() {
+  return isPerPersonRetouchSession() || companionFee() > 0;
+}
+const PERSONS_MAX = 6;
 function normalizePersons(value) {
   const n = parseInt(value, 10);
   if (!(n > 1)) return 1;
-  return n > 3 ? 3 : n;
+  return n > PERSONS_MAX ? PERSONS_MAX : n;
 }
 function photoRetouchSlots(photo) {
-  return isPerPersonRetouchSession() ? normalizePersons(photo?.persons) : 1;
+  return isPerPersonRetouchSession() ? Math.min(3, normalizePersons(photo?.persons)) : 1;
+}
+// 이 컷에서 아기 말고 함께 나온 사람 수 — 서비스컷(스튜디오가 준 무료 컷)과 빈 행은 받지 않는다
+function photoCompanions(photo) {
+  if (!(companionFee() > 0) || photo?.isService) return 0;
+  if (!String(photo?.num || '').trim() && !String(photo?.note || '').trim()) return 0;
+  return normalizePersons(photo?.persons) - 1;
+}
+function companionTotals() {
+  const fee = companionFee();
+  const count = state.photos.reduce((sum, p) => sum + photoCompanions(p), 0);
+  return { count, fee, amount: money2(count * fee) };
 }
 
 function normalizePrintTypeId(typeId) {
@@ -1679,7 +1738,7 @@ function expressAmount() {
 function calcTotal() {
   const r = calcRetouchDiscount();
   const p = calcPrintDiscount();
-  return money2((r.raw - r.vd.discount) + (p.raw - p.vd.discount) + expressAmount());
+  return money2((r.raw - r.vd.discount) + (p.raw - p.vd.discount) + expressAmount() + companionTotals().amount);
 }
 
 /* ========================================================================
@@ -2667,6 +2726,223 @@ function openPrintPicker(index) {
    기본 필터는 '별점만'(찜에서 고르는 게 모델), 찜이 없으면 전체. */
 /* 사진번호 입력란용 — 찜 썸네일에서 골라 그 행의 번호를 채운다(단일 선택 후 닫힘).
    타이핑 대신 눈으로 고르게 해 달라는 요청(2026-08-25 사장님). */
+/* ===== 동그라미 편집기 ===== */
+let markEdit = { index: -1, active: -1, drag: null };
+/* ===== 보정 방향 설문(세션당 1회, 1~5 · 3=스튜디오 표준) — 2026-10-15 =====
+   축 skin·face·body·tone, keep = 지켜 달라는 것, note = 한마디(120자). 서버 normalizeSelectSurvey_ 와 같은 규칙.
+   전부 3이고 keep·note 가 비면 '표준 보정' — 서버는 빈 칸으로 저장한다. */
+const SURVEY_AXES = ['skin', 'face', 'body', 'tone'];
+const SURVEY_KEEP = ['moles', 'scars', 'dimples', 'gray', 'glasses'];
+function normalizeSurvey(raw) {
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const out = {};
+  SURVEY_AXES.forEach((k) => { const n = parseInt(r[k], 10); out[k] = n >= 1 && n <= 5 ? n : 3; });
+  out.keep = Array.isArray(r.keep) ? r.keep.map(String).filter((k, i, a) => SURVEY_KEEP.includes(k) && a.indexOf(k) === i) : [];
+  out.note = String(r.note || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  return out;
+}
+function surveyIsDefault(s) { const n = normalizeSurvey(s); return SURVEY_AXES.every((k) => n[k] === 3) && !n.keep.length && !n.note; }
+function surveyText(s, c) {
+  const n = normalizeSurvey(s);
+  const parts = SURVEY_AXES.map((k) => `${c.surveyAxes[k].label} ${n[k]}`);
+  if (n.keep.length) parts.push(`${c.surveyKeepLabel}: ${n.keep.map((k) => c.surveyKeep[k] || k).join(', ')}`);
+  if (n.note) parts.push(n.note);
+  return parts.join(' · ');
+}
+function renderSurvey() {
+  const box = document.getElementById('surveyBox');
+  if (!box) return;
+  box.classList.toggle('hidden', isReprintSession());   // 재주문엔 보정이 없다
+  const c = copy();
+  const sv = (state.survey = normalizeSurvey(state.survey));
+  document.getElementById('surveyAxes').innerHTML = SURVEY_AXES.map((k) => {
+    const a = c.surveyAxes[k]; const v = sv[k];
+    return `<div class="survey-row" data-axis="${k}"><div class="survey-row-head"><span class="survey-row-label">${escapeHtml(a.label)}</span><span class="survey-row-pick">${v === 3 ? escapeHtml(c.surveyStd) : v}</span></div>`
+      + `<div class="survey-scale">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="survey-btn${n === 3 ? ' std' : ''}" data-axis="${k}" data-val="${n}" aria-pressed="${n === v}">${n}</button>`).join('')}</div>`
+      + `<div class="survey-ends"><span>1 · ${escapeHtml(a.lo)}</span><span>5 · ${escapeHtml(a.hi)}</span></div></div>`;
+  }).join('');
+  document.getElementById('surveyKeep').innerHTML = SURVEY_KEEP.map((k) => `<button type="button" class="survey-chip" data-keep="${k}" aria-pressed="${sv.keep.includes(k)}">${escapeHtml(c.surveyKeep[k] || k)}</button>`).join('');
+  const note = document.getElementById('surveyNote');
+  if (note) { note.placeholder = c.surveyNotePlaceholder; if (note.value.trim() !== sv.note) note.value = sv.note; }
+}
+function wireSurvey() {
+  const box = document.getElementById('surveyBox');
+  if (!box) return;
+  box.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('.survey-btn'); const chip = ev.target.closest('.survey-chip');
+    if (btn) state.survey[btn.dataset.axis] = Number(btn.dataset.val);
+    else if (chip) { const i = state.survey.keep.indexOf(chip.dataset.keep); if (i >= 0) state.survey.keep.splice(i, 1); else state.survey.keep.push(chip.dataset.keep); }
+    else return;
+    renderSurvey(); updateSubmitState();
+  });
+  document.getElementById('surveyNote')?.addEventListener('input', (ev) => { state.survey.note = String(ev.target.value || '').slice(0, 120); updateSubmitState(); });
+}
+
+/* ===== 동그라미 구운 사진(메일용) — 2026-10-15 =====
+   메일은 겹쳐 그리기를 못 하므로 제출 직전에 사진 위에 동그라미를 캔버스로 구워 JPEG 로 보낸다(서버가 세션 폴더/보정표시 에 저장).
+   lh3 는 CORS 허용(ACAO *)이라 crossOrigin 로 그릴 수 있다. 실패하면 빈 값 — 서버는 원본 썸네일로 대신하고 ERP 는 겹쳐 그린다. */
+const MARK_IMAGE_W = 720;
+function markImageSig(photo) { return JSON.stringify(normalizeMarks(photo.marks)); }
+function loadCorsImage(url, ms = 8000) {
+  return new Promise((resolve, reject) => {
+    const img = new Image(); img.crossOrigin = 'anonymous'; img.referrerPolicy = 'no-referrer';
+    const t = setTimeout(() => reject(new Error('timeout')), ms);
+    img.onload = () => { clearTimeout(t); resolve(img); };
+    img.onerror = () => { clearTimeout(t); reject(new Error('load')); };
+    img.src = url;
+  });
+}
+async function buildMarkImage(photo) {
+  const key = stripExt(photo?.num || '');
+  const p = key ? state.gallery.byKey.get(key) : null;
+  if (!p || !p.id) return '';
+  const img = await loadCorsImage(`https://lh3.googleusercontent.com/d/${encodeURIComponent(p.id)}=w${MARK_IMAGE_W}`);
+  const W = Math.min(MARK_IMAGE_W, img.naturalWidth || MARK_IMAGE_W);
+  const H = Math.max(1, Math.round(W * (img.naturalHeight || 1) / (img.naturalWidth || 1)));
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'); g.drawImage(img, 0, 0, W, H);
+  normalizeMarks(photo.marks).forEach((m, i) => {
+    const cx = m.x / 100 * W, cy = m.y / 100 * H, r = Math.max(6, m.r / 100 * W);   // r 은 사진 가로 기준 %(화면과 동일)
+    g.lineWidth = Math.max(5, W / 150); g.strokeStyle = 'rgba(0,0,0,.55)'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = Math.max(3, W / 260); g.strokeStyle = '#ffd166'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
+    const br = Math.max(11, W / 60); const by = Math.max(br + 2, cy - r - br - 4);
+    g.fillStyle = '#ffd166'; g.beginPath(); g.arc(cx, by, br, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#1b1916'; g.font = `bold ${Math.round(br * 1.3)}px -apple-system, "Noto Sans KR", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(String(i + 1), cx, by + 1);
+  });
+  return cv.toDataURL('image/jpeg', 0.8);
+}
+async function buildMarkImages() {
+  for (const photo of state.photos) {
+    if (!photo?.marks?.length) { photo._markImage = ''; photo._markSig = ''; continue; }
+    const sig = markImageSig(photo);
+    if (photo._markImage && photo._markSig === sig) continue;
+    try { photo._markImage = await buildMarkImage(photo); photo._markSig = sig; }
+    catch (e) { console.warn('mark image skipped', photo.num, e); photo._markImage = ''; photo._markSig = ''; }
+  }
+}
+
+function markEls() {
+  return { root: document.getElementById('markEditor'), img: document.getElementById('markImg'), layer: document.getElementById('markLayer'),
+    list: document.getElementById('markList'), title: document.getElementById('markTitle'), hint: document.getElementById('markHint'),
+    done: document.getElementById('markDone'), clear: document.getElementById('markClearAll'), close: document.getElementById('markClose'), canvas: document.getElementById('markCanvas') };
+}
+function openMarkEditor(photoIndex) {
+  const photo = state.photos[photoIndex];
+  const key = stripExt(photo?.num || '');
+  const p = key ? state.gallery.byKey.get(key) : null;
+  if (!p) { setBanner(copy().markNeedPhoto, 'error'); return; }
+  const E = markEls();
+  if (!E.root) return;
+  markEdit = { index: photoIndex, active: -1, drag: null };
+  photo.marks = normalizeMarks(photo.marks);
+  const c = copy();
+  E.title.textContent = c.markTitle(key);
+  E.hint.textContent = c.markHint;
+  E.done.textContent = c.markDone;
+  E.clear.textContent = c.markClearAll;
+  E.img.src = p.full || p.thumb;
+  E.img.alt = p.name || key;
+  renderMarks();
+  E.root.classList.add('open');
+  E.root.setAttribute('aria-hidden', 'false');
+  fitMarkImage();
+}
+/* 사진은 스테이지 안에 다 보여야 한다 — 잘리면 잘린 부분엔 표시를 못 한다. 스테이지 실제 높이에 맞춘다(패널이 뷰포트로 눌리면 68vh 보다 작다). */
+function fitMarkImage() {
+  const E = markEls();
+  if (!E.root || !E.root.classList.contains('open')) return;
+  requestAnimationFrame(() => {
+    const stage = document.getElementById('markStage');
+    if (stage && E.img) E.img.style.maxHeight = Math.max(160, stage.clientHeight - 8) + 'px';
+  });
+}
+function closeMarkEditor() {
+  const E = markEls();
+  if (!E.root) return;
+  E.root.classList.remove('open');
+  E.root.setAttribute('aria-hidden', 'true');
+  const i = markEdit.index;
+  markEdit = { index: -1, active: -1, drag: null };
+  if (i >= 0) { renderPhotos(); updatePhotoCounter(); updateReview(); }
+}
+function currentMarks() { const ph = state.photos[markEdit.index]; return ph ? (ph.marks = normalizeMarks(ph.marks)) : []; }
+function renderMarks() {
+  const E = markEls();
+  const marks = currentMarks();
+  const c = copy();
+  E.layer.innerHTML = marks.map((m, i) => `<div class="mark-circle${i === markEdit.active ? ' active' : ''}" data-mark-i="${i}" style="left:${m.x}%;top:${m.y}%;width:${m.r * 2}%;"><span class="mark-no">${MARK_NUMS[i] || (i + 1)}</span></div>`).join('');
+  E.list.innerHTML = marks.length
+    ? marks.map((m, i) => `<div class="mark-item${i === markEdit.active ? ' active' : ''}" data-mark-item="${i}"><span class="mark-idx">${MARK_NUMS[i] || (i + 1)}</span><input data-mark-text="${i}" value="${escapeHtml(m.t)}" maxlength="120" placeholder="${escapeHtml(c.markTextPlaceholder)}"><button type="button" class="mark-del" data-mark-del="${i}" aria-label="${escapeHtml(c.markDelete)}" title="${escapeHtml(c.markDelete)}">✕</button></div>`).join('')
+    : `<div class="mark-empty">${escapeHtml(c.markEmpty)}</div>`;
+  E.list.querySelectorAll('[data-mark-text]').forEach((input) => {
+    input.addEventListener('input', () => { const m = currentMarks()[Number(input.dataset.markText)]; if (m) m.t = input.value.slice(0, 120); });
+    input.addEventListener('focus', () => { markEdit.active = Number(input.dataset.markText); E.layer.querySelectorAll('.mark-circle').forEach((el) => el.classList.toggle('active', Number(el.dataset.markI) === markEdit.active)); E.list.querySelectorAll('.mark-item').forEach((el) => el.classList.toggle('active', Number(el.dataset.markItem) === markEdit.active)); });
+  });
+  E.list.querySelectorAll('[data-mark-del]').forEach((btn) => btn.addEventListener('click', () => { currentMarks().splice(Number(btn.dataset.markDel), 1); markEdit.active = -1; renderMarks(); }));
+}
+function markPointPct(ev) {
+  const r = markEls().layer.getBoundingClientRect();
+  return { x: Math.min(100, Math.max(0, ((ev.clientX - r.left) / r.width) * 100)), y: Math.min(100, Math.max(0, ((ev.clientY - r.top) / r.height) * 100)), w: r.width, h: r.height };
+}
+function wireMarkEditor() {
+  const E = markEls();
+  if (!E.root) return;
+  E.close.addEventListener('click', closeMarkEditor);
+  window.addEventListener('resize', fitMarkImage);
+  E.img.addEventListener('load', fitMarkImage);
+  E.done.addEventListener('click', closeMarkEditor);
+  E.clear.addEventListener('click', () => { const ph = state.photos[markEdit.index]; if (ph) ph.marks = []; markEdit.active = -1; renderMarks(); });
+  E.root.addEventListener('click', (ev) => { if (ev.target === E.root) closeMarkEditor(); });
+  E.layer.addEventListener('pointerdown', (ev) => {
+    if (markEdit.index < 0) return;
+    ev.preventDefault();
+    E.layer.setPointerCapture(ev.pointerId);
+    const pt = markPointPct(ev);
+    const circle = ev.target.closest('.mark-circle');
+    if (circle) {
+      const i = Number(circle.dataset.markI); const m = currentMarks()[i];
+      markEdit.active = i; markEdit.drag = { kind: 'move', i, dx: m.x - pt.x, dy: m.y - pt.y };
+      renderMarks();
+      return;
+    }
+    if (currentMarks().length >= MARK_MAX) return;
+    markEdit.drag = { kind: 'draw', x0: pt.x, y0: pt.y, el: null };
+    const el = document.createElement('div'); el.className = 'mark-circle drawing'; el.style.left = pt.x + '%'; el.style.top = pt.y + '%'; el.style.width = '0%';
+    E.layer.appendChild(el); markEdit.drag.el = el;
+  });
+  E.layer.addEventListener('pointermove', (ev) => {
+    const d = markEdit.drag; if (!d) return;
+    const pt = markPointPct(ev);
+    if (d.kind === 'move') {
+      const m = currentMarks()[d.i]; if (!m) return;
+      m.x = Math.min(100, Math.max(0, pt.x + d.dx)); m.y = Math.min(100, Math.max(0, pt.y + d.dy));
+      const el = E.layer.querySelector(`.mark-circle[data-mark-i="${d.i}"]`); if (el) { el.style.left = m.x + '%'; el.style.top = m.y + '%'; }
+      return;
+    }
+    // 그리기: 시작점이 중심, 끌어낸 거리가 반지름(사진 가로 % — 세로 거리도 가로 기준으로 환산해 원이 찌그러지지 않게)
+    const dx = pt.x - d.x0, dy = (pt.y - d.y0) * (pt.h / pt.w);
+    d.r = Math.min(50, Math.sqrt(dx * dx + dy * dy));
+    if (d.el) d.el.style.width = (d.r * 2) + '%';
+  });
+  const finish = (ev) => {
+    const d = markEdit.drag; if (!d) return;
+    markEdit.drag = null;
+    if (d.kind === 'draw') {
+      if (d.el) d.el.remove();
+      const r = Math.max(4, Number(d.r) || 0);          // 탭만 하면 4% 원
+      const marks = currentMarks();
+      marks.push({ x: d.x0, y: d.y0, r: Math.min(50, r), t: '' });
+      markEdit.active = marks.length - 1;
+      renderMarks();
+      const input = E.list.querySelector(`[data-mark-text="${markEdit.active}"]`); if (input) input.focus();
+    }
+    try { E.layer.releasePointerCapture(ev.pointerId); } catch (_) {}
+  };
+  E.layer.addEventListener('pointerup', finish);
+  E.layer.addEventListener('pointercancel', finish);
+}
+
 function openAssignPicker(photoIndex) {
   printPickerMode = 'assign';
   printPickerTarget = Number(photoIndex);
@@ -2988,16 +3264,18 @@ function wirePhotocardZoom() {
    프로필은 1인 기준 가격이라 인원수만큼 보정 슬롯을 쓴다(사장님 확정 2026-09-23).
    기본값 1 — 대다수 프로필 컷이 1인이라 고객이 아무것도 안 만져도 종전과 같게 동작한다. */
 function personPickerHtml(photo, index) {
-  if (!isPerPersonRetouchSession()) return '';
+  if (!showPersonsPicker()) return '';
   const c = copy();
   const current = normalizePersons(photo.persons);
-  const opts = [1, 2, 3].map((n) => `
+  const companion = companionFee() > 0;
+  const opts = (companion ? [1, 2, 3, 4, 5, 6] : [1, 2, 3]).map((n) => `
     <button type="button" class="person-opt${current === n ? ' on' : ''}" data-photo-persons="${index}" data-persons="${n}">
-      ${escapeHtml(c.personOpt(n))}
+      ${escapeHtml(companion ? c.personOptExact(n) : c.personOpt(n))}
     </button>`).join('');
+  const hint = companion ? c.personHintCompanion(companionFee()) : c.personHint;
   return `
     <div class="field field-full field-persons">
-      <label>${escapeHtml(c.personLabel)} <small style="color:#8e6235;">${escapeHtml(c.personHint)}</small></label>
+      <label>${escapeHtml(c.personLabel)} <small style="color:#8e6235;">${escapeHtml(hint)}</small></label>
       <div class="person-picker">${opts}</div>
     </div>`;
 }
@@ -3014,7 +3292,8 @@ function renderPhotos() {
     const paidSlots = photoPaidSlots(photo, index);
     const source = photo.source || (photo.isBonus ? 'bonus' : 'manual');
     // 다인 컷은 한 장에 여러 슬롯이 유료일 수 있다 — 금액을 그대로 곱해 보여준다
-    const extra = paidSlots > 0 ? `<span class="extra-badge">+€${money2(paidSlots * retouchPrice)}</span>` : '';
+    const photoExtra = money2(paidSlots * retouchPrice + photoCompanions(photo) * companionFee());
+    const extra = photoExtra > 0 ? `<span class="extra-badge">+€${photoExtra}</span>` : '';
     const bonus = photo.isService
       ? `<span class="service-badge">${escapeHtml(c.badgeService)}</span>`
       : photo.isBonus
@@ -3041,6 +3320,10 @@ function renderPhotos() {
           <div class="field-full">
             <label>${escapeHtml(c.entryNoteLabel)} <small style="color:#8e6235;">${escapeHtml(c.entryNoteHint)}</small></label>
             <textarea data-photo-note="${index}" placeholder="${escapeHtml(retouchNotePlaceholder())}">${escapeHtml(photo.note || '')}</textarea>
+            <div class="entry-mark-row">
+              <button type="button" class="entry-mark-btn" data-mark-photo="${index}">◎ ${escapeHtml((photo.marks || []).length ? c.markBtnCount((photo.marks || []).length) : c.markBtn)}</button>
+              ${(photo.marks || []).length ? `<span class="entry-mark-summary">${escapeHtml(markSummaryText(photo))}</span>` : ''}
+            </div>
           </div>
         </div>
       </div>
@@ -3069,6 +3352,9 @@ function renderPhotos() {
       if (state.prints.length) renderPrints(); // 보정본/원본 단가 판정이 바뀔 수 있음
       updateReview();
     });
+  });
+  els.photoList.querySelectorAll('[data-mark-photo]').forEach((button) => {
+    button.addEventListener('click', () => openMarkEditor(Number(button.dataset.markPhoto)));
   });
   els.photoList.querySelectorAll('[data-photo-persons]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -3140,6 +3426,8 @@ function updatePhotoCounter() {
     : c.extraCostNone;
   if (rvd.discount > 0) extraLine += ' ' + c.vdApplied(rvd.percent, money2(extra * retouchPrice - rvd.discount));
   if (extra > 0 && rvd.remainToNext > 0) extraLine += ' ' + c.vdNudge(rvd.remainToNext, rvd.nextPercent);
+  const comp = companionTotals();
+  if (comp.count > 0) extraLine = (extra > 0 ? extraLine + ' · ' : '') + c.companionLine(comp.count, comp.fee, comp.amount);
   els.extraCost.textContent = extraLine;
 }
 
@@ -3565,6 +3853,8 @@ function validateDeliverySelection() {
  * ====================================================================== */
 function updateReview() {
   const c = copy();
+  const rs = document.getElementById('reviewSurvey');
+  if (rs) rs.textContent = `${c.reviewSurvey}: ${surveyIsDefault(state.survey) ? c.surveyDefaultText : surveyText(state.survey, c)}`;
   const base = Number(state.session?.baseRetouchCount || 0);
   const retouchPrice = Number(state.session?.retouchPrice || 0);
 
@@ -3574,8 +3864,9 @@ function updateReview() {
     ? reviewRows.map(([photo, index]) => {
         const source = photo.source || (photo.isBonus ? 'bonus' : 'manual');
         const paidSlots = photoPaidSlots(photo, index);
-        const extra = paidSlots > 0
-          ? `+€${money2(paidSlots * retouchPrice)}`
+        const photoExtra = money2(paidSlots * retouchPrice + photoCompanions(photo) * companionFee());
+        const extra = photoExtra > 0
+          ? `+€${photoExtra}`
           : photo.isService
             ? c.badgeService
             : photo.isBonus
@@ -3586,8 +3877,8 @@ function updateReview() {
         return `
           <div class="review-item">
             <div>
-              <strong>${escapeHtml(photo.num || c.reviewPhotoFallback(index + 1))}</strong>${isPerPersonRetouchSession() && normalizePersons(photo.persons) > 1 ? ` <span class="person-chip">${escapeHtml(c.personOpt(normalizePersons(photo.persons)))}</span>` : ''}
-              <div class="review-note">${escapeHtml(photo.note || '')}</div>
+              <strong>${escapeHtml(photo.num || c.reviewPhotoFallback(index + 1))}</strong>${showPersonsPicker() && normalizePersons(photo.persons) > 1 ? ` <span class="person-chip">${escapeHtml(companionFee() > 0 ? c.personOptExact(normalizePersons(photo.persons)) : c.personOpt(normalizePersons(photo.persons)))}</span>` : ''}
+              <div class="review-note">${escapeHtml(photo.note || '')}${(photo.marks || []).length ? `<br>◎ ${escapeHtml(markSummaryText(photo))}` : ''}</div>
             </div>
             <div style="text-align:right;">
               <div class="review-note">${extra}</div>
@@ -3600,6 +3891,10 @@ function updateReview() {
     const r = calcRetouchDiscount();
     if (r.vd.discount > 0) {
       els.reviewPhotos.innerHTML += `<div class="review-item volume-line"><span>${escapeHtml(c.vdReviewRetouch(r.count, r.vd.percent))}</span><strong>-€${r.vd.discount}</strong></div>`;
+    }
+    const comp = companionTotals();
+    if (comp.count > 0) {
+      els.reviewPhotos.innerHTML += `<div class="review-item volume-line"><span>${escapeHtml(c.companionLine(comp.count, comp.fee, comp.amount))}</span><strong>+€${comp.amount}</strong></div>`;
     }
   }
 
@@ -3700,10 +3995,10 @@ function legalCopy() {
   const legal = state.session?.legal;
   return legal ? (legal[state.lang] || legal.ko) : null;
 }
-function hasPaidRetouch() { return calcRetouchDiscount().raw > 0 || expressAmount() > 0; }   // 급행도 유료 서비스(조기 이행 요청 대상)
+function hasPaidRetouch() { return calcRetouchDiscount().raw > 0 || companionTotals().amount > 0 || expressAmount() > 0; }   // 급행도 유료 서비스(조기 이행 요청 대상)
 /* 조기 이행 요청 문구는 산 것에 맞춘다 — 급행만 산 손님에게 '유료 추가 보정' 이라고 하면 왜 체크하라는지 알 수 없다 */
 function earlyStartKind() {
-  const r = calcRetouchDiscount().raw > 0, x = expressAmount() > 0;
+  const r = calcRetouchDiscount().raw > 0 || companionTotals().amount > 0, x = expressAmount() > 0;
   return r && x ? 'Both' : x ? 'Express' : r ? 'Retouch' : '';
 }
 function earlyStartWarnText() { const k = earlyStartKind(); return copy()[`warnEarlyStart${k}`] || copy().warnEarlyStartRetouch; }
@@ -3761,10 +4056,10 @@ function validateStep1() {
    버튼조차 없어 빠져나갈 길도 없었다. → 완전히 빈 무료 슬롯은 진행을 막지 않는다.
    단 '반쯤 채운' 행(번호만/요청만)은 실수이므로 계속 막는다. */
 function isRetouchRowComplete(photo) {
-  return !!String(photo?.num || '').trim() && !!String(photo?.note || '').trim();
+  return !!String(photo?.num || '').trim() && photoHasRequest(photo);
 }
 function isRetouchRowEmpty(photo) {
-  return !String(photo?.num || '').trim() && !String(photo?.note || '').trim();
+  return !String(photo?.num || '').trim() && !photoHasRequest(photo);
 }
 function findIncompleteRetouchIndex() {
   return state.photos.findIndex((photo) => {
@@ -4052,10 +4347,11 @@ function markStepBtn(btn, ready) {
 /* 제출 payload 에 실리는 입력의 지문 — onSubmit 의 payload 와 같은 필드. 값이 같으면 같은 제출 시도다. */
 function payloadSig() {
   return JSON.stringify([
-    state.photos.map((p) => [String(p.num || ''), String(p.note || ''), !!p.isBonus, !!p.isService, p.source || '']),
+    state.photos.map((p) => [String(p.num || ''), String(p.note || ''), !!p.isBonus, !!p.isService, p.source || '', JSON.stringify(p.marks || [])]),
     state.prints.map((p) => [String(p.photoNum || ''), p.printId, Number(p.qty) || 1, p.finish, String(p.note || '')]),
     state.marketing, state.deliveryMethod, state.mailName, state.mailAddress,
-    state.photocard, !!els.earlyStartRetouchInput?.checked, expressAmount() > 0
+    state.photocard, !!els.earlyStartRetouchInput?.checked, expressAmount() > 0,
+    JSON.stringify(normalizeSurvey(state.survey))
   ]);
 }
 function updateSubmitState() {
@@ -4155,6 +4451,7 @@ function buildMockSession() {
     baseRetouchCount: mock.baseRetouchCount,
     printsDisabled: !!mock.printsDisabled,
     retouchPrice: 10,
+    companionFee: group === 'prof' && new URLSearchParams(globalThis.location.search).get('baby') ? 15 : 0,
     marketingBonusCount: 2,
     serviceCutCount: 2,
     lang: 'ko',
@@ -4220,12 +4517,16 @@ async function onSubmit() {
   els.submitBtn.textContent = state.editMode ? copy().submittingEdit : copy().submitting;
   const deliveryRequired = requiresDeliverySelection();
   const printAnnotations = computePrintAnnotations();
+  await buildMarkImages();   // 동그라미 구운 JPEG(메일용) — 실패해도 제출은 계속
   const payload = {
     selectPrintModel: SELECT_PRINT_MODEL,
+    survey: normalizeSurvey(state.survey),       // 보정 방향(1~5) — 서버가 다시 자르고 '보정설문JSON' 에 저장
     // 보정 리스트는 출력 정보를 담지 않는다 (분리형)
     photos: state.photos.map((photo) => ({
       num: String(photo.num || ''),
       note: String(photo.note || ''),
+      marks: normalizeMarks(photo.marks),         // 동그라미 — 서버가 다시 자르고 메모 끝에 글 줄을 붙인다
+      markImage: photo.marks?.length ? (photo._markImage || '') : '',   // 구운 JPEG(data URL) — 서버가 Drive 에 저장하고 JSON 에선 뗀다
       persons: normalizePersons(photo.persons),   // 서버가 상한(3)과 합계를 다시 계산한다
       isBonus: !!photo.isBonus,
       isService: !!photo.isService,

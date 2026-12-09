@@ -2962,6 +2962,10 @@ label{display:block;font-size:12px;font-weight:600;color:#475569;margin-bottom:5
         <div class="form-group"><label>인원</label><input type="number" id="edit_people" min="1" step="1" oninput="markEditPricingDirty()"></div>
         <div class="form-group"><label>촬영 대상</label><select id="edit_ageGroup" onchange="markEditPricingDirty()"><option value="adult">일반</option><option value="kids">키즈</option><option value="senior">시니어</option><option value="baby">영유아</option></select></div>
       </div>
+      <div class="form-row" id="edit_passAddonRow">
+        <div class="form-group"><label style="display:flex;align-items:center;gap:8px;margin-top:28px;"><input type="checkbox" id="edit_passAddon" style="width:auto;margin:0;" onchange="markEditPricingDirty()"> 여권 콤보 추가촬영</label></div>
+        <div class="form-group"><label>여권 콤보 인원</label><input type="number" id="edit_passAddonPeople" min="1" max="10" value="1" oninput="markEditPricingDirty()"></div>
+      </div>
       <div class="form-group" id="edit_optionKeysWrap"><label>추가 옵션</label><div id="edit_optionKeys" style="display:flex;gap:8px;flex-wrap:wrap;"></div></div>
       <label style="display:flex;gap:8px;align-items:center;font-size:12px;color:#475569;margin:0 0 10px;"><input type="checkbox" id="edit_isReturn" style="width:auto;margin:0;" onchange="markEditPricingDirty()"> 재촬영 할인 반영</label>
       <div id="edit_productMeta" class="modal-note" style="margin-bottom:10px;">상품을 선택하면 기본 가격과 소요 시간을 확인할 수 있습니다.</div>
@@ -6712,7 +6716,7 @@ function normalizeEditOptionKeys(keys){
   const out=[];
   input.map(v=>String(v||'').trim()).forEach(v=>{
     if(allowed.has(v)&&!out.includes(v)) out.push(v);
-    if(/반려동물|pet|haustier/i.test(v)&&!out.includes('dog')) out.push('dog');
+    if(/반려동물|\bpets?\b|haustier/i.test(v)&&!out.includes('dog')) out.push('dog');
     if(/추가\s*배경|extra\s*background/i.test(v)&&!out.includes('bg')) out.push('bg');
     if(/추가\s*의상|extra\s*outfit/i.test(v)&&!out.includes('outfit')) out.push('outfit');
     if(/급행\s*작업|express\s*delivery|express-bearbeitung/i.test(v)&&!out.includes('express')) out.push('express');
@@ -6732,6 +6736,13 @@ function renderEditOptionKeys(keys){
 function getEditOptionKeys(){
   return Array.from(document.querySelectorAll('.edit-option-key:checked')).map(el=>el.value).filter(Boolean);
 }
+/* 여권 콤보는 프로필·스튜디오만(엔진 규칙). 칸이 숨겨진 상품이면 undefined — 서버가 행 값을 그대로 둔다 */
+function getEditPassAddon(){
+  const row=document.getElementById('edit_passAddonRow');
+  if(!row||row.style.display==='none') return {};
+  return {passAddon:!!document.getElementById('edit_passAddon')?.checked,
+    passAddonPeople:Math.min(10,Math.max(1,parseInt(document.getElementById('edit_passAddonPeople')?.value,10)||1))};
+}
 function getEditAgeGroup(){
   return String(document.getElementById('edit_ageGroup')?.value||'adult').trim()||'adult';
 }
@@ -6745,6 +6756,7 @@ function getEditPricingPayload(){
     date,
     optionKeys:getEditOptionKeys(),
     ageGroup:getEditAgeGroup(),
+    ...getEditPassAddon(),
     isReturn:!!document.getElementById('edit_isReturn')?.checked,
     marketing:String(editCurrentBooking&&editCurrentBooking.marketingConsent||'')==='Y',
     /* 여권은 1인당 국가 구성(요청사항 토큰 / 옵션의 `국가 N개/인`)이 금액을 바꾸고, 법인 송장 건은 가족할인 제외다.
@@ -6781,6 +6793,11 @@ function calculateProductPresetPrice(product, people){
   return {price:total,deposit,balance:Math.max(0,total-deposit)};
 }
 function updateEditProductMeta(){
+  const comboRow=document.getElementById('edit_passAddonRow');
+  if(comboRow){
+    const g=String(document.getElementById('edit_itemGroup')?.value||'');
+    comboRow.style.display=(g==='prof'||g==='stud')?'':'none';
+  }
   const meta=document.getElementById('edit_productMeta');
   if(!meta) return;
   const product=getSelectedEditProductMeta();
@@ -7070,6 +7087,11 @@ function openEdit(rowIndex){
   populateEditProductOptions(c.itemGroup||'', c.product||'');
   if(document.getElementById('edit_ageGroup')) document.getElementById('edit_ageGroup').value=c.ageGroup||'adult';
   if(document.getElementById('edit_isReturn')) document.getElementById('edit_isReturn').checked=!!c.isReturn;
+  {
+    const combo=String(c.memo||'').match(/\[여권콤보:\s*(\d+)\s*명\]/)||String(c.extraItem||'').match(/여권\s?콤보\s*[:=]\s*(\d+)\s*명/);
+    if(document.getElementById('edit_passAddon')) document.getElementById('edit_passAddon').checked=!!combo;
+    if(document.getElementById('edit_passAddonPeople')) document.getElementById('edit_passAddonPeople').value=combo?combo[1]:'1';
+  }
   renderEditOptionKeys(c.optionKeys||c.optionStr||'');
   updateEditProductMeta();
   // 변경요청 알림
@@ -7161,6 +7183,7 @@ function saveEdit(){
   d.people=Math.max(1,parseInt(document.getElementById('edit_people')?.value||'1',10)||1);
   d.optionKeys=getEditOptionKeys();
   d.ageGroup=getEditAgeGroup();
+  Object.assign(d,getEditPassAddon());
   d.isReturn=!!document.getElementById('edit_isReturn')?.checked;
   d.bookingType=getBookingTypeToggle('edit_bookingType');
   d.marketingConsent=String(editCurrentBooking&&editCurrentBooking.marketingConsent||'');
@@ -10322,6 +10345,7 @@ function sendDailyPaymentReviewUi(){
 }
 
 /* ===== 사진셀렉 ===== */
+let pendingSelectView=null;   // 메일 링크 ?sel=<예약행> — 셀렉 목록이 로드되면 그 제출 모달을 연다
 let allSelectDashboard=[], currentSelectRowIndex=null, selectedFolderData=null, selectedRelinkFolderData=null, currentSelectCaptureOneText='';
 let confirmMailInProgress={}, selectSendInProgress=false, selectResendInProgress={};
 
@@ -10842,6 +10866,7 @@ function loadSelectHistory(){
   if(typeof refreshUnpaidExtrasBadge==='function') refreshUnpaidExtrasBadge();
   google.script.run.withSuccessHandler(function(res){
     allSelectDashboard=Array.isArray(res)?res:[];
+    if(pendingSelectView){ const want=pendingSelectView; pendingSelectView=null; if(allSelectDashboard.some(function(x){return x.rowIndex===want;})){ switchTab('select'); setTimeout(function(){viewSubmission(want);},0); } }
     if(allSelectDashboard.length===0){
       document.getElementById('selectHistoryBody').innerHTML='<tr><td colspan="16" style="text-align:center;color:#f59e0b;padding:20px;">빈 결과 (res타입:'+typeof res+' 값:'+JSON.stringify(res).slice(0,60)+')</td></tr>';
       if(typeof renderAdminOpsCenter==='function') renderAdminOpsCenter();
@@ -11673,6 +11698,33 @@ function switchTab(id){
   if(id==='gutschein') loadGutscheinList();
   if(id==='logs') loadOperationsLogFull();
 }
+/* 셀렉 동그라미를 사진 위에 — marks 는 사진 가로 기준 %(x,y 중심 · r 반지름), 번호는 ◎ 줄과 같은 ①②… 순서.
+   fileId 는 서버가 세션 폴더에서 찾아 저장한 값만 쓴다(없으면 ◎ 줄만 보인다).
+   referrerpolicy=no-referrer 필수 — Drive 썸네일은 구글 외 Referer 가 붙으면 429(셀렉 화면과 같은 회피). */
+/* 보정 방향 설문(1~5, 3=표준) — 서버 selectSurveyText_ 와 같은 낱말. 빈 값 = 표준 보정(줄 없음). */
+function selectSurveyText(raw){
+  let s=null; try{ s=raw?JSON.parse(raw):null; }catch(e){}
+  if(!s||typeof s!=='object') return '';
+  const L={skin:'피부',face:'얼굴형·눈',body:'체형',tone:'톤'}, K={moles:'점·주근깨',scars:'흉터·자국',dimples:'보조개·웃음주름',gray:'새치',glasses:'안경·반사'};
+  const parts=Object.keys(L).map(function(k){ const n=parseInt(s[k],10); return L[k]+' '+((n>=1&&n<=5)?n:3); });
+  const keep=Array.isArray(s.keep)?s.keep.filter(function(k){return K[k];}):[];
+  if(keep.length) parts.push('지켜 주세요: '+keep.map(function(k){return K[k];}).join(', '));
+  if(s.note) parts.push('한마디: '+String(s.note).slice(0,120));
+  return parts.join(' · ');
+}
+function renderSelectMarksOverlay(photo){
+  const marks=Array.isArray(photo&&photo.marks)?photo.marks:[];
+  const baked=String((photo&&photo.markImageId)||'');          // 고객 화면이 동그라미를 구워 넣은 JPEG(세션 폴더/보정표시) — 있으면 그대로
+  const fileId=/^[\w-]{10,}$/.test(baked)?baked:String((photo&&photo.fileId)||'');
+  if(!marks.length||!/^[\w-]{10,}$/.test(fileId)) return '';
+  const nums='①②③④⑤⑥⑦⑧⑨⑩⑪⑫';
+  const id=encodeURIComponent(fileId);
+  const circles=fileId===baked?'':marks.slice(0,12).map(function(m,i){
+    const x=Math.min(100,Math.max(0,Number(m.x)||0)), y=Math.min(100,Math.max(0,Number(m.y)||0)), r=Math.min(50,Math.max(1,Number(m.r)||5));
+    return `<span title="${escHtml(m.t||'')}" style="position:absolute;left:${x}%;top:${y}%;width:${r*2}%;aspect-ratio:1/1;transform:translate(-50%,-50%);border:3px solid #ffd166;border-radius:50%;box-shadow:0 0 0 1.5px rgba(0,0,0,.55),inset 0 0 0 1.5px rgba(0,0,0,.45);"><span style="position:absolute;left:50%;top:0;transform:translate(-50%,-115%);background:#ffd166;color:#1b1916;font-weight:800;font-size:12px;line-height:1;padding:3px 6px;border-radius:999px;white-space:nowrap;">${nums[i]||(i+1)}</span></span>`;
+  }).join('');
+  return `<a href="https://drive.google.com/file/d/${id}/view" target="_blank" rel="noopener" style="position:relative;display:block;width:min(100%,420px);margin-top:4px;line-height:0;" title="원본 열기"><img src="https://drive.google.com/thumbnail?id=${id}&sz=w960" alt="" loading="lazy" referrerpolicy="no-referrer" style="display:block;width:100%;border-radius:8px;border:1px solid #e2e8f0;">${circles}</a>`;
+}
 function viewSubmission(rowIndex){
   const r=allSelectDashboard.find(x=>x.rowIndex===rowIndex);
   if(!r||!r.sel||!r.sel.submittedAt){alert('아직 제출된 회신이 없습니다.');return;}
@@ -11712,6 +11764,7 @@ function viewSubmission(rowIndex){
   document.getElementById('mse_rowIndex').value=rowIndex;
   document.getElementById('submissionPhotos').innerHTML=photos.length
     ?`<div style="font-weight:700;font-size:13px;margin-bottom:8px;">📸 선택 사진 (${photos.length}장)</div>
+      ${selectSurveyText(sel.retouchSurvey)?`<div style="background:#f1f5f9;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:13px;"><b>보정 방향:</b> ${escHtml(selectSurveyText(sel.retouchSurvey))}</div>`:''}
       ${captureOneHtml}
       <div style="display:flex;flex-direction:column;gap:6px;">${photos.map(p=>{
         const num=escHtml(p.num||p);                    // 고객 입력(사진 번호·요청 메모·인화 라벨) — escape 없이 innerHTML 에 들어가던 자리(2026-09-21 감사)
@@ -11719,9 +11772,10 @@ function viewSubmission(rowIndex){
         const printLabel=escHtml(getPhotoPrintLabel(p));
         /* 다인 컷 — 프로필은 인원수만큼 보정 슬롯을 쓴다(2026-09-23). 리터처가 "이 컷은 3인 보정"
            을 한눈에 봐야 하므로 사진번호 옆에 붙인다. 1인은 기본값이라 표시하지 않는다. */
-        const persons=Math.min(3,Math.max(1,parseInt(p&&p.persons,10)||1));
-        const personChip=persons>1?`<span style="background:#e0e7ff;color:#3730a3;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700;white-space:nowrap;">${persons>=3?'3인 이상':persons+'인'}</span>`:'';
-        return `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;display:flex;gap:10px;align-items:flex-start;"><span style="background:#dbeafe;color:#1e40af;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700;white-space:nowrap;">${num}번</span>${personChip}<div style="display:flex;flex-direction:column;gap:4px;"><span style="display:inline-block;font-size:11px;font-weight:700;color:#7c5a12;background:#fef3c7;border-radius:999px;padding:2px 8px;width:max-content;">${printLabel}</span>${note?`<span style="font-size:12px;color:#475569;white-space:pre-line;">${note}</span>`:'<span style="font-size:11px;color:#94a3b8;">요청사항 없음</span>'}</div></div>`;
+        const persons=Math.min(6,Math.max(1,parseInt(p&&p.persons,10)||1));   // 백일·돌은 정확한 인원(최대 6)을 받는다(2026-12-02)
+        const personChip=persons>1?`<span style="background:#e0e7ff;color:#3730a3;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700;white-space:nowrap;">${persons===3?'3인 이상':persons+'인'}</span>`:'';
+        const marksHtml=renderSelectMarksOverlay(p);   // 고객이 사진 위에 그린 동그라미(2026-10-14) — 셀렉 화면과 같은 % 좌표로 다시 그린다
+        return `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;display:flex;gap:10px;align-items:flex-start;"><span style="background:#dbeafe;color:#1e40af;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:700;white-space:nowrap;">${num}번</span>${personChip}<div style="display:flex;flex-direction:column;gap:4px;min-width:0;"><span style="display:inline-block;font-size:11px;font-weight:700;color:#7c5a12;background:#fef3c7;border-radius:999px;padding:2px 8px;width:max-content;">${printLabel}</span>${note?`<span style="font-size:12px;color:#475569;white-space:pre-line;">${note}</span>`:'<span style="font-size:11px;color:#94a3b8;">요청사항 없음</span>'}${p&&p.noteKo?`<span style="font-size:12px;color:#3730a3;background:#eef2ff;border-radius:6px;padding:4px 8px;white-space:pre-line;"><b>🇰🇷 번역</b> ${escHtml(p.noteKo)}</span>`:''}${marksHtml}</div></div>`;
       }).join('')}</div>`
     :'<div style="color:#94a3b8;font-size:13px;">보정 요청 없음 — 출력만(원본)</div>';
   const revisionNote=String(sel.revisionNote||'').trim();
@@ -11738,6 +11792,7 @@ function viewSubmission(rowIndex){
           return `<div style="border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;background:#fffaf0;font-size:13px;line-height:1.7;color:#7c2d12;">
             <div style="font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#9a3412;margin-bottom:6px;">${escHtml(countLabel)}${timeLabel}</div>
             <div style="white-space:pre-line;">${escHtml(item.note)}</div>
+            ${item.noteKo?`<div style="white-space:pre-line;margin-top:6px;padding:6px 10px;background:#eef2ff;border-radius:6px;color:#3730a3;"><b>🇰🇷 번역</b> ${escHtml(item.noteKo)}</div>`:''}
           </div>`;
         }).join('')}
       </div>`
@@ -11754,6 +11809,7 @@ function viewSubmission(rowIndex){
     const numText=p.photoNum?`${escHtml(String(p.photoNum))}번 · `:'';
     extrasHtml+=`<div style="padding:8px 0;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;"><span>${numText}${escHtml(p.label||'인화')} ×${qty}${tier}</span><span><b style="${free?'color:#0f766e;':''}">${free?'무료(기본제공)':amount+'€'}</b></span></div>`;
   });
+  if(Number(sel.extraOtherAmt)>0) extrasHtml+=`<div style="padding:8px 0;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;"><span>급행 · 동반 인원 보정(백일·돌)</span><span><b>${sel.extraOtherAmt}€</b></span></div>`;
   if(sel.totalExtra>0) extrasHtml+=`<div style="padding:10px 0;display:flex;justify-content:space-between;font-weight:700;"><span>총 추가금액</span><span style="color:#ef4444;">${sel.totalExtra}€</span></div>`;
   document.getElementById('submissionExtras').innerHTML=extrasHtml
     ?`<div style="font-weight:700;font-size:13px;margin-bottom:8px;">출력 작업 지시서 · 추가 주문</div>
@@ -12185,6 +12241,8 @@ function setupContactInputHelpers(){
 }
 
 window.onload=function(){
+  // 메일 '동그라미 보기' 링크(?sel=<예약행>) — 셀렉 목록은 onInitAdmin 이 로드하므로 여기선 기억만 한다
+  try{ google.script.url.getLocation(function(loc){ const want=parseInt((loc&&loc.parameter||{}).sel,10); if(want>0) pendingSelectView=want; }); }catch(e){}
   buildManualTimeSlots();
   initManualBackgroundChoices();
   setupContactInputHelpers();
@@ -12287,7 +12345,7 @@ function invoiceItemUnitGross(item){
   const unitNet=roundInvoiceMoney(item&&item.unitNet);
   const unitGross=roundInvoiceMoney(item&&item.unitGross);
   if(mode==='netto'&&hasNet) return roundInvoiceMoney(unitNet*INVOICE_VAT_MULTIPLIER);
-  if(unitGross>0||!hasNet) return unitGross;
+  if(unitGross!==0||!hasNet) return unitGross;   // 할인(음수) 줄도 저장된 브루토가 정본 — 서버 getInvoiceItemUnitGross_ 와 같은 규칙
   return roundInvoiceMoney(unitNet*INVOICE_VAT_MULTIPLIER);
 }
 function invoiceItemUnitNet(item){
@@ -13144,9 +13202,10 @@ function buildXRechnungInvoiceXml(inv,info){
   const vat=Math.round((gross-net)*100)/100;
   const noteXml=inv.memo?`\n  <cbc:Note>${escapeXmlText(inv.memo)}</cbc:Note>`:'';
   const lineXml=ready.items.map((item,idx)=>{
-    const qty=item.qty;
-    const unitGross=item.unitGross;
-    const unitNet=item.unitNet;
+    // 할인(음수) 줄: EN16931 BR-27 은 PriceAmount 음수를 금지 — 수량을 음수로, 단가는 양수로(줄 합계는 그대로 음수)
+    const neg=item.unitNet<0;
+    const qty=neg?-item.qty:item.qty;
+    const unitNet=Math.abs(item.unitNet);
     const lineNet=roundInvoiceMoney(qty*unitNet);
     return `  <cac:InvoiceLine>
     <cbc:ID>${idx+1}</cbc:ID>
@@ -13220,7 +13279,19 @@ function buildXRechnungCreditNoteXml(inv,info){
   const referencedInvoice=findReferencedInvoiceForCreditNote(inv);
   const gross=Math.round(Math.max(0,Number(inv.refund||inv.total||0))*100)/100;
   if(gross<=0) throw new Error('환불 금액이 있어야 CreditNote를 만들 수 있습니다.');
-  const net=Math.round((gross/INVOICE_VAT_MULTIPLIER)*100)/100;
+  /* 줄별 환불액 — 비율로 나누고 반올림 끝전은 마지막 양수 줄에 실어 줄 합 = 환불 총액. 헤더 순액은 줄 순액의 합(BR-CO-10),
+     할인(음수) 줄은 음수 수량·양수 단가(BR-27). 2026-10-08: 인보이스가 품목별로 나뉘며 여러 줄 CreditNote 가 생겼다. */
+  const sourceTotal=Math.max(0,Number(inv.total)||0);
+  const ratio=sourceTotal>0 ? gross/sourceTotal : 1;
+  const creditLines=ready.items.map(item=>({item,adjustedGross:Math.round(item.qty*item.unitGross*ratio*100)/100}));
+  const lastPos=creditLines.map(l=>l.adjustedGross>0).lastIndexOf(true);
+  if(lastPos>-1) creditLines[lastPos].adjustedGross=Math.round((creditLines[lastPos].adjustedGross+gross-creditLines.reduce((s,l)=>s+l.adjustedGross,0))*100)/100;
+  creditLines.forEach(l=>{
+    l.lineNet=Math.round((l.adjustedGross/INVOICE_VAT_MULTIPLIER)*100)/100;
+    l.qty=l.adjustedGross<0?-l.item.qty:l.item.qty;
+    l.price=Math.round(Math.abs(l.lineNet)/l.item.qty*100)/100;
+  });
+  const net=creditLines.length?Math.round(creditLines.reduce((s,l)=>s+l.lineNet,0)*100)/100:Math.round((gross/INVOICE_VAT_MULTIPLIER)*100)/100;
   const vat=Math.round((gross-net)*100)/100;
   const reasonText=String(inv.memo||'취소/환불 Credit Note').trim();
   const billingReferenceXml=referencedInvoice
@@ -13231,14 +13302,7 @@ function buildXRechnungCreditNoteXml(inv,info){
       <cbc:IssueDate>${escapeXmlText(String(referencedInvoice.issuedAt).slice(0,10))}</cbc:IssueDate>`:''}
     </cac:InvoiceDocumentReference>
   </cac:BillingReference>`:'';
-  const lineXml=ready.items.map((item,idx)=>{
-    const qty=item.qty;
-    const baseGross=Math.round(qty*item.unitGross*100)/100;
-    const sourceTotal=Math.max(0,Number(inv.total)||0);
-    const ratio=sourceTotal>0 ? gross/sourceTotal : 1;
-    const adjustedGross=Math.round(baseGross*ratio*100)/100;
-    const unitNet=item.unitNet;
-    const lineNet=Math.round((adjustedGross/INVOICE_VAT_MULTIPLIER)*100)/100;
+  const lineXml=creditLines.map(({item,qty,lineNet,price},idx)=>{
     return `  <cac:CreditNoteLine>
     <cbc:ID>${idx+1}</cbc:ID>
     <cbc:CreditedQuantity unitCode="C62">${qty}</cbc:CreditedQuantity>
@@ -13255,7 +13319,7 @@ function buildXRechnungCreditNoteXml(inv,info){
       </cac:ClassifiedTaxCategory>
     </cac:Item>
     <cac:Price>
-      <cbc:PriceAmount currencyID="EUR">${unitNet.toFixed(2)}</cbc:PriceAmount>
+      <cbc:PriceAmount currencyID="EUR">${price.toFixed(2)}</cbc:PriceAmount>
       <cbc:BaseQuantity unitCode="C62">1</cbc:BaseQuantity>
     </cac:Price>
   </cac:CreditNoteLine>`;

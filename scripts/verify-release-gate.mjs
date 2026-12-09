@@ -37,7 +37,7 @@ const skipped = [];
 const ok = (msg) => passes.push(msg);
 const bad = (msg) => fails.push(msg);
 
-/* ---------- [A1] 첫 메뉴 7타일 ---------- */
+/* ---------- [A1] 첫 메뉴 9타일 (2026-12-08 백일·돌 baby · 형제·자매 sib 추가 — prof/stud 의 UI 전용 타일) ---------- */
 const bookingJs = read('frontend/booking/booking.js');
 const groupMetaBlock = bookingJs.slice(
   bookingJs.indexOf('const GROUP_META = {'),
@@ -45,9 +45,9 @@ const groupMetaBlock = bookingJs.slice(
 );
 /* 최상위 키만(2칸 들여쓰기) — 중첩 label/sub 키를 세지 않는다. */
 const tiles = [...groupMetaBlock.matchAll(/^ {2}([a-z][a-z0-9]*):\s*\{/gm)].map((m) => m[1]);
-const EXPECTED_TILES = ['pass', 'prof', 'stud', 'snap', 'wed', 'famevt', 'b2b'];
+const EXPECTED_TILES = ['pass', 'prof', 'baby', 'stud', 'sib', 'snap', 'wed', 'famevt', 'b2b'];
 if (tiles.join(',') === EXPECTED_TILES.join(',')) {
-  ok(`[A1] 첫 메뉴 7타일 순서 일치: ${tiles.join(' · ')}`);
+  ok(`[A1] 첫 메뉴 ${EXPECTED_TILES.length}타일 순서 일치: ${tiles.join(' · ')}`);
 } else {
   bad(`[A1] GROUP_META 타일이 기대와 다름\n     기대: ${EXPECTED_TILES.join(', ')}\n     실제: ${tiles.join(', ')}`);
 }
@@ -55,6 +55,11 @@ for (const key of ['famevt', 'b2b']) {
   const seg = groupMetaBlock.slice(groupMetaBlock.indexOf(`  ${key}: {`));
   if (/realGroup:\s*'biz'/.test(seg.slice(0, 400))) ok(`[A1] ${key}.realGroup='biz' (백엔드 시맨틱 불변)`);
   else bad(`[A1] ${key} 에 realGroup='biz' 가 없다 — 백엔드 그룹 시맨틱이 바뀌었을 수 있음`);
+}
+for (const [key, real] of [['baby', 'prof'], ['sib', 'stud']]) {
+  const seg = groupMetaBlock.slice(groupMetaBlock.indexOf(`  ${key}: {`));
+  if (new RegExp(`realGroup:\\s*'${real}'`).test(seg.slice(0, 300))) ok(`[A1] ${key}.realGroup='${real}' (UI 전용 타일)`);
+  else bad(`[A1] ${key} 에 realGroup='${real}' 가 없다`);
 }
 {
   const seg = groupMetaBlock.slice(groupMetaBlock.indexOf('  b2b: {'));

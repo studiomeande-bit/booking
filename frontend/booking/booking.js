@@ -1,4 +1,4 @@
-import { buildGutscheinReleaseUrl, fetchCalendarBatch, fetchInitData, fetchQuote, fetchReturnEligibility, fetchSlots, fetchSlotsMonth, holdGutschein, joinWaitlist, lookupAddress, lookupContact, pingPartnerClick, submitBooking } from '../shared/api-booking.js';
+import { buildGutscheinReleaseUrl, fetchCalendarBatch, fetchInitData, fetchQuote, fetchReturnEligibility, fetchSlots, fetchSlotsMonth, holdGutschein, joinWaitlist, lookupAddress, lookupContact, pingPartnerClick, pingSiteEvent, submitBooking } from '../shared/api-booking.js';
 import { getProductDeliveryLines, getProductIncludedPrintQuota, productHasFixedDeliverySpec } from '../shared/product-delivery.js';
 import { groupPrintCatalogByGrade, printCatalogGradeLabel, printCatalogName } from '../shared/print-catalog.js';
 import { PRINT_METHOD_POINTS, PRINT_TIERS, getPrintMicrocopy, getPrintTier } from '../shared/print-tier-copy.js';
@@ -65,11 +65,25 @@ function readStoredLang() {
     return urlLang;
   }
   try {
-    const saved = globalThis.localStorage?.getItem(LANG_STORAGE_KEY) || 'ko';
-    return SUPPORTED_LANGS.has(saved) ? saved : 'ko';
+    const saved = globalThis.localStorage?.getItem(LANG_STORAGE_KEY);
+    return SUPPORTED_LANGS.has(saved) ? saved : detectBrowserLang();
   } catch {
-    return 'ko';
+    return detectBrowserLang();
   }
+}
+
+/* 주소(?lang)도 저장값도 없으면 브라우저 언어를 따른다. 예전에는 한국어 고정이라, 구글 프로필의
+   예약 버튼·검색 결과처럼 언어 표시 없는 주소로 들어온 독일어·영어권 방문자가 한국어 화면을 봤다
+   (2026-10-12 지표 점검). 선호 언어 목록에 ko/en/de 가 하나도 없으면 영어. */
+function detectBrowserLang() {
+  try {
+    const prefs = globalThis.navigator?.languages?.length ? globalThis.navigator.languages : [globalThis.navigator?.language];
+    for (const pref of prefs) {
+      const lang = normalizeLang(pref);
+      if (lang) return lang;
+    }
+  } catch { /* ignore */ }
+  return 'en';
 }
 
 function readUrlLang() {
@@ -238,17 +252,41 @@ const GROUP_META = {
   prof: {
     label: { ko: '프로필', en: 'Profile', de: 'Profil' },
     sub: {
-      ko: '개인 프로필, 키즈, 시니어, 백일/돌 촬영',
-      en: 'Personal profile, kids, senior, baby sessions',
-      de: 'Persönliche Profile, Kinder, Senioren, Baby-Shootings'
+      ko: '개인 프로필, 키즈, 시니어 — 한 사람이 주인공',
+      en: 'Personal profile, kids, seniors — one person in focus',
+      de: 'Persönliches Profil, Kinder, Senioren – eine Person im Mittelpunkt'
+    }
+  },
+  /* 백일·돌 · 형제·자매 = UI 전용 타일 (사장님 2026-12-08). 데이터 그룹은 그대로(prof / stud) — productFilter 로 상품만 고른다.
+     bizTrack 은 biz 타일만 쓴다. 가족사진은 프로필에 끼우지 않고 스튜디오로 안내(tileGuide). */
+  baby: {
+    realGroup: 'prof',
+    productFilter: (product) => BABY_TILE_PRODUCT_IDS.includes(product.id),
+    label: { ko: '백일 · 돌', en: '100 Days & 1st Birthday', de: '100 Tage & 1. Geburtstag' },
+    sub: {
+      ko: '아기 단독 촬영 · 형제 추가 가능. 가족사진은 스튜디오에서 함께 찍어요.',
+      en: 'Baby-only session, siblings can be added. Family photos are taken in a Studio session.',
+      de: 'Baby allein, Geschwister zubuchbar. Familienfotos im Studio-Shooting.'
     }
   },
   stud: {
+    productFilter: (product) => product.id !== SIBLING_SESSION_PRODUCT_ID,
     label: { ko: '스튜디오', en: 'Studio', de: 'Studio' },
     sub: {
-      ko: '가족, 커플, 그룹, 돌상 포함 스튜디오 촬영',
-      en: 'Studio shoots for family, couple, group, birthday setup',
-      de: 'Studio-Shootings für Familie, Paar, Gruppe, Geburtstag'
+      ko: '가족, 커플, 그룹 — 2명 이상 함께 (백일·돌 가족사진은 상차림 무료)',
+      en: 'Family, couple, group — two or more people together (free table setup for 100-day / 1st birthday)',
+      de: 'Familie, Paar, Gruppe – ab zwei Personen (Tischdeko zum 100. Tag / 1. Geburtstag gratis)'
+    }
+  },
+  sib: {
+    realGroup: 'stud',
+    hideIfEmpty: true,   // 상품 'sib' 을 상품설정 시트에 넣기 전엔 타일을 숨긴다
+    productFilter: (product) => product.id === SIBLING_SESSION_PRODUCT_ID,
+    label: { ko: '형제 · 자매', en: 'Siblings', de: 'Geschwister' },
+    sub: {
+      ko: '아이들끼리만 함께 찍는 세션 (모두 만 13세 이하)',
+      en: 'A session just for the kids together (all aged 13 or under)',
+      de: 'Ein Shooting nur für die Kinder (alle bis 13 Jahre)'
     }
   },
   snap: {
@@ -289,6 +327,8 @@ const GROUP_META = {
   }
 };
 
+const BABY_TILE_PRODUCT_IDS = ['pbus', 'pp'];   // 영유아 프로필은 Business 부터(Basic 불가)
+const SIBLING_SESSION_PRODUCT_ID = 'sib';
 const GROUP_QUICK_FACTS = {
   pass: {
     delivery: { ko: '당일 전달', en: 'Same day', de: 'Am selben Tag' },
@@ -823,6 +863,14 @@ const COPY = {
     profileAgePlaceholder: '예: 만 7세 / 72세',
     babyTypeFieldLabel: '백일/돌 구분',
     babyTypeHint: '분위기에서 백일/돌을 고르셨어요. 어느 쪽인지 선택해 주세요.',
+    babyStudioUpsell: (price) => `가족사진도 함께 남기실 계획이라면 <b>스튜디오 촬영</b>을 추천드려요. 프로필은 아기 단독 촬영 기준이라, 가족이 함께 나온 컷을 보정하면 아기 외 1명당 €15가 추가됩니다. 스튜디오 Basic(€${price}, 2인 기준 · 1인 추가 €30)은 백일·돌 촬영을 45분 동안 진행하고, 상차림 무료 · A4 출력 포함, 보정 컷도 가족·아기 자유롭게 고르실 수 있어요.`,
+    siblingLabel: '형제 추가 (만 13세 이하)',
+    siblingNone: '추가 안 함',
+    siblingOption: (n, fee) => `${n}명 (+€${fee})`,
+    siblingHint: '촬영 시간은 그대로예요. 형제 단독 보정 1장 · 함께 찍은 보정 1장 · 6x4 인화 1장 포함 (첫째 €35, 그다음부터 1명당 €30).',
+    babyTileGuide: (price) => `<b>가족사진도 함께 남기실 거라면 스튜디오 촬영을 추천드려요.</b><ul><li>가족 모두가 주인공 — 함께 나온 컷도 추가 보정비 없이 고르실 수 있어요</li><li>구도·인원 자유 (스튜디오 Basic €${price}, 2인 기준 · 1인 추가 €30)</li><li>A4 출력 포함 · 백일·돌 상차림 무료</li><li>백일·돌은 45분 동안 여유 있게 촬영해요</li><li>할머니·할아버지도 함께 오셔도 좋아요</li></ul>`,
+    babyTileStudioBtn: '스튜디오 촬영 보기',
+    siblingTileGuide: '<b>아이들끼리만 함께 찍는 세션이에요.</b> 모두 만 13세 이하 · 촬영 45분 · 배경 1개 · 의상 1벌 · 보정 4장 · 인화 A4 1장 + 6x4 2장. 부모님 동반 컷과 상차림은 없어요 — 백일·돌 아기가 있다면 "백일 · 돌"이나 "스튜디오"에서 예약해 주세요.',
     studioFamilyLabel: '가족 구성',
     studioFamilyPlaceholder: '예: 부모님 2명 + 아이 2명',
     optionFieldLabel: '추가 옵션',
@@ -1062,6 +1110,14 @@ const COPY = {
     profileAgePlaceholder: 'e.g. 7 years old / 72 years old',
     babyTypeFieldLabel: 'Baby Session Type',
     babyTypeHint: 'You chose Baby / Birthday as the mood. Please pick which one.',
+    babyStudioUpsell: (price) => `Planning family photos as well? We recommend a <b>Studio session</b>. Profile sessions are for the baby alone — retouching a photo with family in it costs €15 per person besides the baby. Studio Basic (€${price} for 2 people, +€30 per extra person) gives 100-day / first-birthday sessions 45 minutes, a free table setup and an A4 print, and you can freely choose family or baby shots for retouching.`,
+    siblingLabel: 'Add siblings (aged 13 or under)',
+    siblingNone: 'No siblings',
+    siblingOption: (n, fee) => `${n} (+€${fee})`,
+    siblingHint: 'Session length stays the same. Includes 1 retouched photo of the sibling, 1 retouched photo together and one 6x4 print (first sibling €35, each further sibling €30).',
+    babyTileGuide: (price) => `<b>Planning family photos as well? We recommend a Studio session.</b><ul><li>Everyone is in focus — photos with family need no extra retouching fee</li><li>Free choice of composition and group size (Studio Basic €${price} for 2 people, +€30 per extra person)</li><li>A4 print included · free 100-day / first-birthday table setup</li><li>100-day and first-birthday sessions get a relaxed 45 minutes</li><li>Grandparents are welcome too</li></ul>`,
+    babyTileStudioBtn: 'See Studio sessions',
+    siblingTileGuide: '<b>A session just for the kids together.</b> All aged 13 or under · 45-minute shoot · 1 background · 1 outfit · 4 retouched photos · prints: 1× A4 + 2× 6x4. No photos with parents and no table setup — for a 100-day or first-birthday baby, please book under "100 Days & 1st Birthday" or "Studio".',
     studioFamilyLabel: 'Family members',
     studioFamilyPlaceholder: 'e.g. 2 parents + 2 children',
     optionFieldLabel: 'Additional Options',
@@ -1301,6 +1357,14 @@ const COPY = {
     profileAgePlaceholder: 'z. B. 7 Jahre / 72 Jahre',
     babyTypeFieldLabel: 'Baby-Aufnahmetyp',
     babyTypeHint: 'Sie haben Baby / Geburtstag als Stimmung gewählt. Bitte wählen Sie, welches.',
+    babyStudioUpsell: (price) => `Sie möchten auch Familienfotos? Dann empfehlen wir ein <b>Studio-Shooting</b>. Das Profil-Shooting ist für das Baby allein gedacht – wird ein Foto mit Familie retuschiert, kommen pro Person außer dem Baby 15 € hinzu. Studio Basic (${price} € für 2 Personen, +30 € je weitere Person) bietet bei 100-Tage- und Geburtstags-Shootings 45 Minuten, einen kostenlosen Tischaufbau und einen A4-Druck; die Retusche-Auswahl zwischen Familien- und Babyfotos ist frei.`,
+    siblingLabel: 'Geschwister dazubuchen (bis 13 Jahre)',
+    siblingNone: 'Keine Geschwister',
+    siblingOption: (n, fee) => `${n} (+${fee} €)`,
+    siblingHint: 'Die Shooting-Dauer bleibt gleich. Inklusive 1 retuschiertes Einzelfoto, 1 retuschiertes gemeinsames Foto und 1 Abzug 10x15 (erstes Geschwisterkind 35 €, jedes weitere 30 €).',
+    babyTileGuide: (price) => `<b>Sie möchten auch Familienfotos? Dann empfehlen wir ein Studio-Shooting.</b><ul><li>Alle stehen im Mittelpunkt – Fotos mit Familie ohne Retusche-Aufpreis</li><li>Freie Wahl von Bildaufbau und Personenzahl (Studio Basic ${price} € für 2 Personen, +30 € je weitere Person)</li><li>A4-Abzug inklusive · Tischdeko zum 100. Tag / 1. Geburtstag gratis</li><li>100-Tage- und Geburtstags-Shootings dauern entspannte 45 Minuten</li><li>Großeltern sind herzlich willkommen</li></ul>`,
+    babyTileStudioBtn: 'Studio-Shootings ansehen',
+    siblingTileGuide: '<b>Ein Shooting nur für die Kinder.</b> Alle bis 13 Jahre · 45 Minuten · 1 Hintergrund · 1 Outfit · 4 retuschierte Fotos · Abzüge: 1× A4 + 2× 10x15. Keine Fotos mit Eltern und keine Tischdeko – für ein Baby zum 100. Tag oder 1. Geburtstag bitte unter „100 Tage & 1. Geburtstag" oder „Studio" buchen.',
     studioFamilyLabel: 'Familienmitglieder',
     studioFamilyPlaceholder: 'z. B. 2 Eltern + 2 Kinder',
     optionFieldLabel: 'Zusätzliche Optionen',
@@ -1458,6 +1522,8 @@ const state = {
   lang: readStoredLang(),
   selectedGroup: '',
   bizTrack: '',
+  tileKey: '',
+  siblingCount: 0,
   selectedProduct: null,
   calendarYear: new Date().getFullYear(),
   calendarMonth: new Date().getMonth(),
@@ -1546,6 +1612,12 @@ const els = {
   babyTypeField: document.getElementById('babyTypeField'),
   babyTypeHint: document.getElementById('babyTypeHint'),
   babyTypeGrid: document.getElementById('babyTypeGrid'),
+  babyStudioUpsell: document.getElementById('babyStudioUpsell'),
+  tileGuide: document.getElementById('tileGuide'),
+  siblingField: document.getElementById('siblingField'),
+  siblingLabel: document.getElementById('siblingLabel'),
+  siblingCount: document.getElementById('siblingCount'),
+  siblingHint: document.getElementById('siblingHint'),
   optionField: document.getElementById('optionField'),
   reshootingField: document.getElementById('reshootingField'),
   reshootingConsent: document.getElementById('reshootingConsent'),
@@ -1629,12 +1701,28 @@ const els = {
    선언된 모듈 최상위 const 들이 아직 TDZ 라 ReferenceError 로 죽는다(실측: FAMEVT_PRODUCT_IDS,
    booking.js:2917 → getGroupProducts → renderGroups). 캐시가 없을 땐 await 뒤에 렌더해서 안 터졌기에
    "같은 탭에서 5분 내 새로고침한 고객만 로딩 화면에서 멈추는" 형태로 오래 숨어 있었다. */
+/* 서비스 페이지에서 넘어온 방문은 촬영 종류가 이미 정해져 있다 — ?g=prof 처럼 타일 키(GROUP_META)를 받으면
+   1단계를 건너뛴다. 상품 목록이 있어야 selectGroup 이 동작하므로 init 렌더 뒤에, 페이지 로드당 한 번만. */
+let deepLinkGroupDone = false;
+function applyDeepLinkGroup() {
+  if (deepLinkGroupDone || !hasUsableProductData(state.init)) return;
+  deepLinkGroupDone = true;
+  try {
+    const key = String(new URLSearchParams(window.location.search).get('g') || '').trim().toLowerCase();
+    if (key && Object.prototype.hasOwnProperty.call(GROUP_META, key) && !state.selectedGroup) selectGroup(key);
+  } catch (error) {
+    console.error(error);   // 편의 기능 — 실패해도 1단계부터 그대로 진행된다
+  }
+}
+
 async function boot() {
   wireEvents();
   applyCopy();
+  pingFunnelOnce('visit');
   const cachedInit = readInitDataCache();
   if (cachedInit) {
     renderInitData(cachedInit);
+    applyDeepLinkGroup();
     setBanner(getCopy().initSuccess, 'success');
     hideLoadingScreen();
   }
@@ -1643,6 +1731,7 @@ async function boot() {
     const normalizedInitData = normalizeInitData(initData);
     if (hasUsableProductData(normalizedInitData)) writeInitDataCache(normalizedInitData);
     renderInitData(normalizedInitData);
+    applyDeepLinkGroup();
     setBanner(getCopy().initSuccess, 'success');
   } catch (error) {
     console.error(error);
@@ -1718,7 +1807,8 @@ function normalizeInitData(initData) {
 function getVisibleProductsForSelectedGroup(initData = state.init) {
   const products = getInitProducts(initData);
   if (!state.selectedGroup) return [];
-  return products.filter((item) => item.g === state.selectedGroup);
+  const filter = GROUP_META[state.tileKey]?.productFilter;
+  return products.filter((item) => item.g === state.selectedGroup && (!filter || filter(item)));
 }
 
 function syncSelectedProductWithInitData() {
@@ -1941,6 +2031,11 @@ function wireEvents() {
     handleQuoteInputChange();
   });
   els.passAddonPeople?.addEventListener('change', handleQuoteInputChange);
+  els.siblingCount?.addEventListener('change', () => {
+    state.siblingCount = Number(els.siblingCount.value) || 0;
+    renderReview();
+    handleQuoteInputChange().then(() => refreshStepLocks());
+  });
   els.langButtons.forEach((button) => {
     button.addEventListener('click', () => {
       if (button.dataset.lang) setLang(button.dataset.lang);
@@ -2230,7 +2325,7 @@ function setLang(lang) {
   syncLanguageControls();
   applyCopy();
   renderGroups();
-  renderProducts((state.init?.products || []).filter((item) => !state.selectedGroup || item.g === state.selectedGroup));
+  renderProducts(state.selectedGroup ? getVisibleProductsForSelectedGroup() : (state.init?.products || []));
   renderPassportCountries();
   renderSurveyChips();
   renderGeneralPanel();
@@ -3298,15 +3393,15 @@ function syncWiderrufConsent() {
 }
 
 function renderGroups() {
-  const groups = Object.keys(GROUP_META);
+  const groups = Object.keys(GROUP_META).filter((key) => !GROUP_META[key].hideIfEmpty || getGroupProducts(key).length);
   els.groupGrid.innerHTML = groups.map((groupKey) => {
     const meta = GROUP_META[groupKey];
     const label = meta.label[state.lang] || meta.label.ko;
     const sub = meta.sub?.[state.lang] || meta.sub?.ko || '';
-    const facts = GROUP_QUICK_FACTS[groupKey] || {};
-    const isSelected = meta.realGroup
-      ? (state.selectedGroup === meta.realGroup && state.bizTrack === groupKey)
-      : state.selectedGroup === groupKey;
+    const facts = GROUP_QUICK_FACTS[groupKey] || GROUP_QUICK_FACTS[meta.realGroup] || {};
+    const isSelected = state.tileKey
+      ? state.tileKey === groupKey
+      : (meta.realGroup ? (state.selectedGroup === meta.realGroup && state.bizTrack === groupKey) : state.selectedGroup === groupKey);
     const selected = isSelected ? ' selected' : '';
     const quickItems = [
       [getCopy().groupMetaPriceLabel, getGroupPriceMeta(groupKey)],
@@ -3336,6 +3431,7 @@ function getGroupProducts(groupKey) {
   const tileMeta = GROUP_META[groupKey] || {};
   const realKey = tileMeta.realGroup || groupKey;
   let list = (state.init?.products || []).filter((product) => product?.g === realKey);
+  if (tileMeta.productFilter) list = list.filter(tileMeta.productFilter);
   if (groupKey === 'famevt') list = list.filter((product) => FAMEVT_PRODUCT_IDS.includes(product.id));
   if (groupKey === 'b2b') list = []; // 상담형 — 가격/시간 메타는 "상담 견적/유동적" 폴백
   return list;
@@ -3398,6 +3494,8 @@ function renderWeekdayHeader() {
 function syncStepPanels() {
   const maxStep = getMaxUnlockedStep();
   if (state.activeStep > maxStep) state.activeStep = maxStep;
+  /* 단계 전환은 여러 곳에서 activeStep 을 직접 바꾼 뒤 전부 여기를 지난다 — 퍼널 '상품선택'은 여기서 센다. */
+  if (state.activeStep >= 2) pingFunnelOnce('start');
   Object.entries(els.stepPanels).forEach(([key, panel]) => {
     const step = Number(key.replace('step', ''));
     if (!panel) return;
@@ -3466,8 +3564,57 @@ function focusBabyTypeField() {
   try { field.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch { field.scrollIntoView(); }
 }
 
+function isBabyTile(product = state.selectedProduct) {
+  return state.tileKey === 'baby' && (!product || product.g === 'prof');
+}
+
 function requiresExplicitBabyBirthdayType(product = state.selectedProduct) {
-  return !!product && state.surveyKeys.includes('baby') && !isBabyBirthdayType(state.babyType);
+  return !!product && (state.surveyKeys.includes('baby') || isBabyTile(product)) && !isBabyBirthdayType(state.babyType);
+}
+
+/* 형제 옵션 — 프로필 + 백일·돌일 때만 (서버 getSiblingAddonCount_ 와 같은 조건). 첫째 €35, 그 뒤 1명당 €30. 촬영 시간은 그대로(12/08 정정). */
+const SIBLING_ADDON_MAX = 3;
+function getSiblingAddonFee(n) { return n > 0 ? 35 + (n - 1) * 30 : 0; }
+function needsSiblingOption(product = state.selectedProduct) {
+  return !!product && product.g === 'prof' && state.ageGroup === 'baby' && isBabyBirthdayType(state.babyType);
+}
+function getActiveSiblingCount(product = state.selectedProduct) {
+  return needsSiblingOption(product) ? Math.max(0, Math.min(SIBLING_ADDON_MAX, Number(state.siblingCount) || 0)) : 0;
+}
+function renderSiblingField() {
+  const field = els.siblingField;
+  if (!field) return;
+  const show = needsSiblingOption();
+  field.classList.toggle('hidden-field', !show);
+  if (!show) return;
+  const copy = getCopy();
+  els.siblingLabel.textContent = copy.siblingLabel;
+  els.siblingHint.textContent = copy.siblingHint;
+  els.siblingCount.innerHTML = Array.from({ length: SIBLING_ADDON_MAX + 1 }, (_, n) => {
+    const label = n ? copy.siblingOption(n, formatEuroAmount(getSiblingAddonFee(n))) : copy.siblingNone;
+    return `<option value="${n}"${n === getActiveSiblingCount() ? ' selected' : ''}>${escapeHtml(label)}</option>`;
+  }).join('');
+}
+
+/* 타일 안내 — 백일·돌: 가족사진은 스튜디오가 왜 나은지 + 스튜디오로 가는 버튼. 형제·자매: 세션 규칙. */
+function renderTileGuide() {
+  const el = els.tileGuide;
+  if (!el) return;
+  const copy = getCopy();
+  let html = '';
+  if (state.tileKey === 'baby') {
+    const sb = (state.init?.products || []).find((item) => item?.id === 'sb');
+    html = Number(sb?.p) > 0 ? copy.babyTileGuide(formatEuroAmount(Number(sb.p))) : '';
+    if (html) html += `<button type="button" class="ghost-btn" data-tile-jump="stud">${escapeHtml(copy.babyTileStudioBtn)}</button>`;
+  } else if (state.tileKey === 'sib') {
+    html = copy.siblingTileGuide;
+  }
+  el.classList.toggle('hidden-field', !html);
+  el.innerHTML = html;
+  el.querySelector('[data-tile-jump]')?.addEventListener('click', (event) => {
+    selectGroup(event.currentTarget.dataset.tileJump);
+    try { els.productGrid.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch { /* noop */ }
+  });
 }
 
 function getActiveBabyType(product = state.selectedProduct) {
@@ -3737,6 +3884,7 @@ function renderSurveyChips() {
       syncConditionalFields();
       renderReview();
       refreshStepLocks();
+      if (key === 'baby') handleQuoteInputChange().then(() => refreshStepLocks());
       // 백일/돌을 방금 켰고 아직 어느 쪽인지 안 골랐으면, 그 칸으로 바로 데려간다.
       if (key === 'baby' && index < 0 && !isBabyBirthdayType(state.babyType)) focusBabyTypeField();
     });
@@ -3891,6 +4039,9 @@ function getPreviewQuote() {
   optionKeys.forEach((key) => {
     if (optMeta[key]) total += optMeta[key];
   });
+  const siblingCount = getActiveSiblingCount(item);
+  const siblingFee = getSiblingAddonFee(siblingCount);
+  total += siblingFee;
 
   const ageGroup = item.g === 'prof' ? state.ageGroup : 'adult';
   let seniorFree = false;
@@ -3918,9 +4069,11 @@ function getPreviewQuote() {
     }
   }
 
-  const weddingDiscountBase = item.g === 'wed' ? roundCurrency(Math.max(0, total)) : 0;
+  // 얼리 예약 10%: 프리웨딩(wed) + 암트 결혼식(amt*) — 서버 calculateQuote_ 와 같은 규칙 (2026-11-05)
+  const weddingEarlyItem = item.g === 'wed' || /^amt/.test(String(item.id || ''));
+  const weddingDiscountBase = weddingEarlyItem ? roundCurrency(Math.max(0, total)) : 0;
   let earlyBirdDiscount = 0;
-  if (item.g === 'wed' && state.selectedDate && isWeddingEarlyBookingEligible(state.selectedDate)) {
+  if (weddingEarlyItem && state.selectedDate && isWeddingEarlyBookingEligible(state.selectedDate)) {
     earlyBirdDiscount = roundCurrency(weddingDiscountBase * (WEDDING_EARLY_BOOKING_DISCOUNT_RATE / 100));
   }
 
@@ -3929,7 +4082,7 @@ function getPreviewQuote() {
   if (item.g === 'wed' && marketing) {
     marketingDiscount = roundCurrency(weddingDiscountBase * (WEDDING_MARKETING_DISCOUNT_RATE / 100));
   }
-  if (item.g === 'wed') total = roundCurrency(total - earlyBirdDiscount - marketingDiscount);
+  if (weddingEarlyItem) total = roundCurrency(total - earlyBirdDiscount - marketingDiscount);
   // 급행 — 서버 calculateQuote_ 와 같은 자리(할인 뒤·여권 콤보 전). 판매 대상이 아니면 0
   const expressFee = optionKeys.includes('express') ? getExpressFee(item) : 0;
   total = roundCurrency(total + expressFee);
@@ -3944,9 +4097,10 @@ function getPreviewQuote() {
     passAddonDur = passportDurationMin(passAddonPeople);
   }
 
+  // 서버 calculateQuote_ 와 같은 규칙: 백일·돌 스튜디오 Basic 45분 (형제 옵션은 시간 추가 없음)
   const duration = item.t === 'passport'
     ? passportDurationMin(people)
-    : Number(item.d || 0);
+    : Math.max(Number(item.d || 0), item.id === 'sb' && isBabyBirthdayType(getActiveBabyType(item)) ? 45 : 0);
   const prep = Number(item.prep || 0);
   return {
     itemId: item.id,
@@ -3958,6 +4112,8 @@ function getPreviewQuote() {
     prep,
     totalDuration: duration + prep + passAddonDur,
     product: item,
+    siblingCount,
+    siblingFee,
     earlyBirdDiscount,
     marketingDiscount,
     returnDiscount: 0,
@@ -3977,8 +4133,20 @@ function getPreviewQuote() {
   };
 }
 
+/* 백일·돌 프로필 → 스튜디오 추천 (사장님 2026-12-08). 가족사진은 프로필 옵션으로 싸게 끼우지 않고 스튜디오로 올려 보낸다 —
+   같은 보정 3장에 스튜디오 Basic 3인 €200/45분 슬롯이 Pro+가족컷 €160/75분 슬롯보다 시간당 두 배. 가격은 상품 데이터에서 읽는다. */
+function renderBabyStudioUpsell() {
+  const el = els.babyStudioUpsell;
+  if (!el) return;
+  const show = !isBabyTile() && state.selectedProduct?.g === 'prof' && state.ageGroup === 'baby' && isBabyBirthdayType(state.babyType);
+  const sb = (state.init?.products || []).find((item) => item?.id === 'sb');
+  const price = Number(sb?.p || 0);
+  el.classList.toggle('hidden-field', !(show && price > 0));
+  el.innerHTML = show && price > 0 ? getCopy().babyStudioUpsell(formatEuroAmount(price)) : '';
+}
+
 function renderBabyTypeChips() {
-  const forceBirthdayChoice = state.surveyKeys.includes('baby') && !(state.selectedProduct?.g === 'prof' && state.ageGroup === 'baby');
+  const forceBirthdayChoice = isBabyTile() || (state.surveyKeys.includes('baby') && !(state.selectedProduct?.g === 'prof' && state.ageGroup === 'baby'));
   const items = forceBirthdayChoice ? BABY_TYPE_META.filter((item) => item.key !== 'infant') : BABY_TYPE_META;
   els.babyTypeGrid.innerHTML = items.map((item) => {
     const label = item.label[state.lang] || item.label.ko;
@@ -3992,8 +4160,11 @@ function renderBabyTypeChips() {
       syncConditionalFields();
       renderReview();
       refreshStepLocks();
+      // 백일·돌이면 스튜디오 Basic 촬영이 45분 — 견적(슬롯 길이)을 다시 받아 달력도 맞춘다
+      handleQuoteInputChange().then(() => refreshStepLocks());
     });
   });
+  renderBabyStudioUpsell();
 }
 
 function getBgSelectionLimit(product) {
@@ -4562,9 +4733,10 @@ function renderPeopleOptions() {
   const addonValue = String(els.passAddonPeople?.value || '1');
 
   if (els.generalPeople) {
-    els.generalPeople.innerHTML = [1, 2, 3, 4, 5]
+    const isSiblingSession = product?.id === SIBLING_SESSION_PRODUCT_ID;   // 형제·자매 세션은 아이 2~3명
+    els.generalPeople.innerHTML = (isSiblingSession ? [2, 3] : [1, 2, 3, 4, 5])
       .map((count) => `<option value="${count}">${escapeHtml(getPeopleOptionLabel(count, product))}</option>`)
-      .concat(`<option value="custom">${state.lang === 'en' ? '6+ people (enter manually)' : state.lang === 'de' ? 'Ab 6 Personen direkt eingeben' : '6명 이상 직접입력'}</option>`)
+      .concat(isSiblingSession ? [] : `<option value="custom">${state.lang === 'en' ? '6+ people (enter manually)' : state.lang === 'de' ? 'Ab 6 Personen direkt eingeben' : '6명 이상 직접입력'}</option>`)
       .join('');
     /* 고객이 직접입력 칸에 타이핑하는 도중에는 값·표시를 건드리지 않는다 —
        매 키입력의 재렌더가 '1'을 치는 순간 6으로 되돌려 12명 입력이 불가능했다(2026-08-31 전수 리뷰).
@@ -4579,7 +4751,7 @@ function renderPeopleOptions() {
         els.generalPeopleCustom.classList.remove('hidden-field');
       }
     } else {
-      els.generalPeople.value = String(currentGeneralCount);
+      els.generalPeople.value = String(isSiblingSession ? Math.min(3, Math.max(2, currentGeneralCount)) : currentGeneralCount);
       els.generalPeopleCustom?.classList.add('hidden-field');
     }
   }
@@ -4781,9 +4953,9 @@ function getVisitGuideList(product) {
   if (!product) return [];
   if (product.g === 'pass' || product.g === 'prof' || product.g === 'stud') {
     return state.lang === 'en'
-      ? ['Studio mean, Holzwegpassage 3, 61440 Oberursel', 'The studio is on the 2nd floor under the ALIN / Das Boots sign.', 'There is no dedicated parking lot, so nearby street parking or Parkhaus options are recommended.']
+      ? ['Studio mean, Holzwegpassage 3, 61440 Oberursel', 'The studio is on the 1st floor (one flight up) under the ALIN / Das Boots sign.', 'There is no dedicated parking lot, so nearby street parking or Parkhaus options are recommended.']
       : state.lang === 'de'
-        ? ['Studio mean, Holzwegpassage 3, 61440 Oberursel', 'Das Studio befindet sich im 2. Stock unter dem Schild ALIN / Das Boots.', 'Es gibt keinen eigenen Parkplatz. Straßenrand oder nahe Parkhäuser werden empfohlen.']
+        ? ['Studio mean, Holzwegpassage 3, 61440 Oberursel', 'Das Studio befindet sich im 1. Stock unter dem Schild ALIN / Das Boots.', 'Es gibt keinen eigenen Parkplatz. Straßenrand oder nahe Parkhäuser werden empfohlen.']
         : ['Studio mean, Holzweg-passage 3, 61440 Oberursel', '도착하시면 ALIN / Das Boots 간판 밑 문으로 들어오셔서 2층으로 올라오시면 됩니다.', '전용 주차장은 없으며 주변 길가 또는 파크하우스 이용을 추천드립니다.'];
   }
   return state.lang === 'en'
@@ -4882,7 +5054,7 @@ function getAppliedDiscountLines() {
         ? 'Solo-Outdoor-Rabatt -30€ angewendet.'
         : '야외 1인 촬영 할인 -€30이 적용되었습니다.');
   }
-  if (item.g === 'wed' && state.quote.earlyBirdDiscount > 0) {
+  if (state.quote.earlyBirdDiscount > 0) {
     lines.push(state.lang === 'en'
       ? `Early booking discount ${WEDDING_EARLY_BOOKING_DISCOUNT_RATE}% (-€${formatEuroAmount(state.quote.earlyBirdDiscount)}) applied.`
       : state.lang === 'de'
@@ -4980,6 +5152,7 @@ function getSecondaryPriceNote() {
 }
 
 function renderProducts(products) {
+  renderTileGuide();
   els.productGrid.className = state.selectedGroup === 'biz' ? 'product-grid event-product-grid' : 'product-grid';
   let safeProducts = Array.isArray(products) ? products : [];
   if (!safeProducts.length && state.selectedGroup) {
@@ -5337,8 +5510,12 @@ function selectGroup(groupKey) {
   // famevt/b2b는 UI 타일 — 실제 그룹은 biz. bizTrack으로 트랙만 구분 (백엔드 시맨틱 불변)
   const tileMeta = GROUP_META[groupKey] || {};
   const realGroupKey = tileMeta.realGroup || groupKey;
-  state.bizTrack = tileMeta.realGroup ? groupKey : '';
-  const groupProducts = (state.init?.products || []).filter((item) => item.g === realGroupKey);
+  state.bizTrack = tileMeta.realGroup === 'biz' ? groupKey : '';
+  state.tileKey = groupKey;
+  state.siblingCount = 0;
+  const groupProducts = tileMeta.productFilter
+    ? getGroupProducts(groupKey)
+    : (state.init?.products || []).filter((item) => item.g === realGroupKey);
   if (groupProducts.length === 1 && !tileMeta.realGroup) {
     state.selectedGroup = realGroupKey;
     selectProduct(groupProducts[0].id);
@@ -5411,6 +5588,11 @@ async function selectProduct(productId) {
   state.surveyKeys = [];
   state.ageGroup = 'adult';
   state.babyType = 'infant';
+  state.siblingCount = 0;
+  if (isBabyTile()) {   // 백일·돌 타일 — 연령은 영유아로 고정, 백일/돌은 고객이 고른다
+    state.ageGroup = 'baby';
+    state.babyType = '';
+  }
   state.bgColors = [];
   state.businessMode = 'photo';
   state.businessHours = '2';
@@ -5424,7 +5606,7 @@ async function selectProduct(productId) {
   renderPeopleOptions();
   els.submitBtn.disabled = true;
   renderGroups();
-  renderProducts((state.init?.products || []).filter((item) => item.g === state.selectedGroup));
+  renderProducts(getVisibleProductsForSelectedGroup());
   renderPassportPanel();
   renderSurveyChips();
   renderAgeChips();
@@ -5610,6 +5792,7 @@ function placeOtherCountryField(group) {
 }
 
 function syncConditionalFields() {
+  renderBabyStudioUpsell();
   const group = state.selectedProduct?.g || '';
   const needsBabyType = needsBabyTypeChoice(state.selectedProduct);
   const needsBabyName = needsBabyNameForBooking(state.selectedProduct);
@@ -5626,7 +5809,8 @@ function syncConditionalFields() {
   els.locationField.classList.toggle('hidden-field', !(group === 'snap' || group === 'wed' || group === 'biz'));
   els.businessField.classList.toggle('hidden-field', group !== 'biz');
   els.surveyField.classList.toggle('hidden-field', !group || group === 'pass' || group === 'biz');
-  els.ageField.classList.toggle('hidden-field', group !== 'prof');
+  els.ageField.classList.toggle('hidden-field', group !== 'prof' || isBabyTile());
+  renderSiblingField();
   els.profileAgeField?.classList.toggle('hidden-field', !needsProfileAgeField());
   els.babyTypeField.classList.toggle('hidden-field', !needsBabyType);
   // 숨김 여부를 정한 뒤에 자리를 잡는다 — 분위기 필드가 아직 숨겨져 있으면 그 아래로 옮기지 않는다.
@@ -5677,6 +5861,7 @@ function getQuoteRequest() {
     isReturn: product.g !== 'pass' && product.t !== 'passport' && !!state.returnEligible,
     ageGroup: product.g === 'prof' ? state.ageGroup : 'adult',
     babyType: getActiveBabyType(product),
+    siblingCount: getActiveSiblingCount(product),
     bgColors: [...state.bgColors],
     businessMode: isGenericBusinessProduct(product) ? state.businessMode : '',
     businessHours: isGenericBusinessProduct(product) ? Number(state.businessHours || 2) : '',
@@ -6715,6 +6900,8 @@ function renderReview() {
       const babyTypeLabel = getBabyTypeLabel(state.babyType);
       rows.push([state.lang === 'en' ? 'Session Type' : state.lang === 'de' ? 'Aufnahmetyp' : '촬영 종류', babyTypeLabel]);
     }
+    const siblings = getActiveSiblingCount();
+    if (siblings) rows.push([copy.siblingLabel, copy.siblingOption(siblings, formatEuroAmount(getSiblingAddonFee(siblings)))]);
   }
   const studioFamily = getStudioFamilyValue();
   if (studioFamily) rows.push([copy.reviewStudioFamily, studioFamily]);
@@ -6920,6 +7107,7 @@ async function onSubmit(event) {
     isReturn: !isPass && !!state.returnEligible,
     ageGroup: state.selectedProduct.g === 'prof' ? state.ageGroup : 'adult',
     babyType: getActiveBabyType(state.selectedProduct),
+    siblingCount: getActiveSiblingCount(state.selectedProduct),
     bgColors: [...state.bgColors],
     passAddon: (state.selectedProduct.g === 'prof' || state.selectedProduct.g === 'stud') && !!els.passAddonToggle?.checked,
     passAddonPeople: Number(els.passAddonPeople?.value || 1),
@@ -7102,6 +7290,8 @@ function resetBookingFlow() {
   state.activeStep = 1;
   state.selectedGroup = '';
   state.bizTrack = '';
+  state.tileKey = '';
+  state.siblingCount = 0;
   state.selectedProduct = null;
   state.selectedDate = '';
   state.selectedSlot = '';
@@ -7368,6 +7558,15 @@ function buildPartnerSectionHtml(payload) {
   `;
 }
 
+/* 예약 퍼널 집계(방문 → 상품선택 → 접수)와 협력업체 블록 노출 — 페이지 로드당 종류별 1회.
+   기기에는 아무것도 저장하지 않는다(쿠키·스토리지 없음). 조회는 erp-agent site-funnel-stats. */
+const funnelSent = new Set();
+function pingFunnelOnce(kind, extra = {}) {
+  if (funnelSent.has(kind)) return;
+  funnelSent.add(kind);
+  pingSiteEvent(kind, { lang: state.lang || '', itemGroup: state.selectedProduct?.g || state.selectedGroup || '', ...extra });
+}
+
 /* 클릭 집계는 위임으로 한 번만 건다. 링크는 target=_blank 로 바로 열리고, 핑은 뒤따라간다 —
    기다리지 않으므로 체감 지연이 없다. */
 document.addEventListener('click', (event) => {
@@ -7589,7 +7788,7 @@ function getSuccessGuideHtml(payload) {
           </ul>
         ` : `
           <p>Holzweg-passage 3, 61440 Oberursel<br><a href="https://maps.app.goo.gl/pVtCh1R4WWGUMfD67?g_st=com.google.maps.preview.copy" target="_blank" rel="noreferrer">Open in Google Maps</a></p>
-          <p>The studio is on the 2nd floor under the ALIN / Das Boots sign. If it is hard to find, please contact us and we can guide you.</p>
+          <p>The studio is on the 1st floor (one flight up) under the ALIN / Das Boots sign. If it is hard to find, please contact us and we can guide you.</p>
           <p><b>Parking</b><br>There is no dedicated parking lot. We recommend nearby street parking or one of the parking options below.</p>
           <ul>
             <li><a href="https://maps.app.goo.gl/6JTrYv5p7cSSy5oY7?g_st=com.google.maps.preview.copy" target="_blank" rel="noreferrer">City Parkhaus</a></li>
@@ -7613,6 +7812,12 @@ function renderSubmitResult(payload, result) {
   const quoteOnly = !!result?.quote?.isQuoteOnly || !!state.quote?.isQuoteOnly || isQuoteOnlyProduct(state.selectedProduct);
   const returnNote = result?.isReturn ? `<div class="result-note">${escapeHtml(copy.submitCardReturn)}</div>` : '';
   const successGuideHtml = getSuccessGuideHtml(payload);
+  /* 접수 완료 화면 = 퍼널의 끝. 같은 화면에 실린 협력업체 블록도 노출 1회로 센다(재렌더는 다시 세지 않는다).
+     GA4 이벤트는 동의한 방문자에게서만 나간다 — 채널별 전환을 GA 에서도 보기 위한 보조. */
+  if (!funnelSent.has('submit')) window.gtag?.('event', 'booking_complete', { item_group: state.selectedProduct?.g || '' });
+  pingFunnelOnce('submit');
+  const shownPartnerIds = getPartnersForSuccess(payload).map((p) => p.id);
+  if (shownPartnerIds.length) pingFunnelOnce('partner_view', { targets: shownPartnerIds });
   els.hero?.classList.add('hidden-step');
   Object.values(els.stepPanels).forEach((panel) => panel?.classList.add('hidden-step'));
   els.successPanel?.classList.remove('hidden-step');

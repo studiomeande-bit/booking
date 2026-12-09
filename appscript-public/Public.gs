@@ -1,7 +1,7 @@
 /* ⚠️ 생성 파일 — 직접 수정 금지.
  * 정본: appscript/Code.gs. 재생성: node scripts/build-public-api.mjs
- * 생성 시각: 2026-10-05T08:35:22.335Z
- * 포함 함수 195개 / 상수 39개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
+ * 생성 시각: 2026-12-08T11:48:57.751Z
+ * 포함 함수 202개 / 상수 46개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
 const CONFIG = {
   APP_TITLE: 'Studio mean',
   TIMEZONE: 'Europe/Berlin',
@@ -24,6 +24,7 @@ const CONFIG = {
   THREAD_SHEET: '문의스레드',
   PARTNER_SHEET: '협력업체',
   PARTNER_CLICK_SHEET: '협력업체클릭',
+  SITE_EVENT_SHEET: '사이트집계',
   INVOICE_FOLDER_NAME: 'Studio mean Invoices',
   QUOTE_SHEET: '견적서',
   QUOTE_FOLDER_NAME: 'Studio mean Angebote',
@@ -76,7 +77,7 @@ const PUBLIC_API_CONFIG = {
   WALKIN_TOKEN_TTL_SEC: 60 * 30,
   WALKIN_MIN_ELAPSED_MS: 2500,
   HONEYPOT_FIELD: 'website',
-  MAX_BOOKING_DATE_STR: '2027-06-30'   // 2026-09-17 사장님 지시로 연장 (구: 2027-03-31, 그 전 2026-12-31) — 예약 페이지는 /api/init settings.maxBookingDate 로 이 값을 읽는다
+  MAX_BOOKING_DATE_STR: '2027-12-31'   // 2026-11-05 사장님 지시로 연장 — 웨딩 얼리 예약(촬영일 6개월 전 10%)이 2027년 하반기에도 온라인으로 되게 (구: 2027-06-30, 2027-03-31, 2026-12-31) — 예약 페이지는 /api/init settings.maxBookingDate 로 이 값을 읽는다
 };
 
 const PROMO_CONFIG = {
@@ -111,6 +112,8 @@ const WEDDING_EARLY_BOOKING_MONTHS = 6;
 const WEDDING_EARLY_BOOKING_DISCOUNT_RATE = 10;
 
 const WEDDING_MARKETING_DISCOUNT_RATE = 5;
+
+const WEDDING_TOTAL_MAX_DISCOUNT_RATE = WEDDING_EARLY_BOOKING_DISCOUNT_RATE + WEDDING_MARKETING_DISCOUNT_RATE;
 
 const PARTNER_HEADERS=['id','분류','업체명','한줄설명KO','한줄설명EN','한줄설명DE','상담언어','지역','상담링크','인스타링크','적용그룹','노출위치','순서','활성','제휴메모'];
 
@@ -873,6 +876,23 @@ function formatEuroAmount_(value){
   return Number.isInteger(rounded)?String(rounded):rounded.toFixed(2);
 }
 
+const STUDIO_BASIC_BABY_SHOOT_MIN=45;
+
+function getStudioBabyShootMin_(item,babyType){
+  const k=String(babyType||'').trim().toLowerCase();
+  return (item&&item.id==='sb'&&(k==='baekil'||k==='dol'))?STUDIO_BASIC_BABY_SHOOT_MIN:0;
+}
+
+const SIBLING_ADDON_FIRST_FEE=35, SIBLING_ADDON_EXTRA_FEE=30, SIBLING_ADDON_MAX=3;
+
+function getSiblingAddonCount_(item,babyType,count){
+  const k=String(babyType||'').trim().toLowerCase();
+  if(!item||item.g!=='prof'||(k!=='baekil'&&k!=='dol')) return 0;
+  return Math.max(0,Math.min(SIBLING_ADDON_MAX,parseInt(count,10)||0));
+}
+
+function getSiblingAddonFee_(n){ return n>0?SIBLING_ADDON_FIRST_FEE+(n-1)*SIBLING_ADDON_EXTRA_FEE:0; }
+
 function calculateQuote_(request){
   const item=getProductById_(request.itemId);
   const people=Math.max(1,parseInt(request.people)||1);
@@ -975,6 +995,9 @@ function calculateQuote_(request){
   if(weekendSurcharge) total+=weekendSurcharge;
   const optMeta={dog:15,bg:20,outfit:20};
   if(item.t!=='custom') optionKeys.forEach(k=>{if(optMeta[k])total+=optMeta[k];});
+  const siblingCount=getSiblingAddonCount_(item,request.babyType,request.siblingCount);
+  const siblingFee=getSiblingAddonFee_(siblingCount);
+  total+=siblingFee;
   // 연령 기반 프로필 가격 로직
   const ageGroup=request.ageGroup||'adult';
   let kidsDiscount=0,seniorFree=false;
@@ -1009,12 +1032,15 @@ function calculateQuote_(request){
     returnDiscount=roundCurrency_(total*(rate/100));
     total=roundCurrency_(total-returnDiscount);
   }
-  const weddingDiscountBase=item.g==='wed'?roundCurrency_(Math.max(0,total)):0;
+  // 얼리 예약 10% 대상: 프리웨딩(wed 그룹) + 암트 결혼식(amt*) — 사장님 2026-11-05. 본식은 상담 견적이라 견적서에서 적용.
+  // 암트+본식을 한 계약으로 맡기면 견적서에서 5% 추가(합계 상한 WEDDING_TOTAL_MAX_DISCOUNT_RATE 15%).
+  const weddingEarlyItem=item.g==='wed'||/^amt/.test(String(item.id||''));
+  const weddingDiscountBase=weddingEarlyItem?roundCurrency_(Math.max(0,total)):0;
   let earlyBirdDiscount=0;
-  if(item.g==='wed'&&request.date&&isWeddingEarlyBookingEligible_(request.date,new Date())){earlyBirdDiscount=roundCurrency_(weddingDiscountBase*(WEDDING_EARLY_BOOKING_DISCOUNT_RATE/100));}
+  if(weddingEarlyItem&&request.date&&isWeddingEarlyBookingEligible_(request.date,(request.asOf instanceof Date&&!isNaN(request.asOf.getTime()))?request.asOf:new Date())){earlyBirdDiscount=roundCurrency_(weddingDiscountBase*(WEDDING_EARLY_BOOKING_DISCOUNT_RATE/100));}
   let marketingDiscount=0;
   if(item.g==='wed'&&request.marketing){marketingDiscount=roundCurrency_(weddingDiscountBase*(WEDDING_MARKETING_DISCOUNT_RATE/100));}
-  if(item.g==='wed') total=roundCurrency_(total-earlyBirdDiscount-marketingDiscount);
+  if(weddingEarlyItem) total=roundCurrency_(total-earlyBirdDiscount-marketingDiscount);
   /* 급행(유료) — **할인 뒤에** 더한다: 재방문·이벤트·얼리버드 할인이 급행비를 깎지 않게(요금 = 상품가의 N%).
      판매 대상이 아니면 키를 지운다 — 요금 0 인데 '급행' 라벨만 장부·메일에 남는 일을 막는다.
      계약금 규칙(>100 → €50, 웨딩 20%)보다 먼저라 급행이 계약금 산정에 들어간다. */
@@ -1026,7 +1052,7 @@ function calculateQuote_(request){
   const deliveryEstimate=request.date?buildDeliveryEstimate_(String(request.date).slice(0,10),item,expressFee>0):null;
   const duration=isGenericBusinessProduct_(item)
     ? businessHours*60
-    : (item.t==='passport'?getPassportComboDurationMin_(people):item.d);
+    : (item.t==='passport'?getPassportComboDurationMin_(people):Math.max(Number(item.d||0),getStudioBabyShootMin_(item,request.babyType)));
   // 여권 콤보 추가 시 duration에 합산
   const passAddon=(item.g==='prof'||item.g==='stud')&&!!request.passAddon;
   const passAddonPeople=Math.max(1,Math.min(10,parseInt(request.passAddonPeople,10)||1));   // 음수를 보내면 총액·계약금이 깎였다(2026-09-21 감사) — 폼은 1~4 만 보낸다
@@ -1036,7 +1062,21 @@ function calculateQuote_(request){
   if(passAddon)total+=passAddonPrice;
   const isDeposit=total>100&&item.g!=='pass'&&item.g!=='biz'&&item.g!=='promo'&&!isQuoteOnly;
   const depositAmount=total<=100?0:(item.g==='wed'?roundCurrency_(total*0.20):(isDeposit?50:0));
-  return{itemId:item.id,itemGroup:item.g,itemType:item.t,people,totalPrice:roundCurrency_(Math.max(0,total)),duration,prep:item.prep,totalDuration:duration+item.prep+passAddonDur,shootDuration:duration+passAddonDur,isDeposit,depositAmount,balanceAmount:roundCurrency_(Math.max(0,total-depositAmount)),product:item,optionKeys,passCountries,passPersonCountries,otherCountry,totalCountries,productDiscount,returnDiscount,familyDiscount,eventDiscount,earlyBirdDiscount,marketingDiscount,weekendSurcharge,isQuoteOnly,isReturn:!!(request.isReturn&&isReturnDiscountEligibleItem_(item)),marketing:request.marketing||false,passAddon,passAddonPeople,passAddonDur,productLabelKo,productLabelEn,productLabelDe,businessMode,businessHours,businessVideoEdit,businessAddonKeys,ageGroup,kidsDiscount,seniorFree,seniorDiscApplied,seniorDiscount,seniorDiscountKind,seniorDiscountLabel,expressFee,expressFeeOffer,deliveryEstimate};
+  return{itemId:item.id,itemGroup:item.g,itemType:item.t,people,siblingCount,siblingFee,totalPrice:roundCurrency_(Math.max(0,total)),duration,prep:item.prep,totalDuration:duration+item.prep+passAddonDur,shootDuration:duration+passAddonDur,isDeposit,depositAmount,balanceAmount:roundCurrency_(Math.max(0,total-depositAmount)),product:item,optionKeys,passCountries,passPersonCountries,otherCountry,totalCountries,productDiscount,returnDiscount,familyDiscount,eventDiscount,earlyBirdDiscount,marketingDiscount,weekendSurcharge,isQuoteOnly,isReturn:!!(request.isReturn&&isReturnDiscountEligibleItem_(item)),marketing:request.marketing||false,passAddon,passAddonPeople,passAddonDur,productLabelKo,productLabelEn,productLabelDe,businessMode,businessHours,businessVideoEdit,businessAddonKeys,ageGroup,kidsDiscount,seniorFree,seniorDiscApplied,seniorDiscount,seniorDiscountKind,seniorDiscountLabel,expressFee,expressFeeOffer,deliveryEstimate};
+}
+
+function parseBookingBabyTypeFromRow_(row){
+  if(!row) return '';
+  const text=[
+    row[BOOKING_COL['요청사항']],
+    row[BOOKING_COL['추가항목']],
+    row[BOOKING_COL['분위기']],
+    row[BOOKING_COL['상품']]
+  ].map(function(v){return String(v||'');}).join(' ');
+  if(/돌\s*촬영|돌상|돌잔치|1st\s*Birthday|1\.\s*Geburtstag/i.test(text)) return 'dol';
+  if(/백일\s*촬영|100\s*Days|100\s*Tage|백일/i.test(text)) return 'baekil';
+  if(/일반\s*영유아|영유아|Baby|아기/i.test(text)) return 'infant';
+  return '';
 }
 
 function isReturnDiscountEligibleItem_(item){
@@ -2411,7 +2451,7 @@ function parseBookingOptionKeysFromText_(text){
   const found=[];
   const add=function(key){ if(found.indexOf(key)===-1) found.push(key); };
   raw.split(/[|,\n]/).map(function(part){return String(part||'').trim();}).forEach(function(part){
-    if(part==='dog'||/반려동물|pet|haustier/i.test(part)) add('dog');
+    if(part==='dog'||/반려동물|\bpets?\b|haustier/i.test(part)) add('dog');   // \b — 고객 요청사항의 'Peter'·'competent' 가 반려동물 +15€ 로 읽혔다(2026-10-08 검토)
     if(part==='bg'||/추가\s*배경|extra\s*background|zus[aä]tzlicher?\s*hintergrund/i.test(part)) add('bg');
     if(part==='outfit'||/추가\s*의상|extra\s*outfit/i.test(part)) add('outfit');
     // 급행 — 키 그대로이거나 급행 라벨(발행 동기화가 옵션 열에 라벨을 되쓴다). 셀렉 요약('급행(셀렉)')·사업자 'Express-Lieferung' 은 매칭 안 됨
@@ -2428,7 +2468,7 @@ function _ffmAddDays_(ymd,n){
 
 const SELECT_SHEET_NAME='사진셀렉';
 
-const SELECT_HEADERS=['세션ID','생성일시','고객명','이메일','연락처','촬영일','촬영종류','상품','기본보정수','리터칭단가','언어','드라이브링크','예약장부행','제출일시','선택사진','추가보정수','추가보정금액','추가인화','추가인화금액','마케팅동의','총추가금액','상태','재발송횟수','재발송일시','어드민알림','보정본발송일시','셀렉마감일','1차알림일','2차알림일','3차알림일','최종알림단계','재수정요청횟수','추가금인보이스번호','보정후안내메일발송일시','수령방식','픽업일시','우편주소','픽업캘린더ID','페이지버전','재수정요청메모','재수정요청이력JSON','포토카드선택','마케팅보너스수','서비스컷수','고객출력주문JSON','고객출력주문일시','고객출력주문상태','출력완료일시','출력완료매수','픽업안내메일발송일시','수령완료일시','수령방법','수령메모','픽업리마인드발송일시','픽업리마인드횟수','수령직전상태','별점JSON','압축본링크','추가보정조기이행요청','픽업전날알림','급행'];
+const SELECT_HEADERS=['세션ID','생성일시','고객명','이메일','연락처','촬영일','촬영종류','상품','기본보정수','리터칭단가','언어','드라이브링크','예약장부행','제출일시','선택사진','추가보정수','추가보정금액','추가인화','추가인화금액','마케팅동의','총추가금액','상태','재발송횟수','재발송일시','어드민알림','보정본발송일시','셀렉마감일','1차알림일','2차알림일','3차알림일','최종알림단계','재수정요청횟수','추가금인보이스번호','보정후안내메일발송일시','수령방식','픽업일시','우편주소','픽업캘린더ID','페이지버전','재수정요청메모','재수정요청이력JSON','포토카드선택','마케팅보너스수','서비스컷수','고객출력주문JSON','고객출력주문일시','고객출력주문상태','출력완료일시','출력완료매수','픽업안내메일발송일시','수령완료일시','수령방법','수령메모','픽업리마인드발송일시','픽업리마인드횟수','수령직전상태','별점JSON','압축본링크','추가보정조기이행요청','픽업전날알림','급행','보정설문JSON'];
 
 const SELECT_COL=SELECT_HEADERS.reduce((acc,h,i)=>{acc[h]=i;return acc;},{});
 
@@ -2715,6 +2755,7 @@ function getSelectSession(sessionId){
     let bookingAddress='';
     let bookingPayMethod='';
     let bookingOptionCell='';   // 급행을 예약 때 샀는지(옵션 열 express) — 셀렉에서 두 번 팔지 않게
+    let companionFee=0;         // 백일·돌 프로필 동반 인원 보정비(2026-12-02) — 화면 미러용
     let selectWithdrawUrl=buildSelectWithdrawUrl_(0,null);
     try{
       const bri=parseInt(row[SELECT_COL['예약장부행']])||0;
@@ -2726,6 +2767,7 @@ function getSelectSession(sessionId){
         bookingAddress=String(bRow[BOOKING_COL['고객주소']]||'');
         bookingPayMethod=String(bRow[BOOKING_COL['결제수단']]||'');
         bookingOptionCell=String(bRow[BOOKING_COL['옵션']]||'');
+        companionFee=selectCompanionFeeForRow_(row,null,bRow);
       }
     }catch(e){}
     _timing.booking=Date.now()-_t0;
@@ -2742,6 +2784,7 @@ function getSelectSession(sessionId){
       productDescription:productDescription,
       baseRetouchCount:parseInt(row[SELECT_COL['기본보정수']])||0,
       retouchPrice:parseInt(row[SELECT_COL['리터칭단가']])||10,
+      companionFee:companionFee,
       volumeTiers:{retouch:getSelectVolumeTiers_('retouch'),print:getSelectVolumeTiers_('print')},
       existingRatings:(function(){
         try{
@@ -2758,11 +2801,12 @@ function getSelectSession(sessionId){
       zips:SELECT_COL['압축본링크']!=null?listSelectZipBundle_(row[SELECT_COL['압축본링크']]):[],
       bookingMarketing,
       bookingAddress,
-      deadline:String(row[SELECT_COL['셀렉마감일']]||''),
+      deadline:String(parseDateSafe_(row[SELECT_COL['셀렉마감일']]).str||'').slice(0,10),
       revisionCount:parseInt(row[SELECT_COL['재수정요청횟수']])||0,
       extraInvoiceNumber:String(row[SELECT_COL['추가금인보이스번호']]||''),
       pageVersion:normalizeSelectPageVersion_(row[SELECT_COL['페이지버전']]),
       existingDeliveryMethod:String(row[SELECT_COL['수령방식']]||''),
+      existingSurvey:parseSelectSurveyCell_(SELECT_COL['보정설문JSON']!=null?row[SELECT_COL['보정설문JSON']]:''),   // 보정 방향 설문(수정 모드 복원)
       existingPickupAt:parseDateSafe_(row[SELECT_COL['픽업일시']]).str.slice(0,16), // 시트 Date 자동변환 정규화
 
       existingMailName:existingMail.mailName,
@@ -2824,6 +2868,38 @@ function getSelectSession(sessionId){
     }
     return{ok:true,...base};
   }catch(e){return{ok:false,message:e.message};}
+}
+
+const SELECT_SURVEY_AXES_=['skin','face','body','tone'];
+
+const SELECT_SURVEY_KEEP_=['moles','scars','dimples','gray','glasses'];
+
+function normalizeSelectSurvey_(raw){
+  const r=(raw&&typeof raw==='object')?raw:{};
+  const out={};
+  SELECT_SURVEY_AXES_.forEach(function(k){ const n=parseInt(r[k],10); out[k]=(n>=1&&n<=5)?n:3; });
+  out.keep=Array.isArray(r.keep)?r.keep.map(String).filter(function(k,i,a){return SELECT_SURVEY_KEEP_.indexOf(k)>=0&&a.indexOf(k)===i;}):[];
+  out.note=String(r.note||'').replace(/\s+/g,' ').trim().slice(0,120);
+  return out;
+}
+
+function parseSelectSurveyCell_(cell){ const t=String(cell||'').trim(); if(!t) return null; try{ return normalizeSelectSurvey_(JSON.parse(t)); }catch(e){ return null; } }
+
+const SELECT_COMPANION_RETOUCH_FEE_=15;
+
+const SELECT_COMPANION_FEE_FROM_='2026-12-02';
+
+function selectCompanionFeeForRow_(row,bookingSheet,bookingRowData){
+  try{
+    if(!row||String(row[SELECT_COL['촬영종류']]||'').trim().toLowerCase()!=='prof') return 0;
+    const created=parseDateSafe_(row[SELECT_COL['생성일시']]).str.slice(0,10);
+    if(!created||created<SELECT_COMPANION_FEE_FROM_) return 0;
+    const bRow=parseInt(row[SELECT_COL['예약장부행']],10);
+    if(!(bRow>1)) return 0;
+    const bk=bookingRowData||(bookingSheet||ensureSheets_().bookingSheet).getRange(bRow,1,1,CONFIG.BOOKING_HEADERS.length).getValues()[0];
+    const t=parseBookingBabyTypeFromRow_(bk);
+    return (t==='baekil'||t==='dol')?SELECT_COMPANION_RETOUCH_FEE_:0;
+  }catch(e){ return 0; }
 }
 
 const SELECT_VOLUME_TIER_DEFAULTS_={retouch:'5:10,10:15,20:20',print:'5:10,10:15,20:20'};

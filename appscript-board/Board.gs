@@ -1,7 +1,7 @@
 /* ⚠️ 생성 파일 — 직접 수정 금지.
  * 정본: appscript/Code.gs. 재생성: node scripts/build-board-api.mjs
- * 생성 시각: 2026-10-06T19:07:08.510Z
- * 포함 함수 95개 / 상수 27개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
+ * 생성 시각: 2026-12-08T11:48:57.810Z
+ * 포함 함수 98개 / 상수 28개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
 const CONFIG = {
   APP_TITLE: 'Studio mean',
   TIMEZONE: 'Europe/Berlin',
@@ -24,6 +24,7 @@ const CONFIG = {
   THREAD_SHEET: '문의스레드',
   PARTNER_SHEET: '협력업체',
   PARTNER_CLICK_SHEET: '협력업체클릭',
+  SITE_EVENT_SHEET: '사이트집계',
   INVOICE_FOLDER_NAME: 'Studio mean Invoices',
   QUOTE_SHEET: '견적서',
   QUOTE_FOLDER_NAME: 'Studio mean Angebote',
@@ -894,7 +895,9 @@ function getBookingDurationMinFromRow_(row,fallbackMin){
        전엔 상품 기본값 d=15 만 써서, 어드민 저장·확정·일정변경·정합 점검이 캘린더를 다시 쓸 때마다 3·4인 여권 블록이 15분으로
        줄었고, 비는 15~25분을 온라인 엔진이 빈 슬롯으로 내줬다(2026-10-06 이도현 3인 16:30 ↔ JONGDEOK KIM 3인 16:45 겹침). */
     if(product.t==='passport') return Math.max(15,getPassportComboDurationMin_(row[BOOKING_COL['인원']]));
-    return Math.max(15,(Number(product.d||0)+getBookingPassportComboDurationMinFromRow_(row))||60);
+    const rowBaby=parseBookingBabyTagFromRow_(row);
+    const baseMin=Math.max(Number(product.d||0),getStudioBabyShootMin_(product,rowBaby));   // 백일·돌 스튜디오 Basic 45분 — 견적과 같은 판정 (형제 옵션은 시간 추가 없음)
+    return Math.max(15,(baseMin+getBookingPassportComboDurationMinFromRow_(row))||60);
   }
   return Math.max(15,Number(fallbackMin||0)||60);
 }
@@ -990,6 +993,29 @@ function roundCurrency_(value){
 function formatEuroAmount_(value){
   const rounded=roundCurrency_(value);
   return Number.isInteger(rounded)?String(rounded):rounded.toFixed(2);
+}
+
+const STUDIO_BASIC_BABY_SHOOT_MIN=45;
+
+function getStudioBabyShootMin_(item,babyType){
+  const k=String(babyType||'').trim().toLowerCase();
+  return (item&&item.id==='sb'&&(k==='baekil'||k==='dol'))?STUDIO_BASIC_BABY_SHOOT_MIN:0;
+}
+
+function parseBookingBabyTypeFromText_(text){
+  const t=String(text||'');
+  if(/돌촬영/.test(t)) return 'dol';
+  if(/백일촬영/.test(t)) return 'baekil';
+  return '';
+}
+
+function parseBookingBabyTagFromRow_(row){
+  if(!row) return '';
+  return parseBookingBabyTypeFromText_([
+    String(row[BOOKING_COL['옵션']]||''),
+    String(row[BOOKING_COL['추가항목']]||''),
+    String(row[BOOKING_COL['요청사항']]||'')
+  ].join(' | '));
 }
 
 function normalizeReturnName_(name){
@@ -1432,7 +1458,7 @@ const PREP_COL=PREP_HEADERS.reduce(function(m,h,i){m[h]=i;return m;},{});
 
 const SELECT_SHEET_NAME='사진셀렉';
 
-const SELECT_HEADERS=['세션ID','생성일시','고객명','이메일','연락처','촬영일','촬영종류','상품','기본보정수','리터칭단가','언어','드라이브링크','예약장부행','제출일시','선택사진','추가보정수','추가보정금액','추가인화','추가인화금액','마케팅동의','총추가금액','상태','재발송횟수','재발송일시','어드민알림','보정본발송일시','셀렉마감일','1차알림일','2차알림일','3차알림일','최종알림단계','재수정요청횟수','추가금인보이스번호','보정후안내메일발송일시','수령방식','픽업일시','우편주소','픽업캘린더ID','페이지버전','재수정요청메모','재수정요청이력JSON','포토카드선택','마케팅보너스수','서비스컷수','고객출력주문JSON','고객출력주문일시','고객출력주문상태','출력완료일시','출력완료매수','픽업안내메일발송일시','수령완료일시','수령방법','수령메모','픽업리마인드발송일시','픽업리마인드횟수','수령직전상태','별점JSON','압축본링크','추가보정조기이행요청','픽업전날알림','급행'];
+const SELECT_HEADERS=['세션ID','생성일시','고객명','이메일','연락처','촬영일','촬영종류','상품','기본보정수','리터칭단가','언어','드라이브링크','예약장부행','제출일시','선택사진','추가보정수','추가보정금액','추가인화','추가인화금액','마케팅동의','총추가금액','상태','재발송횟수','재발송일시','어드민알림','보정본발송일시','셀렉마감일','1차알림일','2차알림일','3차알림일','최종알림단계','재수정요청횟수','추가금인보이스번호','보정후안내메일발송일시','수령방식','픽업일시','우편주소','픽업캘린더ID','페이지버전','재수정요청메모','재수정요청이력JSON','포토카드선택','마케팅보너스수','서비스컷수','고객출력주문JSON','고객출력주문일시','고객출력주문상태','출력완료일시','출력완료매수','픽업안내메일발송일시','수령완료일시','수령방법','수령메모','픽업리마인드발송일시','픽업리마인드횟수','수령직전상태','별점JSON','압축본링크','추가보정조기이행요청','픽업전날알림','급행','보정설문JSON'];
 
 const SELECT_COL=SELECT_HEADERS.reduce((acc,h,i)=>{acc[h]=i;return acc;},{});
 
