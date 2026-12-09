@@ -106,6 +106,18 @@ export const PRODUCT_DELIVERY_SPECS = [
     ]
   },
   {
+    // 백일·돌 스튜디오(사장님 2026-12-09) — 구성은 스튜디오 Basic 과 같다(Code.gs SELECT_INCLUDED_PRINT_QUOTA_BY_PRODUCT_.sbd)
+    id: 'sbd',
+    group: 'stud',
+    aliases: ['백일·돌 스튜디오', '100 days & 1st birthday studio', 'studio 100. tag & 1. geburtstag'],
+    originals: ORIGINALS_COPY.allCloud,
+    retouchCount: 3,
+    prints: [
+      { id: 'basic_a4', qty: 1, label: PRINT_SIZE_LABELS.a4 },
+      { id: BASIC_10X15_ID, qty: 2, label: PRINT_SIZE_LABELS.basic10x15 }
+    ]
+  },
+  {
     id: 'sp',
     group: 'stud',
     aliases: ['스튜디오 plus', 'studio plus'],
