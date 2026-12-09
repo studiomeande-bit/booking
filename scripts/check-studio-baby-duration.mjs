@@ -24,6 +24,7 @@ const PRODUCTS = [
   { id: 'pass', g: 'pass', t: 'passport', p: 30, d: 15, prep: 0, nameKo: '여권/비자' },
   { id: 'sb', g: 'stud', t: 'group', p: 170, d: 30, prep: 15, nameKo: '스튜디오 Basic' },
   { id: 'sp', g: 'stud', t: 'group', p: 240, d: 60, prep: 15, nameKo: '스튜디오 Plus' },
+  { id: 'sbd', g: 'stud', t: 'group', p: 200, d: 45, prep: 15, nameKo: '백일·돌 스튜디오', nameEn: '100 Days & 1st Birthday Studio', nameDe: 'Studio 100. Tag & 1. Geburtstag' },
   { id: 'pp', g: 'prof', t: 'single', p: 130, d: 60, prep: 15, nameKo: '프로필 Professional' },
 ];
 const M = new Function(`${gs}
@@ -31,7 +32,7 @@ function getCachedProducts_(){return ${JSON.stringify(PRODUCTS)};}
 function getPromoProducts_(){return [];} function getTfpProducts_(){return [];}
 function getSettingsMap_(){return {return_discount:'10'};}
 function getProductById_(id){return getCachedProducts_().find(function(p){return p.id===id;});}
-return {calculateQuote_,getBookingDurationMinFromRow_,getBookingFootprintMinFromRow_,_bookingQuoteContextFromRow_,BOOKING_COL,CONFIG};`)();
+return {calculateQuote_,getBookingDurationMinFromRow_,getBookingFootprintMinFromRow_,_bookingQuoteContextFromRow_,getSelectProductKey_,getSelectIncludedPrintQuota_,BOOKING_COL,CONFIG};`)();
 let fail = 0;
 const ok = (c, label, got) => { if (c) return; fail++; console.error(`  ✗ ${label}${got === undefined ? '' : ` — 실제: ${JSON.stringify(got)}`}`); };
 const row = (group, product, memo, people = 3, extra = '') => {
@@ -94,5 +95,28 @@ ok(a.totalPrice === b.totalPrice && a.totalPrice === 200, '백일·돌이어도 
 const c = M.calculateQuote_({ itemId: 'sb', people: 3, date: '2027-02-10', babyType: 'dol', passAddon: true, passAddonPeople: 1 });
 ok(c.shootDuration === 60, '백일·돌 Basic + 여권 1인 = 45 + 15', c.shootDuration);
 
+// 백일·돌 스튜디오(sbd, 사장님 2026-12-09) — Basic + €30, 새 가격은 촬영일 2027-01-01부터. 2026 촬영 = Basic 가격.
+for (const [date, people, want] of [['2027-01-01', 2, 200], ['2027-03-06', 3, 230], ['2027-03-06', 4, 260], ['2026-12-31', 2, 170], ['2026-12-19', 3, 200], ['', 2, 200]]) {
+  const q = M.calculateQuote_({ itemId: 'sbd', people, date, babyType: 'dol' });
+  ok(q.totalPrice === want && q.shootDuration === 45 && q.totalDuration === 60, `sbd ${date || '(날짜 없음)'} ${people}인 = €${want} · 촬영 45`, [q.totalPrice, q.shootDuration, q.totalDuration]);
+}
+ok(M.calculateQuote_({ itemId: 'sbd', people: 2, date: '2027-02-10', babyType: 'baekil', siblingCount: 2 }).siblingFee === 0, 'sbd 엔 형제 옵션 없음(인원으로 센다)');
+ok(M.calculateQuote_({ itemId: 'sbd', people: 2, date: '2027-02-10' }).depositAmount === 50, 'sbd 계약금 €50');
+ok(M.calculateQuote_({ itemId: 'sb', people: 2, date: '2027-02-10' }).totalPrice === 170, '스튜디오 Basic 자체 가격은 그대로 €170');
+const sbdRow = row('stud', '백일·돌 스튜디오', '[돌촬영]', 3);
+ok(M.getBookingDurationMinFromRow_(sbdRow, 60) === 45, '행 재동기화 sbd 45분(견적과 같게)', M.getBookingDurationMinFromRow_(sbdRow, 60));
+ok(M.getBookingFootprintMinFromRow_(sbdRow) === 60, 'sbd 충돌 창 45 + 준비 15', M.getBookingFootprintMinFromRow_(sbdRow));
+ok(M.getSelectProductKey_('stud', '백일·돌 스튜디오') === 'sbd', '셀렉 상품 키 = sbd', M.getSelectProductKey_('stud', '백일·돌 스튜디오'));
+ok(JSON.stringify(M.getSelectIncludedPrintQuota_('stud', '백일·돌 스튜디오')) === JSON.stringify(M.getSelectIncludedPrintQuota_('stud', '스튜디오 Basic')), '셀렉 포함 인화 = Basic 과 같음(A4 1 + 6x4 2)');
+// 급행·인보이스 기준가도 같은 날짜 규칙(리뷰 2026-12-09): 2026 sbd 급행 = Basic €170 의 비율, 2027 = €200 의 비율
+const e26 = M.calculateQuote_({ itemId: 'sbd', people: 2, date: '2026-12-19', babyType: 'dol', optionKeys: ['express'] });
+const e27 = M.calculateQuote_({ itemId: 'sbd', people: 2, date: '2027-02-10', babyType: 'dol', optionKeys: ['express'] });
+const eSb = M.calculateQuote_({ itemId: 'sb', people: 2, date: '2026-12-19', optionKeys: ['express'] });
+ok(e26.expressFee > 0 && e26.expressFee === eSb.expressFee && e26.totalPrice === eSb.totalPrice, '2026 sbd 급행 = Basic 급행과 같음', [e26.expressFee, eSb.expressFee, e26.totalPrice, eSb.totalPrice]);
+ok(e27.expressFee > e26.expressFee && e27.totalPrice === 200 + e27.expressFee, '2027 sbd 급행 = €200 기준', [e27.expressFee, e27.totalPrice]);
+ok(/const base=getBabyStudioBasePrice_\(item,date\);/.test(gs), '인보이스 기본가 줄(_appendEngineInvoiceLines_)도 날짜 규칙');
+const pub = readFileSync(join(ROOT, 'appscript-public/Public.gs'), 'utf8');
+ok(/function getBabyStudioBasePrice_\(/.test(pub), 'Public.gs 에 getBabyStudioBasePrice_ 포함(재생성 필요: build-public-api) — 예약 화면 견적은 셔틀이 계산');
+
 if (fail) { console.error(`check-studio-baby-duration: ${fail}건 실패`); process.exit(1); }
-console.log('check-studio-baby-duration: OK (견적·행 재동기화 두 경로 45분 일치, 가격 불변)');
+console.log('check-studio-baby-duration: OK (견적·행 재동기화 두 경로 45분 일치, 백일·돌 스튜디오 2027 가격)');

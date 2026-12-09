@@ -1,7 +1,7 @@
 /* ⚠️ 생성 파일 — 직접 수정 금지.
  * 정본: appscript/Code.gs. 재생성: node scripts/build-public-api.mjs
- * 생성 시각: 2026-12-08T11:48:57.751Z
- * 포함 함수 202개 / 상수 46개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
+ * 생성 시각: 2026-12-09T17:45:36.375Z
+ * 포함 함수 203개 / 상수 47개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
 const CONFIG = {
   APP_TITLE: 'Studio mean',
   TIMEZONE: 'Europe/Berlin',
@@ -337,9 +337,9 @@ function isDeliveryEstimateItem_(item){
   return true;
 }
 
-function getExpressFeeForItem_(item){
+function getExpressFeeForItem_(item,date){
   if(!isDeliveryEstimateItem_(item)) return 0;
-  const p=Number(item.p)||0;
+  const p=getBabyStudioBasePrice_(item,date);
   if(!(p>0)||item.t==='custom') return 0;
   const rate=getExpressRate_();
   if(!(rate>0)) return 0;
@@ -878,6 +878,17 @@ function formatEuroAmount_(value){
 
 const STUDIO_BASIC_BABY_SHOOT_MIN=45;
 
+const BABY_STUDIO_PRODUCT_ID='sbd', BABY_STUDIO_NEW_PRICE_FROM='2027-01-01';
+
+function getBabyStudioBasePrice_(item,date){
+  const base=Number(item&&item.p)||0;
+  if(!item||item.id!==BABY_STUDIO_PRODUCT_ID) return base;
+  const d=String(date||'').slice(0,10);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>=BABY_STUDIO_NEW_PRICE_FROM) return base;
+  const sb=getProductById_('sb');
+  return (sb&&Number(sb.p)>0)?Math.min(base,Number(sb.p)):base;
+}
+
 function getStudioBabyShootMin_(item,babyType){
   const k=String(babyType||'').trim().toLowerCase();
   return (item&&item.id==='sb'&&(k==='baekil'||k==='dol'))?STUDIO_BASIC_BABY_SHOOT_MIN:0;
@@ -912,7 +923,7 @@ function calculateQuote_(request){
   const totalCountries=passPersonCountries.reduce(function(sum,codes){
     return sum + codes.filter(function(code){ return code && code!=='OTHER'; }).length;
   },0) + (otherCountry?1:0);
-  let total=item.p;
+  let total=getBabyStudioBasePrice_(item,request.date);   // 백일·돌 스튜디오만 촬영일로 갈린다(2026 = Basic 가격)
   const isQuoteOnly=item.t==='custom'||Number(item.p)<=0;
   let productLabelKo=item.nameKo, productLabelEn=item.nameEn, productLabelDe=item.nameDe;
   let businessMode=String(request.businessMode||'photo');
@@ -1044,7 +1055,7 @@ function calculateQuote_(request){
   /* 급행(유료) — **할인 뒤에** 더한다: 재방문·이벤트·얼리버드 할인이 급행비를 깎지 않게(요금 = 상품가의 N%).
      판매 대상이 아니면 키를 지운다 — 요금 0 인데 '급행' 라벨만 장부·메일에 남는 일을 막는다.
      계약금 규칙(>100 → €50, 웨딩 20%)보다 먼저라 급행이 계약금 산정에 들어간다. */
-  const expressFeeOffer=getExpressFeeForItem_(item);
+  const expressFeeOffer=getExpressFeeForItem_(item,request.date);
   const expressIdx=optionKeys.indexOf('express');
   const expressFee=(expressIdx>-1&&expressFeeOffer>0)?expressFeeOffer:0;
   if(expressIdx>-1&&!(expressFee>0)) optionKeys.splice(expressIdx,1);
@@ -2524,6 +2535,7 @@ const SELECT_INCLUDED_PRINT_QUOTA_BY_PRODUCT_={
   pbus:[{id:'basic_10x15',qty:2}],
   pp:[{id:'basic_10x15',qty:3}],
   sb:[{id:'basic_a4',qty:1},{id:'basic_10x15',qty:2}],
+  sbd:[{id:'basic_a4',qty:1},{id:'basic_10x15',qty:2}],   // 백일·돌 스튜디오 = Basic 구성(사장님 2026-12-09)
   sp:[{id:'basic_a4',qty:1},{id:'basic_10x15',qty:4}],
   sprm:[{id:'basic_a4',qty:1},{id:'basic_10x15',qty:6}],
   ob:[{id:'basic_10x15',qty:5}],
@@ -2549,6 +2561,7 @@ function getSelectProductKey_(itemGroup,productName){
     if(/basic|프로필basic|베이직/.test(text)) return 'pb';
   }
   if(group==='stud'){
+    if(/백일|돌스튜디오|100days|100tag|1stbirthday|geburtstag/.test(text)) return 'sbd';
     if(/premium|프리미엄/.test(text)) return 'sprm';
     if(/plus|플러스/.test(text)) return 'sp';
     if(/basic|베이직/.test(text)) return 'sb';
@@ -2674,7 +2687,7 @@ function parseSelectExpressCell_(v){
 
 function getSelectExpressInfo_(row,bookingOptionCell){
   const item=getSelectProductMeta_(row[SELECT_COL['촬영종류']],row[SELECT_COL['상품']]);
-  const fee=getExpressFeeForItem_(item);
+  const fee=getExpressFeeForItem_(item,String((parseDateSafe_(row[SELECT_COL['촬영일']])||{}).str||'').slice(0,10));
   let optCell=bookingOptionCell;
   if(optCell==null){
     const bri=parseInt(row[SELECT_COL['예약장부행']],10)||0;
