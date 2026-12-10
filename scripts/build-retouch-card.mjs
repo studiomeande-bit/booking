@@ -2,7 +2,7 @@
 /**
  * build-retouch-card.mjs — 고객 안내문(추가 보정 · 인화)의 **금액을 정본에서 다시 쓴다**
  *
- * 대상: 2026년 가격표/추가보정-인화안내/price-ko.html · price-de.html
+ * 대상: <연도>년 가격표/추가보정-인화안내/price-ko.html · price-de.html   (--year=2026|2027, 기본 2027)
  *
  * 왜 필요한가: 이 두 파일은 손으로 관리되다 **가격이 어긋난 채 살아 있었다**(2026-09-10 실측).
  *   파인아트 A3 원본 50(정본 38) · A3+ 원본 60(정본 48) · 포토카드 5/5·8/8(정본 6/5·9/7)
@@ -18,19 +18,24 @@
  *   인화 단가   → appscript/Code.gs  PRINT_LABELS      (check-print-prices.mjs 가 6곳 대조)
  *   여러 장 할인 → appscript/Code.gs  SELECT_VOLUME_TIER_DEFAULTS_.print (price-card 와 같은 정규식)
  *   추가보정 단가 → appscript/Code.gs  getDefaultSelectRetouchPrice_
- *                  (wed 그룹·웨딩 계열 → 20, 그 외 → 10 — 암트·돌잔치·가족파티도 10, 사장님 결정 2026-09-17)
+ *                  (wed 그룹·웨딩 계열 → 20, 그 외 → isBefore2027Price_ 삼항: 2026-12-31 까지 예약 10 / 2027-01-01 부터 15
+ *                   — 암트·돌잔치·가족파티도 낮은 단가, 사장님 결정 2026-09-17·2026-12)
+ *                  2027판 안의 '2026년 12월 31일까지 예약하신 분은 €10 그대로' 줄은 손편집 문구다(이 스크립트는 밴드 두 칸만 쓴다).
  *                  ⚠ 세션별로 '리터칭단가' 컬럼이 덮어쓸 수 있다 — 안내문엔 **기본값**임을 명시할 것.
  *
  * 사용법:
  *   node scripts/build-retouch-card.mjs           금액을 정본으로 다시 쓴다
  *   node scripts/build-retouch-card.mjs --check   쓰지 않고 대조만 (어긋나면 exit 1)
+ *     --year=2026|2027   어느 해 판인가 (기본 2027)
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const CARD_DIR = join(ROOT, '..', '..', '2026년 가격표', '추가보정-인화안내');
+const YEAR = +((process.argv.find((a) => a.startsWith('--year=')) || '').slice(7) || 2027);
+if (![2026, 2027].includes(YEAR)) { console.error('❌ --year 는 2026 또는 2027 이다.'); process.exit(1); }
+const CARD_DIR = join(ROOT, '..', '..', `${YEAR}년 가격표`, '추가보정-인화안내');
 const CHECK = process.argv.includes('--check');
 
 /* ── 정본 읽기 ─────────────────────────────────────────────────────────── */
@@ -47,13 +52,17 @@ if (!Object.keys(prices).length) {
   process.exit(1);
 }
 
-/* 추가보정 기본 단가 — 함수 본문에서 두 값을 읽는다(하드코딩하면 9번째 정의처가 된다). */
+/* 추가보정 기본 단가 — 함수 본문에서 읽는다(하드코딩하면 9번째 정의처가 된다).
+   본문 꼴: `if(g==='wed') return 20; … return isBefore2027Price_(pricedAt)?10:15;` (build-print-guide.mjs 와 같은 파서) */
 const retouchFn = gs.match(/function getDefaultSelectRetouchPrice_\([\s\S]*?\n\}/);
 if (!retouchFn) { console.error('❌ getDefaultSelectRetouchPrice_ 를 찾지 못했습니다.'); process.exit(1); }
-const retouchVals = [...retouchFn[0].matchAll(/return\s+(\d+)\s*;/g)].map((m) => +m[1]);
-const RETOUCH_HIGH = Math.max(...retouchVals);   // wed·암트·돌잔치 계열
-const RETOUCH_LOW = Math.min(...retouchVals);    // 프로필·스튜디오·야외/홈스냅
-if (!(RETOUCH_LOW > 0 && RETOUCH_HIGH > 0)) { console.error('❌ 추가보정 단가를 읽지 못했습니다.'); process.exit(1); }
+const retouchBody = retouchFn[0].replace(/\/\*[\s\S]*?\*\//g, '');
+const retouchTern = retouchBody.match(/return\s+isBefore2027Price_\(pricedAt\)\s*\?\s*(\d+)\s*:\s*(\d+)\s*;/);
+const retouchFlat = [...new Set([...retouchBody.matchAll(/return\s+(\d+)\s*;/g)].map((m) => +m[1]))];
+if (!retouchTern || retouchFlat.length !== 1) { console.error('❌ getDefaultSelectRetouchPrice_ 의 모양이 바뀌었습니다(연도 삼항 1개 + 웨딩 단가 1종이어야 한다).'); process.exit(1); }
+const RETOUCH_HIGH = retouchFlat[0];                                  // 프리웨딩·웨딩 (연도 무관)
+const RETOUCH_LOW = +retouchTern[YEAR < 2027 ? 1 : 2];               // 프로필·스튜디오·스냅·백일돌·암트·돌잔치·가족파티
+if (!(RETOUCH_LOW > 0 && RETOUCH_HIGH > RETOUCH_LOW)) { console.error('❌ 추가보정 단가를 읽지 못했습니다.'); process.exit(1); }
 
 /* 여러 장 할인 구간 — price-card 와 같은 정규식으로 읽는다(설정 시트가 덮어쓸 수 있으므로 '기본값'이다). */
 const tierRaw = (gs.match(/const SELECT_VOLUME_TIER_DEFAULTS_=\{[^}]*print:'([^']*)'/) || [])[1] || '';

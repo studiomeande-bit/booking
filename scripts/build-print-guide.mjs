@@ -2,7 +2,9 @@
 /**
  * build-print-guide.mjs — 고객용 「추가 보정 · 인화 안내」 생성기 (KO / EN / DE)
  *
- * 출력: 2026년 가격표/추가보정-인화안내/guide-ko.html · guide-en.html · guide-de.html  (자체 완결 HTML, **생성물 — 직접 고치지 말 것**)
+ * 출력: <연도>년 가격표/추가보정-인화안내/guide-ko.html · guide-en.html · guide-de.html  (자체 완결 HTML, **생성물 — 직접 고치지 말 것**)
+ *   연도는 --year=2026|2027 (기본 2027). 2027판 = 2027-01-01 이후 예약 기준 — 추가보정 낮은 단가가 isBefore2027Price_ 의 뒤쪽 값(€15),
+ *   백일·돌 추가, '2026-12-31 까지 예약은 €10 그대로' 줄. 2026판은 2026-09-17 생성본과 바이트 단위로 같아야 한다(--year=2026 --check).
  *
  * 왜 생성하는가: 이 안내문은 손으로 관리되다 가격이 어긋난 채 살아 있었다(2026-09-10, A3+ 원본 €60 vs 정본 €48).
  *   2026-09-17 사장님 지시로 디자인을 새로 하고 액자·대형 규격·영어판을 더하면서, 숫자뿐 아니라 **문서 전체**를
@@ -20,6 +22,8 @@
  *
  * 사용법:
  *   node scripts/build-print-guide.mjs           3개 파일을 다시 쓴다 (→ PNG 도 다시 내보낼 것)
+ *     --year=2026|2027   어느 해 판인가 (기본 2027)
+ *     --out=<폴더>       다른 폴더에 쓴다(비교·시험용). 로고는 연도 폴더에서 읽는다
  *   node scripts/build-print-guide.mjs --check   쓰지 않고 디스크의 파일과 대조 (다르면 exit 1)
  *   node scripts/build-print-guide.mjs --pdf     생성 + A4 인쇄용 PDF 3장(한 장 앞뒤 = 2쪽). 2쪽이 아니거나 폰트가 빠지면 exit 1
  *                                                (크롬 경로는 CHROME 환경변수로 바꿀 수 있다. 쪽수·폰트 검사는 poppler 의 pdfinfo·pdffonts)
@@ -30,11 +34,15 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT_DIR = join(ROOT, '..', '..', '2026년 가격표', '추가보정-인화안내');
+const arg = (k) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || '').slice(k.length + 3);
+const die = (msg) => { console.error('❌ ' + msg); process.exit(1); };
+const YEAR = +(arg('year') || 2027);
+if (![2026, 2027].includes(YEAR)) die(`--year 는 2026 또는 2027 이다 (받은 값: ${arg('year')})`);
+const YEAR_DIR = join(ROOT, '..', '..', `${YEAR}년 가격표`, '추가보정-인화안내');
+const OUT_DIR = arg('out') || YEAR_DIR;
 const CHECK = process.argv.includes('--check');
 const PDF = process.argv.includes('--pdf');
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
-const die = (msg) => { console.error('❌ ' + msg); process.exit(1); };
 
 /* ── 정본 읽기 ─────────────────────────────────────────────────────────── */
 const gs = read('appscript/Code.gs');
@@ -46,15 +54,22 @@ if (!Object.keys(prices).length) die('PRINT_LABELS 를 파싱하지 못했습니
 
 const retouchFn = gs.match(/function getDefaultSelectRetouchPrice_\([\s\S]*?\n\}/);
 if (!retouchFn) die('getDefaultSelectRetouchPrice_ 를 찾지 못했습니다.');
-const retouchVals = [...retouchFn[0].matchAll(/return\s+(\d+)\s*;/g)].map((m) => +m[1]);
-const RETOUCH = { low: Math.min(...retouchVals), high: Math.max(...retouchVals) };
-if (!(RETOUCH.low > 0)) die('추가보정 단가를 읽지 못했습니다.');
+/* 2026-12 부터 본문은 `if(g==='wed') return 20; … return isBefore2027Price_(pricedAt)?10:15;` 꼴이다.
+   낮은 단가 = 삼항의 앞(2026-12-31 까지 예약)·뒤(2027-01-01 부터), 높은 단가 = 숫자 return(웨딩 계열, 연도 무관). */
+const retouchBody = retouchFn[0].replace(/\/\*[\s\S]*?\*\//g, '');
+const retouchTern = retouchBody.match(/return\s+isBefore2027Price_\(pricedAt\)\s*\?\s*(\d+)\s*:\s*(\d+)\s*;/);
+const retouchFlat = [...new Set([...retouchBody.matchAll(/return\s+(\d+)\s*;/g)].map((m) => +m[1]))];
+if (!retouchTern || retouchFlat.length !== 1) die('getDefaultSelectRetouchPrice_ 의 모양이 바뀌었습니다(연도 삼항 1개 + 웨딩 단가 1종이어야 한다) — 이 파서를 맞출 것.');
+const RETOUCH = { old: +retouchTern[1], low: +retouchTern[YEAR < 2027 ? 1 : 2], high: retouchFlat[0] };
+if (!(RETOUCH.low > 0 && RETOUCH.high > RETOUCH.low)) die(`추가보정 단가가 이상합니다: ${JSON.stringify(RETOUCH)}`);
+/* 2027판 문구는 '2026년 12월 31일까지 예약' 을 글로 적는다 — 경계 날짜가 바뀌면 문구도 바꿔야 한다. */
+if ((gs.match(/const PRICE_2027_FROM='([^']*)'/) || [])[1] !== '2027-01-01') die('PRICE_2027_FROM 이 2027-01-01 이 아닙니다 — T.rOldN·foot1 문구를 맞출 것.');
 /* 단가 '그룹'은 문구(T.rLowK / rHighK)로 적혀 있다 — 코드의 그룹 규칙이 바뀌면 문구도 바꿔야 하므로 여기서 멈춘다.
    현재 규칙(2026-09-17 사장님 결정): €20 = 프리웨딩·웨딩만, 암트 예식·돌잔치·가족파티는 €10.
    ⚠ 실제 세션 단가는 getRetouchInfo_ 가 정한다(wed 그룹만 20) — 두 함수가 같은 말을 하는지도 함께 본다. */
 if (/암트|돌잔치|가족파티|standesamt|familienfeier/i.test(retouchFn[0].replace(/\/\*[\s\S]*?\*\//g, ''))) die('getDefaultSelectRetouchPrice_ 의 €20 그룹이 바뀌었습니다 — T.rLowK/rHighK 문구를 맞춘 뒤 이 가드를 고칠 것.');
 const infoFn = gs.match(/function getRetouchInfo_\([\s\S]*?\n\}/);
-if (!infoFn || [...infoFn[0].matchAll(/price:(\d+)/g)].filter((m) => +m[1] === RETOUCH.high).length !== 1 || !/itemGroup==='wed'\)return\{[^}]*price:20/.test(infoFn[0])) die('getRetouchInfo_ 의 단가 규칙이 바뀌었습니다(€20 은 wed 그룹 한 곳이어야 한다) — 안내문 문구와 대조할 것.');
+if (!infoFn || !infoFn[0].includes(`isBefore2027Price_(pricedAt)?${RETOUCH.old}:${retouchTern[2]}`) || [...infoFn[0].matchAll(/price:(\d+)/g)].filter((m) => +m[1] === RETOUCH.high).length !== 1 || !/itemGroup==='wed'\)return\{[^}]*price:20/.test(infoFn[0])) die('getRetouchInfo_ 의 단가 규칙이 바뀌었습니다(€20 은 wed 그룹 한 곳이어야 한다) — 안내문 문구와 대조할 것.');
 
 const tierDefaults = gs.match(/const SELECT_VOLUME_TIER_DEFAULTS_=\{retouch:'([^']*)',print:'([^']*)'\}/);
 if (!tierDefaults) die('SELECT_VOLUME_TIER_DEFAULTS_ 를 읽지 못했습니다.');
@@ -81,7 +96,7 @@ const pickupRe = gs.match(/const SELECT_PICKUP_ONLY_RE_=\/(.+?)\/;/);
 if (!pickupRe) die('SELECT_PICKUP_ONLY_RE_ 를 찾지 못했습니다.');
 const isPickupOnly = (id) => new RegExp(pickupRe[1]).test(id);
 
-const logo = 'data:image/svg+xml;base64,' + readFileSync(join(OUT_DIR, 'studio-mean-logo.svg')).toString('base64');
+const logo = 'data:image/svg+xml;base64,' + readFileSync(join(YEAR_DIR, 'studio-mean-logo.svg')).toString('base64');
 
 /* ── 문구: 검수 원문에 없는 것만 여기 둔다(사실 서술만 — 보존·내구·결과 보장 주장 금지, print-tier-copy.js ①~⑦) ── */
 const T = {
@@ -91,6 +106,7 @@ const T = {
     secRetouch: '추가 보정', secRetouchLatin: 'Retouching', retouchSub: '포함 장수를 넘겨 고르신 사진에만 붙습니다',
     perPhoto: '/ 장',
     rLowK: '프로필 · 스튜디오 · 야외/홈스냅 · 암트 예식 · 돌잔치 · 가족파티', rLowN: '포함 보정 장수를 넘긴 사진 한 장당',
+    babyK: '백일·돌', rOldN: (v) => `2026년 12월 31일까지 예약하신 분은 추가 보정 ${v} 그대로입니다.`,
     rHighK: '프리웨딩 · 웨딩', rHighN: '촬영 규모에 따른 별도 단가',
     rNote: '고객님 촬영에 확정된 단가는 셀렉 안내 메일에 적혀 있습니다. 셀렉 화면에서도 고르실 때마다 금액이 함께 표시됩니다.',
     secPrints: '인화', secPrintsLatin: 'Prints',
@@ -116,7 +132,7 @@ const T = {
     incPrewed: '프리웨딩 패키지의 포함 A3 1장은 파인아트 인화입니다.',
     incShown: '포함 여부와 남은 수량은 셀렉 화면에 그때그때 표시됩니다.',
     cropCap: ['10 × 15 — 거의 그대로', 'A4 · A3 — 긴 변에서 약 6%', 'A3+ — 약 2%'], cropLegend: '잘리는 부분',
-    foot1: '모든 가격은 19% MwSt.가 포함된 금액입니다 · 2026년 기준',
+    foot1: { 2026: '모든 가격은 19% MwSt.가 포함된 금액입니다 · 2026년 기준', 2027: '모든 가격은 19% MwSt.가 포함된 금액입니다 · 2027년 1월 1일 이후 예약 기준' },
   },
   en: {
     htmlLang: 'en', title: 'Extra Retouching & Prints', titleLatin: '',
@@ -124,6 +140,7 @@ const T = {
     secRetouch: 'Extra retouching', secRetouchLatin: '', retouchSub: 'Applies only to photos beyond the included number',
     perPhoto: '/ photo',
     rLowK: 'Profile · Studio · Outdoor / Home · Civil ceremony · First-birthday party (Dol) · Family party', rLowN: 'For each photo beyond the included number',
+    babyK: '100 Days & 1st Birthday', rOldN: (v) => `Bookings made by 31 Dec 2026 keep the ${v} rate.`,
     rHighK: 'Pre-wedding · Wedding', rHighN: 'A separate rate for larger shoots',
     rNote: 'The rate confirmed for your shoot is stated in your selection email. The selection page also shows the amount each time you add a photo.',
     secPrints: 'Prints', secPrintsLatin: '',
@@ -149,7 +166,7 @@ const T = {
     incPrewed: 'In the pre-wedding package, the one included A3 is a Fine Art print.',
     incShown: 'What is included and what remains is shown on the selection page as you go.',
     cropCap: ['10 × 15 — almost nothing', 'A4 · A3 — about 6% of the long edge', 'A3+ — about 2%'], cropLegend: 'trimmed area',
-    foot1: 'All prices include 19% VAT (MwSt.) · as of 2026',
+    foot1: { 2026: 'All prices include 19% VAT (MwSt.) · as of 2026', 2027: 'All prices include 19% VAT (MwSt.) · for bookings made from 1 Jan 2027' },
   },
   de: {
     htmlLang: 'de', title: 'Zusätzliche Retusche & Abzüge', titleLatin: '',
@@ -157,6 +174,7 @@ const T = {
     secRetouch: 'Zusätzliche Retusche', secRetouchLatin: '', retouchSub: 'Gilt nur für Fotos über die enthaltene Anzahl hinaus',
     perPhoto: '/ Foto',
     rLowK: 'Profil · Studio · Outdoor / Home · Standesamt · Familienfeier (Dol)', rLowN: 'Je Foto über die enthaltene Anzahl hinaus',
+    babyK: '100 Tage & 1. Geburtstag', rOldN: (v) => `Für Buchungen bis zum 31.12.2026 gilt weiterhin ${v} pro Bild.`,
     rHighK: 'Pre-Wedding · Hochzeit', rHighN: 'Eigener Preis je nach Umfang des Shootings',
     rNote: 'Der für Ihr Shooting festgelegte Preis steht in der Auswahl-E-Mail. Auf der Auswahl-Seite wird der Betrag bei jeder Auswahl mit angezeigt.',
     secPrints: 'Abzüge', secPrintsLatin: '',
@@ -182,7 +200,7 @@ const T = {
     incPrewed: 'Im Pre-Wedding-Paket ist das eine enthaltene A3 ein FineArt-Druck.',
     incShown: 'Was enthalten ist und was noch offen ist, sehen Sie jeweils auf der Auswahl-Seite.',
     cropCap: ['10 × 15 — fast nichts', 'A4 · A3 — rund 6 % der langen Seite', 'A3+ — rund 2 %'], cropLegend: 'beschnittener Bereich',
-    foot1: 'Alle Preise inkl. 19 % MwSt. · Stand 2026',
+    foot1: { 2026: 'Alle Preise inkl. 19 % MwSt. · Stand 2026', 2027: 'Alle Preise inkl. 19 % MwSt. · gültig für Buchungen ab dem 01.01.2027' },
   },
 };
 
@@ -349,7 +367,7 @@ section{margin-top:26px;break-inside:avoid}
 .sec h2{font-size:25px}
 .sec h2.ko{font-size:18px}
 .sec .latin{font-size:16px}
-.rate .k{min-height:0}
+.rate .k{min-height:${YEAR < 2027 ? '0' : '3.5em'}}
 .rate .v{font-size:38px;margin-top:2px}
 .rate .n{margin-top:2px}
 .note{margin-top:12px;padding:9px 14px;font-size:12.5px}
@@ -405,6 +423,9 @@ function page(lang) {
   const a3 = prices.premium_a3.ret, fr = prices.frame_a3.ret;
   const numSpan = (v) => `<span class="num">${esc(v)}</span>`;
   const tiersLine = (arr) => arr.map(([c, p]) => `<span class="tier">${t.tierItem(numSpan, c, p)}</span>`).join('');
+  /* 2027판: 백일·돌을 야외/홈스냅 뒤에 끼운다(줄바꿈으로 쪼개지지 않게 nowrap). */
+  const lowK = t.rLowK.split(' · ').map(esc);
+  if (YEAR >= 2027) lowK.splice(3, 0, `<span style="white-space:nowrap">${esc(t.babyK)}</span>`);
   const volume = SAME_LADDER
     ? `<div class="tiers">${tiersLine(TIERS.print)}</div>`
     : `<div class="tiers"><span class="who">${esc(t.volRetouch)}</span>${tiersLine(TIERS.retouch)}</div><div class="tiers"><span class="who">${esc(t.volPrint)}</span>${tiersLine(TIERS.print)}</div>`;
@@ -418,7 +439,7 @@ function page(lang) {
 <style>${CSS}</style></head>
 <body><div class="sheet">
 
-<header><img src="${logo}" alt="Studio mean"><div class="place">Oberursel (Taunus)<br>2026</div></header>
+<header><img src="${logo}" alt="Studio mean"><div class="place">Oberursel (Taunus)<br>${YEAR}</div></header>
 
 <h1${ko ? ' class="ko"' : ''}>${esc(t.title)}</h1>${t.titleLatin ? `<span class="latin">${esc(t.titleLatin)}</span>` : ''}
 <p class="lede">${esc(t.lede)}</p>
@@ -426,7 +447,7 @@ function page(lang) {
 <section>
   <div class="sec">${h2(t.secRetouch, t.secRetouchLatin)}<p>${esc(t.retouchSub)}</p></div>
   <div class="rates">
-    <div class="rate"><div class="k">${esc(t.rLowK)}</div><div class="v num">${eur(RETOUCH.low)}<small>${esc(t.perPhoto)}</small></div><div class="n">${esc(t.rLowN)}</div></div>
+    <div class="rate"><div class="k">${lowK.join(' · ')}</div><div class="v num">${eur(RETOUCH.low)}<small>${esc(t.perPhoto)}</small></div><div class="n">${esc(t.rLowN)}</div>${YEAR >= 2027 ? `<div class="n">${esc(t.rOldN(eur(RETOUCH.old)))}</div>` : ''}</div>
     <div class="rate"><div class="k">${esc(t.rHighK)}</div><div class="v num">${eur(RETOUCH.high)}<small>${esc(t.perPhoto)}</small></div><div class="n">${esc(t.rHighN)}</div></div>
   </div>
   <p class="note">${esc(t.rNote)}</p>
@@ -486,7 +507,7 @@ function page(lang) {
   </div>
 </section>
 
-<footer><div>${esc(t.foot1)}<br>Studio mean · Holzweg-Passage 3, 61440 Oberursel (Taunus)</div>
+<footer><div>${esc(t.foot1[YEAR])}<br>Studio mean · Holzweg-Passage 3, 61440 Oberursel (Taunus)</div>
   <div class="r">studio.mean.de@gmail.com · +49 176 60939400<br>@studio_mean · booking.studio-mean.com</div></footer>
 
 </div></body></html>
@@ -510,7 +531,8 @@ if (drift) { console.error('\n✗ node scripts/build-print-guide.mjs 로 재생�
 if (PDF && !CHECK) {
   const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
   if (!existsSync(CHROME)) die(`크롬을 찾지 못했습니다: ${CHROME} (CHROME 환경변수로 지정)`);
-  const PDF_NAME = { ko: '추가보정-인화안내_KO_A4.pdf', en: 'Retouching-Prints_EN_A4.pdf', de: 'Retusche-Abzuege_DE_A4.pdf' };
+  const y = YEAR === 2026 ? '' : `_${YEAR}`;   // 2026판 파일명엔 연도가 없다(옛 이름 유지)
+  const PDF_NAME = { ko: `추가보정-인화안내${y}_KO_A4.pdf`, en: `Retouching-Prints${y}_EN_A4.pdf`, de: `Retusche-Abzuege${y}_DE_A4.pdf` };
   let bad = 0;
   for (const lang of ['ko', 'en', 'de']) {
     const out = join(OUT_DIR, PDF_NAME[lang]);
@@ -529,4 +551,4 @@ if (PDF && !CHECK) {
   }
   if (bad) { console.error('\n✗ 인쇄용 PDF 검사 실패'); process.exit(1); }
 }
-console.log(CHECK ? '\n✅ 전부 정본과 일치합니다.' : '\n✅ 3개 언어 생성 완료 — PNG 를 다시 내보낼 것.');
+console.log(CHECK ? `\n✅ ${YEAR}판 전부 정본과 일치합니다.` : `\n✅ ${YEAR}판 3개 언어 생성 완료(${OUT_DIR}) — PNG 를 다시 내보낼 것.`);
