@@ -126,6 +126,7 @@ function _pub_(e) {
       const payload = request.payload;
       if (!payload || !payload.itemId) return jsonError_('INVALID_ARGUMENT', 'Missing quote parameters');
       if (!isPublicBookingProduct_(getProductById_(payload.itemId))) return jsonError_('INVALID_ARGUMENT', 'Unavailable product');
+      delete payload.priceAsOf; delete payload.asOf;   // 가격표 연도는 서버 시각으로만(2026-12-10 검수, 메인 quote 분기와 동일)
       return jsonOk_(calculateQuote_(payload));
     }
     if (route === 'calendar-batch') {

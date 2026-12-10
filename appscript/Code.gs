@@ -1019,6 +1019,7 @@ function handlePublicApiRequest_(route,method,e){
       const payload=request.payload;
       if(!payload||!payload.itemId) return jsonError_('INVALID_ARGUMENT','Missing quote parameters');
       if(!isPublicBookingProduct_(getProductById_(payload.itemId))) return jsonError_('INVALID_ARGUMENT','Unavailable product');
+      delete payload.priceAsOf; delete payload.asOf;   // 가격표 연도는 서버 시각으로만(2026-12-10 검수 — 클라이언트 값으로 옛 가격을 받던 구멍)
       return jsonOk_(calculateQuote_(payload));
     }
     if(route==='return-check'){
@@ -10907,7 +10908,9 @@ function getEventsForRange_(start,end){
 function checkConflict_(events,slotStart,slotEnd,itemGroup,newLocation){
   const newType=classifyBookingType_(itemGroup);
   const newLoc=newLocation||'';
-  const MAX_BUF_MS=CONFIG.BUFFER_OUTDOOR_MIN*60000;  // 최대 버퍼 (60분)
+  /* 조기 종료 창은 가능한 가장 큰 버퍼보다 넓어야 한다 — 원거리 출장 버퍼는 60분을 넘는다(하이델 105·쾰른 168분).
+     60분으로 자르면 그 사이 이벤트를 버퍼 계산 전에 건너뛰어 이동시간이 안 지켜졌다(2026-12-10 검수). */
+  const MAX_BUF_MS=24*60*60000;
   // events가 start asc로 정렬되어 있다고 가정 → 조기 종료 적용
   for(let i=0;i<events.length;i++){
     const ev=events[i];
@@ -12888,6 +12891,7 @@ function processForm_(data){
   let lockHeld=true; // 성공 경로는 메일 발송 전에 조기 해제 — finally 의 이중 해제 방지 플래그
   try{
     if(!data.name||!data.phone||!data.email) throw new Error('필수 정보 누락');
+    delete data.priceAsOf; delete data.asOf;   // 공개 예약: 가격표 연도는 서버 시각으로만(2026-12-10 검수)
     data.name=String(data.name).replace(/[<>]/g,'').trim().slice(0,80);   // 시트·캘린더 제목·메일에 마크업이 실리지 않게(어드민 XSS 감사 2026-09-20)
     ['payerName','businessCompanyName','businessVatId','businessInvoiceRef'].forEach(function(k){ if(data[k]!=null) data[k]=String(data[k]).replace(/[<>]/g,'').trim().slice(0,120); });   // 어드민 인보이스 화면·목록·인쇄창에 그대로 실리던 공개 입력(2026-09-21 검토)
     data.phone=normalizePhoneForLedger_(data.phone,data.phoneCountry||data.countryCode||'+49');
@@ -28068,7 +28072,8 @@ function buildSelectPhotoLineHtml_(photo,scopeLimited,lang){
   const imgId=(Array.isArray(photo&&photo.marks)&&photo.marks.length)?(selectMarkImageId_(photo)||(SELECT_FILE_ID_RE_.test(String(photo.fileId||''))?String(photo.fileId):'')):'';   // 구운 사진 우선, 없으면 원본 썸네일
   const thumbHtml=imgId?`<br><a href="https://drive.google.com/file/d/${encodeURIComponent(imgId)}/view" target="_blank"><img src="${_buildDriveThumbnailUrl_(imgId,480)}" alt="" width="320" style="display:block;max-width:100%;width:320px;border-radius:8px;margin-top:6px;border:1px solid #e2e8f0;"></a>`:'';
   const koHtml=(lang==null&&photo&&photo.noteKo)?koTranslationHtml_(photo.noteKo):'';   // 사장님 알림에만(고객 영수증은 lang 을 넘긴다)
-  return `<li style="margin-bottom:6px;"><b>${num}번</b>${personFlag}${scopeFlag}${note?'<br><span style="color:#475569;font-size:12px;">'+note.replace(/\n/g,'<br>')+'</span>':''}${koHtml}${thumbHtml}</li>`;
+  // 사진번호·메모·동그라미 글은 고객 입력 — 메일 HTML 에 그대로 넣으면 가짜 링크(피싱)를 심을 수 있다(2026-12-10 검수)
+  return `<li style="margin-bottom:6px;"><b>${escapeHtml_(num)}번</b>${personFlag}${scopeFlag}${note?'<br><span style="color:#475569;font-size:12px;">'+escapeHtml_(note).replace(/\n/g,'<br>')+'</span>':''}${koHtml}${thumbHtml}</li>`;
 }
 
 /* 관리자 알림의 '보정선택' 칸 — 제출·수정 알림이 같은 문구를 써야 해서 한 곳에 둔다.
@@ -35250,9 +35255,15 @@ function flagAndCancelOverdueDepositBookings_(){
     const rowIndex=idx+2;
     const status=String(row[BOOKING_COL['상태']]||'');
     const deposit=getEffectiveBookingDeposit_(row);
-    const depositPaid=String(row[BOOKING_COL['계약금입금여부']]||'')==='Y';
+    const depositPaid=String(row[BOOKING_COL['계약금입금여부']]||'').trim()==='Y';
     if(deposit<=0 || depositPaid || isBookingDepositOnsiteException_(row) || isBookingCalendarInactiveStatus_(status)) return;
     if(!isBookingRevenueStatus_(status)) return;
+    /* 2026-12-10 검수: 촬영이 끝났거나(촬영완료·셀렉완료·작업완료, 또는 예약일시 경과) 잔금까지 받은 예약은 계약금 독촉·자동취소 대상이 아니다.
+       현장 전액 수납을 '잔금 확인'으로만 기록하면 계약금 칸이 빈 채로 남아, 촬영·결제가 끝난 예약이 10일째 자동취소되던 구멍. */
+    if(['촬영완료','셀렉완료','작업완료'].indexOf(status.trim())>=0) return;
+    if(String(row[BOOKING_COL['잔금결제여부']]||'').trim()==='Y') return;
+    const shootAt=parseDateSafe_(row[BOOKING_COL['예약일시']]).obj;
+    if(shootAt&&!isNaN(shootAt.getTime())&&shootAt.getTime()<=now.getTime()) return;
     // 기준: 예약 확정일시 우선, 없으면 동의시각 fallback — 보류가 있었으면 해제일(until)부터
     const ageDays=depositClockAgeDays_(row,now,hold);
     if(ageDays==null) return;

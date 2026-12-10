@@ -118,7 +118,7 @@ ok(payFull.depositPaidAmount === 50 && payFull.balancePaidAmount === 5 && payFul
 M.__load__([
   { ...paidSmall, '확정일시': daysAgo(20), '입금경고일시': daysAgo(12) },
   { ...paidSmall, '고객명': '완료표기', '계약금입금여부': '완료', '확정일시': daysAgo(20), '입금경고일시': daysAgo(12) },
-  { '상태': '확정됨', '고객명': '대조군', '예약일시': '2026-10-14 12:00', '총결제액': 170, '계약금': 50, '잔금': 120, '확정일시': daysAgo(20), '입금경고일시': daysAgo(12) },
+  { '상태': '확정됨', '고객명': '대조군', '예약일시': '2099-10-14 12:00', '총결제액': 170, '계약금': 50, '잔금': 120, '확정일시': daysAgo(20), '입금경고일시': daysAgo(12) },
 ]);
 M.flagAndCancelOverdueDepositBookings_();
 ok(JSON.stringify(M.__mail__()) === JSON.stringify(['cancel:4']),

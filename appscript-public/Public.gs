@@ -1,6 +1,6 @@
 /* ⚠️ 생성 파일 — 직접 수정 금지.
  * 정본: appscript/Code.gs. 재생성: node scripts/build-public-api.mjs
- * 생성 시각: 2026-12-09T21:59:28.202Z
+ * 생성 시각: 2026-12-10T10:48:42.561Z
  * 포함 함수 210개 / 상수 53개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
 const CONFIG = {
   APP_TITLE: 'Studio mean',
@@ -1401,7 +1401,9 @@ function getEventsForRange_(start,end){
 function checkConflict_(events,slotStart,slotEnd,itemGroup,newLocation){
   const newType=classifyBookingType_(itemGroup);
   const newLoc=newLocation||'';
-  const MAX_BUF_MS=CONFIG.BUFFER_OUTDOOR_MIN*60000;  // 최대 버퍼 (60분)
+  /* 조기 종료 창은 가능한 가장 큰 버퍼보다 넓어야 한다 — 원거리 출장 버퍼는 60분을 넘는다(하이델 105·쾰른 168분).
+     60분으로 자르면 그 사이 이벤트를 버퍼 계산 전에 건너뛰어 이동시간이 안 지켜졌다(2026-12-10 검수). */
+  const MAX_BUF_MS=24*60*60000;
   // events가 start asc로 정렬되어 있다고 가정 → 조기 종료 적용
   for(let i=0;i<events.length;i++){
     const ev=events[i];
