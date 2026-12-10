@@ -297,9 +297,9 @@ const GROUP_META = {
     productFilter: (product) => product.id === SIBLING_SESSION_PRODUCT_ID,
     label: { ko: '형제 · 자매', en: 'Siblings', de: 'Geschwister' },
     sub: {
-      ko: '아이들끼리만 함께 찍는 세션 (모두 만 13세 이하)',
-      en: 'A session just for the kids together (all aged 13 or under)',
-      de: 'Ein Shooting nur für die Kinder (alle bis 13 Jahre)'
+      ko: '아이들끼리만 함께 찍는 세션 (모두 만 2세 ~ 만 13세)',
+      en: 'A session just for the kids together (all aged 2 to 13)',
+      de: 'Ein Shooting nur für die Kinder (alle zwischen 2 und 13 Jahren)'
     }
   },
   snap: {
@@ -919,7 +919,7 @@ const COPY = {
     babyLineGuide: (pb, pbasic, pplus) => `<b>모든 백일·돌 상품에 상차림과 아기 한복이 무료로 포함돼요.</b><ul><li>아기 단독 €${pb} — 아기 혼자, 보정 3장 · 6x4 인화 3장</li><li>베이직 €${pbasic} — 3인 기준(아기 + 보호자 2), 가족 1장 + 아기 4장 보정 · A4 1장 + 6x4 4장 · 돌잡이 소품</li><li>플러스 €${pplus} — 3인 기준, 가족 2장 + 아기 6장 보정 · A4 2장 + 6x4 6장 · 배경 2개 · 아기 의상 3벌</li></ul>인화 장수는 보정 장수와 같고, A4로 뽑을 컷은 셀렉 때 직접 고르세요. 형제·조부모 1인 추가 €30, 추가 보정 1장 €15.`,
     babyLineUpsell: (price) => `백일·돌 촬영이라면 <b>'백일 · 돌' 상품</b>을 추천드려요. 상차림·아기 한복이 무료이고, 베이직(€${price}, 3인 기준)은 가족사진까지 포함돼요. 프로필 상품에는 상차림·한복이 포함되지 않아요.`,
     babyLineBtn: '백일 · 돌 상품 보기',
-    siblingTileGuide: '<b>아이들끼리만 함께 찍는 세션이에요.</b> 모두 만 13세 이하 · 촬영 45분 · 배경 1개 · 의상 1벌 · 보정 4장 · 인화 A4 1장 + 6x4 2장. 부모님 동반 컷과 상차림은 없어요 — 백일·돌 아기가 있다면 "백일 · 돌"이나 "스튜디오"에서 예약해 주세요.',
+    siblingTileGuide: '<b>아이들끼리만 함께 찍는 세션이에요.</b> 모두 만 2세 ~ 만 13세 · 촬영 45분 · 배경 1개 · 의상 1벌 · 보정 4장 · 인화 A4 1장 + 6x4 2장. 부모님 동반 컷과 상차림은 없어요 — 만 2세가 안 된 아기나 백일·돌 아기가 있다면 "백일 · 돌"이나 "스튜디오"에서 예약해 주세요.',
     studioFamilyLabel: '가족 구성',
     studioFamilyPlaceholder: '예: 부모님 2명 + 아이 2명',
     optionFieldLabel: '추가 옵션',
@@ -1169,7 +1169,7 @@ const COPY = {
     babyLineGuide: (pb, pbasic, pplus) => `<b>Every 100-Day & 1st Birthday package includes the table setup and a baby hanbok free of charge.</b><ul><li>Baby Only €${pb} — baby alone, 3 retouched photos · three 6x4 prints</li><li>Basic €${pbasic} — 3 people (baby + 2), 1 family + 4 baby photos retouched · 1× A4 + 4× 6x4 · props for the doljabi</li><li>Plus €${pplus} — 3 people, 2 family + 6 baby photos retouched · 2× A4 + 6× 6x4 · 2 backgrounds · 3 baby outfits</li></ul>You get as many prints as retouched photos and choose which shots become A4 during selection. Each extra person (siblings, grandparents) €30, each extra retouched photo €15.`,
     babyLineUpsell: (price) => `For a 100-day or first-birthday shoot we recommend our <b>100 Days & 1st Birthday packages</b>: the table setup and baby hanbok are free, and Basic (€${price}, 3 people) includes family photos. Profile sessions do not include the table or hanbok.`,
     babyLineBtn: 'See 100 Days & 1st Birthday',
-    siblingTileGuide: '<b>A session just for the kids together.</b> All aged 13 or under · 45-minute shoot · 1 background · 1 outfit · 4 retouched photos · prints: 1× A4 + 2× 6x4. No photos with parents and no table setup — for a 100-day or first-birthday baby, please book under "100 Days & 1st Birthday" or "Studio".',
+    siblingTileGuide: '<b>A session just for the kids together.</b> All aged 2 to 13 · 45-minute shoot · 1 background · 1 outfit · 4 retouched photos · prints: 1× A4 + 2× 6x4. No photos with parents and no table setup — for a baby under 2 or a 100-day / first-birthday baby, please book under "100 Days & 1st Birthday" or "Studio".',
     studioFamilyLabel: 'Family members',
     studioFamilyPlaceholder: 'e.g. 2 parents + 2 children',
     optionFieldLabel: 'Additional Options',
@@ -1419,7 +1419,7 @@ const COPY = {
     babyLineGuide: (pb, pbasic, pplus) => `<b>Alle Pakete zum 100. Tag & 1. Geburtstag enthalten Tischaufbau und Baby-Hanbok kostenlos.</b><ul><li>Nur Baby ${pb} € – Baby allein, 3 retuschierte Fotos · 3 Abzüge 10x15</li><li>Basic ${pbasic} € – 3 Personen (Baby + 2), 1 Familien- + 4 Babyfotos retuschiert · 1× A4 + 4× 10x15 · Requisiten fürs Doljabi</li><li>Plus ${pplus} € – 3 Personen, 2 Familien- + 6 Babyfotos retuschiert · 2× A4 + 6× 10x15 · 2 Hintergründe · 3 Baby-Outfits</li></ul>Sie erhalten so viele Abzüge wie retuschierte Fotos und wählen bei der Auswahl selbst, welche als A4 gedruckt werden. Jede weitere Person (Geschwister, Großeltern) 30 €, jedes weitere retuschierte Foto 15 €.`,
     babyLineUpsell: (price) => `Für den 100. Tag oder 1. Geburtstag empfehlen wir die <b>Pakete zum 100. Tag & 1. Geburtstag</b>: Tischaufbau und Baby-Hanbok sind kostenlos, und Basic (${price} €, 3 Personen) enthält Familienfotos. Profil-Shootings enthalten keinen Tisch und keinen Hanbok.`,
     babyLineBtn: '100 Tage & 1. Geburtstag ansehen',
-    siblingTileGuide: '<b>Ein Shooting nur für die Kinder.</b> Alle bis 13 Jahre · 45 Minuten · 1 Hintergrund · 1 Outfit · 4 retuschierte Fotos · Abzüge: 1× A4 + 2× 10x15. Keine Fotos mit Eltern und keine Tischdeko – für ein Baby zum 100. Tag oder 1. Geburtstag bitte unter „100 Tage & 1. Geburtstag" oder „Studio" buchen.',
+    siblingTileGuide: '<b>Ein Shooting nur für die Kinder.</b> Alle zwischen 2 und 13 Jahren · 45 Minuten · 1 Hintergrund · 1 Outfit · 4 retuschierte Fotos · Abzüge: 1× A4 + 2× 10x15. Keine Fotos mit Eltern und keine Tischdeko – für Babys unter 2 Jahren oder zum 100. Tag / 1. Geburtstag bitte unter „100 Tage & 1. Geburtstag" oder „Studio" buchen.',
     studioFamilyLabel: 'Familienmitglieder',
     studioFamilyPlaceholder: 'z. B. 2 Eltern + 2 Kinder',
     optionFieldLabel: 'Zusätzliche Optionen',
