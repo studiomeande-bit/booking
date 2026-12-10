@@ -1,7 +1,7 @@
 /* ⚠️ 생성 파일 — 직접 수정 금지.
  * 정본: appscript/Code.gs. 재생성: node scripts/build-board-api.mjs
- * 생성 시각: 2026-12-08T11:48:57.810Z
- * 포함 함수 98개 / 상수 28개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
+ * 생성 시각: 2026-12-09T21:59:28.418Z
+ * 포함 함수 100개 / 상수 29개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
 const CONFIG = {
   APP_TITLE: 'Studio mean',
   TIMEZONE: 'Europe/Berlin',
@@ -896,7 +896,7 @@ function getBookingDurationMinFromRow_(row,fallbackMin){
        줄었고, 비는 15~25분을 온라인 엔진이 빈 슬롯으로 내줬다(2026-10-06 이도현 3인 16:30 ↔ JONGDEOK KIM 3인 16:45 겹침). */
     if(product.t==='passport') return Math.max(15,getPassportComboDurationMin_(row[BOOKING_COL['인원']]));
     const rowBaby=parseBookingBabyTagFromRow_(row);
-    const baseMin=Math.max(Number(product.d||0),getStudioBabyShootMin_(product,rowBaby));   // 백일·돌 스튜디오 Basic 45분 — 견적과 같은 판정 (형제 옵션은 시간 추가 없음)
+    const baseMin=Math.max(Number(product.d||0),getStudioBabyShootMin_(product,rowBaby,getBookingPricedAt_(row)));   // 백일·돌 스튜디오 Basic 45분 — 견적과 같은 판정 (형제 옵션은 시간 추가 없음)
     return Math.max(15,(baseMin+getBookingPassportComboDurationMinFromRow_(row))||60);
   }
   return Math.max(15,Number(fallbackMin||0)||60);
@@ -997,9 +997,27 @@ function formatEuroAmount_(value){
 
 const STUDIO_BASIC_BABY_SHOOT_MIN=45;
 
-function getStudioBabyShootMin_(item,babyType){
+const PRICE_2027_FROM='2027-01-01';   // 단독 줄 — 생성기(Board/Public)가 한 줄 여러 const 의 둘째 이름을 못 줍는다
+
+function isBefore2027Price_(pricedAt){
+  let d=String((parseDateSafe_(pricedAt)||{}).str||'').slice(0,10);   // Date 객체·'yyyy-MM-dd HH:mm' 모두
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) d=Utilities.formatDate(new Date(),CONFIG.TIMEZONE,'yyyy-MM-dd');   // 모르면 지금 = 예약 받는 순간
+  return d<PRICE_2027_FROM;
+}
+
+function getBookingPricedAt_(row){
+  if(!row) return '';
+  const ts=['동의시각','accepted_at','확정일시'].map(function(h){
+    return BOOKING_COL[h]!=null?(parseDateSafe_(row[BOOKING_COL[h]])||{}).obj:null;
+  }).filter(function(d){return d instanceof Date&&!isNaN(d.getTime());}).map(function(d){return d.getTime();});
+  if(ts.length) return new Date(Math.min.apply(null,ts));
+  return String((parseDateSafe_(row[BOOKING_COL['예약일시']])||{}).str||'').slice(0,10);
+}
+
+function getStudioBabyShootMin_(item,babyType,pricedAt){
   const k=String(babyType||'').trim().toLowerCase();
-  return (item&&item.id==='sb'&&(k==='baekil'||k==='dol'))?STUDIO_BASIC_BABY_SHOOT_MIN:0;
+  /* 2027 예약부터 백일·돌은 별도 라인(bdb/bd/bdp) — sb 45분 규칙은 2026 에 받은 예약만. pricedAt 없으면 지금. */
+  return (item&&item.id==='sb'&&(k==='baekil'||k==='dol')&&isBefore2027Price_(pricedAt))?STUDIO_BASIC_BABY_SHOOT_MIN:0;
 }
 
 function parseBookingBabyTypeFromText_(text){

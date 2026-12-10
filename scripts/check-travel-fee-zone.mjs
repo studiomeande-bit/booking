@@ -151,6 +151,7 @@ const SCAN_MODULE = [
   extractFn(gs, 'getExpressRate_'),
   extractFn(gs, 'getExpressFeeForItem_'),
   // 정가·급행 기준가 = 예약 받은 때 기준 상품가(2027 가격표, 2026-12-09)
+  gs.split('\n').find((l) => l.startsWith("const PRICE_2027_FROM=")),
   gs.split('\n').find((l) => l.startsWith("const BABY_STUDIO_PRODUCT_ID=")),
   gs.split('\n').find((l) => l.startsWith("const LEGACY_PRICE_BEFORE_2027=")),
   extractFn(gs, 'isBefore2027Price_'),
