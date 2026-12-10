@@ -1,7 +1,7 @@
 /* ⚠️ 생성 파일 — 직접 수정 금지.
  * 정본: appscript/Code.gs. 재생성: node scripts/build-public-api.mjs
- * 생성 시각: 2026-12-09T20:38:21.956Z
- * 포함 함수 207개 / 상수 49개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
+ * 생성 시각: 2026-12-09T21:59:28.202Z
+ * 포함 함수 210개 / 상수 53개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
 const CONFIG = {
   APP_TITLE: 'Studio mean',
   TIMEZONE: 'Europe/Berlin',
@@ -497,7 +497,7 @@ function isPublicBookingItemGroup_(itemGroup){
 }
 
 function isPublicBookingProduct_(product){
-  return !!product && !isMyRealTripProduct_(product);
+  return !!product && !isMyRealTripProduct_(product) && !(isBabyLineProduct_(product)&&isBefore2027Price_(''));   // 백일·돌 라인은 2027-01-01 예약부터
 }
 
 function getCustomerProducts_(){
@@ -881,11 +881,28 @@ function formatEuroAmount_(value){
 
 const STUDIO_BASIC_BABY_SHOOT_MIN=45;
 
-const BABY_STUDIO_PRODUCT_ID='sbd', PRICE_2027_FROM='2027-01-01', BABY_STUDIO_NEW_PRICE_FROM=PRICE_2027_FROM;
+const PRICE_2027_FROM='2027-01-01';   // 단독 줄 — 생성기(Board/Public)가 한 줄 여러 const 의 둘째 이름을 못 줍는다
+
+const BABY_STUDIO_PRODUCT_ID='sbd', BABY_STUDIO_NEW_PRICE_FROM=PRICE_2027_FROM;
 
 const LEGACY_PRICE_BEFORE_2027={pb:55,pbus:95,pp:130,wprm:1100};
 
 const WEDDING_VIDEO_OPTION_FEE=300;
+
+const BABY_LINE_PRODUCT_IDS_=['bdb','bd','bdp'];
+
+const GROUP_BASE_PEOPLE_={bdb:1,bd:3,bdp:3};
+
+function isBabyLineProduct_(item){ return !!item&&BABY_LINE_PRODUCT_IDS_.indexOf(String(item.id||''))>-1; }
+
+function getGroupBasePeople_(item){ return GROUP_BASE_PEOPLE_[item&&item.id]||2; }
+
+const EXTRA_PERSON_FEE=30, LARGE_GROUP_MIN_PEOPLE=5, LARGE_GROUP_EXTRA_DISCOUNT_RATE=0.1;
+
+function getLargeGroupExtraDiscount_(extra,people,pricedAt){
+  if(!(extra>0)||people<LARGE_GROUP_MIN_PEOPLE||isBefore2027Price_(pricedAt)) return 0;
+  return roundCurrency_(extra*EXTRA_PERSON_FEE*LARGE_GROUP_EXTRA_DISCOUNT_RATE);
+}
 
 function isBefore2027Price_(pricedAt){
   let d=String((parseDateSafe_(pricedAt)||{}).str||'').slice(0,10);   // Date 객체·'yyyy-MM-dd HH:mm' 모두
@@ -919,9 +936,10 @@ function getWeddingVideoOptionFee_(item,pricedAt){
   return WEDDING_VIDEO_OPTION_FEE;
 }
 
-function getStudioBabyShootMin_(item,babyType){
+function getStudioBabyShootMin_(item,babyType,pricedAt){
   const k=String(babyType||'').trim().toLowerCase();
-  return (item&&item.id==='sb'&&(k==='baekil'||k==='dol'))?STUDIO_BASIC_BABY_SHOOT_MIN:0;
+  /* 2027 예약부터 백일·돌은 별도 라인(bdb/bd/bdp) — sb 45분 규칙은 2026 에 받은 예약만. pricedAt 없으면 지금. */
+  return (item&&item.id==='sb'&&(k==='baekil'||k==='dol')&&isBefore2027Price_(pricedAt))?STUDIO_BASIC_BABY_SHOOT_MIN:0;
 }
 
 const SIBLING_ADDON_FIRST_FEE=35, SIBLING_ADDON_EXTRA_FEE=30, SIBLING_ADDON_MAX=3;
@@ -1011,7 +1029,7 @@ function calculateQuote_(request){
     if(people>4) total+=(people-4)*20;
     if(extraRetouchCount) total+=extraRetouchCount*15;
     }
-  let familyDiscount=0;
+  let familyDiscount=0, extraPeople=0;
   if(item.t==='passport'){
     /* 2번째 국가부터 1개당 PASS_EXTRA_COUNTRY_FEE_(€5). **'기타'(OTHER, 목록 밖 국가)도 한 나라로 센다** —
        사장님 결정 2026-09-25("받는 쪽"). 종전엔 OTHER 를 빼고 세어 한국+기타가 €30(무료)였는데, 예약 화면은
@@ -1030,9 +1048,11 @@ function calculateQuote_(request){
       total=roundCurrency_(total-familyDiscount);
     }
   }
-  else if(item.t==='group'&&people>2) total+=(people-2)*30;
-  else if(item.t==='snap'&&!isMyRealTripProduct_(item)&&people>2) total+=(people-2)*30;
+  else if(item.t==='group'&&people>getGroupBasePeople_(item)){ extraPeople=people-getGroupBasePeople_(item); total+=extraPeople*EXTRA_PERSON_FEE; }
+  else if(item.t==='snap'&&!isMyRealTripProduct_(item)&&people>2){ extraPeople=people-2; total+=extraPeople*EXTRA_PERSON_FEE; }
   else if(item.t==='snap'&&!isMyRealTripProduct_(item)&&people===1) total-=30;
+  const largeGroupDiscount=getLargeGroupExtraDiscount_(extraPeople,people,priceAsOf);   // 2027 예약 5인+ 추가비 10%
+  total-=largeGroupDiscount;
   const weekendSurcharge=getWeekendSurcharge_(item,request.date);
   if(weekendSurcharge) total+=weekendSurcharge;
   const videoFee=optionKeys.indexOf('video')>-1?getWeddingVideoOptionFee_(item,priceAsOf):0;
@@ -1096,7 +1116,7 @@ function calculateQuote_(request){
   const deliveryEstimate=request.date?buildDeliveryEstimate_(String(request.date).slice(0,10),item,expressFee>0):null;
   const duration=isGenericBusinessProduct_(item)
     ? businessHours*60
-    : (item.t==='passport'?getPassportComboDurationMin_(people):Math.max(Number(item.d||0),getStudioBabyShootMin_(item,request.babyType)));
+    : (item.t==='passport'?getPassportComboDurationMin_(people):Math.max(Number(item.d||0),getStudioBabyShootMin_(item,request.babyType,priceAsOf)));
   // 여권 콤보 추가 시 duration에 합산
   const passAddon=(item.g==='prof'||item.g==='stud')&&!!request.passAddon;
   const passAddonPeople=Math.max(1,Math.min(10,parseInt(request.passAddonPeople,10)||1));   // 음수를 보내면 총액·계약금이 깎였다(2026-09-21 감사) — 폼은 1~4 만 보낸다
@@ -1106,7 +1126,7 @@ function calculateQuote_(request){
   if(passAddon)total+=passAddonPrice;
   const isDeposit=total>100&&item.g!=='pass'&&item.g!=='biz'&&item.g!=='promo'&&!isQuoteOnly;
   const depositAmount=total<=100?0:(item.g==='wed'?roundCurrency_(total*0.20):(isDeposit?50:0));
-  return{itemId:item.id,itemGroup:item.g,itemType:item.t,people,siblingCount,siblingFee,totalPrice:roundCurrency_(Math.max(0,total)),duration,prep:item.prep,totalDuration:duration+item.prep+passAddonDur,shootDuration:duration+passAddonDur,isDeposit,depositAmount,balanceAmount:roundCurrency_(Math.max(0,total-depositAmount)),product:item,optionKeys,passCountries,passPersonCountries,otherCountry,totalCountries,productDiscount,returnDiscount,familyDiscount,eventDiscount,earlyBirdDiscount,marketingDiscount,weekendSurcharge,isQuoteOnly,isReturn:!!(request.isReturn&&isReturnDiscountEligibleItem_(item)),marketing:request.marketing||false,passAddon,passAddonPeople,passAddonDur,productLabelKo,productLabelEn,productLabelDe,businessMode,businessHours,businessVideoEdit,businessAddonKeys,ageGroup,kidsDiscount,seniorFree,seniorDiscApplied,seniorDiscount,seniorDiscountKind,seniorDiscountLabel,expressFee,expressFeeOffer,deliveryEstimate};
+  return{itemId:item.id,itemGroup:item.g,itemType:item.t,people,basePeople:getGroupBasePeople_(item),extraPeople,largeGroupDiscount,priceAsOf,siblingCount,siblingFee,totalPrice:roundCurrency_(Math.max(0,total)),duration,prep:item.prep,totalDuration:duration+item.prep+passAddonDur,shootDuration:duration+passAddonDur,isDeposit,depositAmount,balanceAmount:roundCurrency_(Math.max(0,total-depositAmount)),product:item,optionKeys,passCountries,passPersonCountries,otherCountry,totalCountries,productDiscount,returnDiscount,familyDiscount,eventDiscount,earlyBirdDiscount,marketingDiscount,weekendSurcharge,isQuoteOnly,isReturn:!!(request.isReturn&&isReturnDiscountEligibleItem_(item)),marketing:request.marketing||false,passAddon,passAddonPeople,passAddonDur,productLabelKo,productLabelEn,productLabelDe,businessMode,businessHours,businessVideoEdit,businessAddonKeys,ageGroup,kidsDiscount,seniorFree,seniorDiscApplied,seniorDiscount,seniorDiscountKind,seniorDiscountLabel,expressFee,expressFeeOffer,deliveryEstimate};
 }
 
 function parseBookingBabyTypeFromRow_(row){
@@ -2569,6 +2589,9 @@ const SELECT_INCLUDED_PRINT_QUOTA_BY_PRODUCT_={
   pp:[{id:'basic_10x15',qty:3}],
   sb:[{id:'basic_a4',qty:1},{id:'basic_10x15',qty:2}],
   sbd:[{id:'basic_a4',qty:1},{id:'basic_10x15',qty:2}],   // 백일·돌 스튜디오 = Basic 구성(사장님 2026-12-09)
+  bdb:[{id:'basic_10x15',qty:3}],
+  bd:[{id:'basic_a4',qty:1},{id:'basic_10x15',qty:4}],
+  bdp:[{id:'basic_a4',qty:2},{id:'basic_10x15',qty:6}],
   sp:[{id:'basic_a4',qty:1},{id:'basic_10x15',qty:4}],
   sprm:[{id:'basic_a4',qty:1},{id:'basic_10x15',qty:6}],
   ob:[{id:'basic_10x15',qty:5}],
@@ -2594,7 +2617,8 @@ function getSelectProductKey_(itemGroup,productName){
     if(/basic|프로필basic|베이직/.test(text)) return 'pb';
   }
   if(group==='stud'){
-    if(/백일|돌스튜디오|100days|100tag|1stbirthday|geburtstag/.test(text)) return 'sbd';
+    if(/아기단독|babyonly|nurbaby/.test(text)) return 'bdb';   // 2027 백일·돌 라인 — 상품명이 바뀐 옛 행 대비
+    if(/백일|돌스튜디오|100days|100tag|1stbirthday|geburtstag/.test(text)) return /plus|플러스/.test(text)?'bdp':/basic|베이직/.test(text)?'bd':'sbd';   // 옛 수기 행('스튜디오 백일 촬영')은 Basic 구성 그대로
     if(/premium|프리미엄/.test(text)) return 'sprm';
     if(/plus|플러스/.test(text)) return 'sp';
     if(/basic|베이직/.test(text)) return 'sb';
@@ -2838,6 +2862,7 @@ function getSelectSession(sessionId){
       date:parseDateSafe_(row[SELECT_COL['촬영일']]).str.slice(0,10),
       itemGroup:row[SELECT_COL['촬영종류']],
       product:row[SELECT_COL['상품']],
+      productId:String((productMeta&&productMeta.id)||''),   // 프론트 포함 인화·구성은 이름 추측 대신 id 로(백일·돌 라인)
       productDescription:productDescription,
       baseRetouchCount:parseInt(row[SELECT_COL['기본보정수']])||0,
       retouchPrice:parseInt(row[SELECT_COL['리터칭단가']])||10,

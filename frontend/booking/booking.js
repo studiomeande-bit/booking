@@ -259,23 +259,36 @@ const GROUP_META = {
   },
   /* 백일·돌 · 형제·자매 = UI 전용 타일 (사장님 2026-12-08). 데이터 그룹은 그대로(prof / stud) — productFilter 로 상품만 고른다.
      bizTrack 은 biz 타일만 쓴다. 가족사진은 프로필에 끼우지 않고 스튜디오로 안내(tileGuide). */
+  /* 2027-01-01 예약부터 백일·돌 = 별도 라인(bdb/bd/bdp, stud 그룹 — 사장님 2026-12-09). 서버가 그 전엔 카탈로그에서 숨기므로
+     '라인이 카탈로그에 있나'(hasBabyLineProducts)가 유일한 시대 스위치다. anyGroup = 데이터 그룹(prof/stud)을 가리지 않는다. */
   baby: {
     realGroup: 'prof',
-    productFilter: (product) => BABY_TILE_PRODUCT_IDS.includes(product.id),
+    anyGroup: true,
+    productFilter: (product) => (hasBabyLineProducts() ? BABY_LINE_PRODUCT_IDS : BABY_TILE_PRODUCT_IDS).includes(product.id),
     label: { ko: '백일 · 돌', en: '100 Days & 1st Birthday', de: '100 Tage & 1. Geburtstag' },
     sub: {
       ko: '아기 단독 촬영 · 형제 추가 가능. 가족사진은 스튜디오에서 함께 찍어요.',
       en: 'Baby-only session, siblings can be added. Family photos are taken in a Studio session.',
       de: 'Baby allein, Geschwister zubuchbar. Familienfotos im Studio-Shooting.'
+    },
+    subNext: {
+      ko: '아기 단독 · 가족과 함께(3인 기준) — 상차림·아기 한복 무료',
+      en: 'Baby alone or with the family (3 people) — table setup & baby hanbok included',
+      de: 'Baby allein oder mit Familie (3 Personen) – Tischaufbau & Baby-Hanbok inklusive'
     }
   },
   stud: {
-    productFilter: (product) => product.id !== SIBLING_SESSION_PRODUCT_ID,
+    productFilter: (product) => product.id !== SIBLING_SESSION_PRODUCT_ID && !isBabyLineProduct(product),
     label: { ko: '스튜디오', en: 'Studio', de: 'Studio' },
     sub: {
       ko: '가족, 커플, 그룹 — 2명 이상 함께 (백일·돌 가족사진은 상차림 무료)',
       en: 'Family, couple, group — two or more people together (free table setup for 100-day / 1st birthday)',
       de: 'Familie, Paar, Gruppe – ab zwei Personen (Tischdeko zum 100. Tag / 1. Geburtstag gratis)'
+    },
+    subNext: {
+      ko: '가족, 커플, 그룹 — 2명 이상 함께 (백일·돌은 "백일 · 돌"에서 예약해 주세요)',
+      en: 'Family, couple, group — two or more people together (for 100-day / 1st birthday, see "100 Days & 1st Birthday")',
+      de: 'Familie, Paar, Gruppe – ab zwei Personen (100. Tag / 1. Geburtstag bitte unter „100 Tage & 1. Geburtstag")'
     }
   },
   sib: {
@@ -328,6 +341,19 @@ const GROUP_META = {
 };
 
 const BABY_TILE_PRODUCT_IDS = ['pbus', 'pp'];   // 영유아 프로필은 Business 부터(Basic 불가)
+/* 2027 백일·돌 라인 — 서버 BABY_LINE_PRODUCT_IDS_ / GROUP_BASE_PEOPLE_ 의 거울(기본 인원: 아기 단독 1, 베이직·플러스 3). */
+const BABY_LINE_PRODUCT_IDS = ['bdb', 'bd', 'bdp'];
+const BABY_LINE_BASE_PEOPLE = { bdb: 1, bd: 3, bdp: 3 };
+function isBabyLineProduct(product = state.selectedProduct) { return BABY_LINE_PRODUCT_IDS.includes(product?.id); }
+function hasBabyLineProducts() { return (state.init?.products || []).some((item) => isBabyLineProduct(item)); }
+function getGroupBasePeople(item) { return item?.t === 'group' ? (BABY_LINE_BASE_PEOPLE[item.id] || 2) : 2; }
+/* 인원 추가비 — 서버 calculateQuote_ 와 같은 식. 2027 예약부터(=라인이 카탈로그에 있으면) 총 5인 이상이면 추가비 10% 할인. */
+function getExtraPeopleFee(item, people) {
+  if (!item || !(item.t === 'group' || item.t === 'snap')) return 0;   // 마이리얼트립은 공개 카탈로그에 없다
+  const extra = Math.max(0, people - getGroupBasePeople(item));
+  const fee = extra * 30;
+  return (hasBabyLineProducts() && people >= 5) ? Math.round(fee * 0.9 * 100) / 100 : fee;
+}
 const SIBLING_SESSION_PRODUCT_ID = 'sib';
 const GROUP_QUICK_FACTS = {
   pass: {
@@ -890,6 +916,9 @@ const COPY = {
     siblingHint: '촬영 시간은 그대로예요. 형제 단독 보정 1장 · 함께 찍은 보정 1장 · 6x4 인화 1장 포함 (첫째 €35, 그다음부터 1명당 €30).',
     babyTileGuide: (price) => `<b>가족사진도 함께 남기실 거라면 스튜디오 촬영을 추천드려요.</b><ul><li>가족 모두가 주인공 — 함께 나온 컷도 추가 보정비 없이 고르실 수 있어요</li><li>구도·인원 자유 (스튜디오 Basic €${price}, 2인 기준 · 1인 추가 €30)</li><li>A4 출력 포함 · 백일·돌 상차림 무료</li><li>백일·돌은 45분 동안 여유 있게 촬영해요</li><li>할머니·할아버지도 함께 오셔도 좋아요</li></ul>`,
     babyTileStudioBtn: '스튜디오 촬영 보기',
+    babyLineGuide: (pb, pbasic, pplus) => `<b>모든 백일·돌 상품에 상차림과 아기 한복이 무료로 포함돼요.</b><ul><li>아기 단독 €${pb} — 아기 혼자, 보정 3장 · 6x4 인화 3장</li><li>베이직 €${pbasic} — 3인 기준(아기 + 보호자 2), 가족 1장 + 아기 4장 보정 · A4 1장 + 6x4 4장 · 돌잡이 소품</li><li>플러스 €${pplus} — 3인 기준, 가족 2장 + 아기 6장 보정 · A4 2장 + 6x4 6장 · 배경 2개 · 아기 의상 3벌</li></ul>인화 장수는 보정 장수와 같고, A4로 뽑을 컷은 셀렉 때 직접 고르세요. 형제·조부모 1인 추가 €30, 추가 보정 1장 €15.`,
+    babyLineUpsell: (price) => `백일·돌 촬영이라면 <b>'백일 · 돌' 상품</b>을 추천드려요. 상차림·아기 한복이 무료이고, 베이직(€${price}, 3인 기준)은 가족사진까지 포함돼요. 프로필 상품에는 상차림·한복이 포함되지 않아요.`,
+    babyLineBtn: '백일 · 돌 상품 보기',
     siblingTileGuide: '<b>아이들끼리만 함께 찍는 세션이에요.</b> 모두 만 13세 이하 · 촬영 45분 · 배경 1개 · 의상 1벌 · 보정 4장 · 인화 A4 1장 + 6x4 2장. 부모님 동반 컷과 상차림은 없어요 — 백일·돌 아기가 있다면 "백일 · 돌"이나 "스튜디오"에서 예약해 주세요.',
     studioFamilyLabel: '가족 구성',
     studioFamilyPlaceholder: '예: 부모님 2명 + 아이 2명',
@@ -1137,6 +1166,9 @@ const COPY = {
     siblingHint: 'Session length stays the same. Includes 1 retouched photo of the sibling, 1 retouched photo together and one 6x4 print (first sibling €35, each further sibling €30).',
     babyTileGuide: (price) => `<b>Planning family photos as well? We recommend a Studio session.</b><ul><li>Everyone is in focus — photos with family need no extra retouching fee</li><li>Free choice of composition and group size (Studio Basic €${price} for 2 people, +€30 per extra person)</li><li>A4 print included · free 100-day / first-birthday table setup</li><li>100-day and first-birthday sessions get a relaxed 45 minutes</li><li>Grandparents are welcome too</li></ul>`,
     babyTileStudioBtn: 'See Studio sessions',
+    babyLineGuide: (pb, pbasic, pplus) => `<b>Every 100-Day & 1st Birthday package includes the table setup and a baby hanbok free of charge.</b><ul><li>Baby Only €${pb} — baby alone, 3 retouched photos · three 6x4 prints</li><li>Basic €${pbasic} — 3 people (baby + 2), 1 family + 4 baby photos retouched · 1× A4 + 4× 6x4 · props for the doljabi</li><li>Plus €${pplus} — 3 people, 2 family + 6 baby photos retouched · 2× A4 + 6× 6x4 · 2 backgrounds · 3 baby outfits</li></ul>You get as many prints as retouched photos and choose which shots become A4 during selection. Each extra person (siblings, grandparents) €30, each extra retouched photo €15.`,
+    babyLineUpsell: (price) => `For a 100-day or first-birthday shoot we recommend our <b>100 Days & 1st Birthday packages</b>: the table setup and baby hanbok are free, and Basic (€${price}, 3 people) includes family photos. Profile sessions do not include the table or hanbok.`,
+    babyLineBtn: 'See 100 Days & 1st Birthday',
     siblingTileGuide: '<b>A session just for the kids together.</b> All aged 13 or under · 45-minute shoot · 1 background · 1 outfit · 4 retouched photos · prints: 1× A4 + 2× 6x4. No photos with parents and no table setup — for a 100-day or first-birthday baby, please book under "100 Days & 1st Birthday" or "Studio".',
     studioFamilyLabel: 'Family members',
     studioFamilyPlaceholder: 'e.g. 2 parents + 2 children',
@@ -1384,6 +1416,9 @@ const COPY = {
     siblingHint: 'Die Shooting-Dauer bleibt gleich. Inklusive 1 retuschiertes Einzelfoto, 1 retuschiertes gemeinsames Foto und 1 Abzug 10x15 (erstes Geschwisterkind 35 €, jedes weitere 30 €).',
     babyTileGuide: (price) => `<b>Sie möchten auch Familienfotos? Dann empfehlen wir ein Studio-Shooting.</b><ul><li>Alle stehen im Mittelpunkt – Fotos mit Familie ohne Retusche-Aufpreis</li><li>Freie Wahl von Bildaufbau und Personenzahl (Studio Basic ${price} € für 2 Personen, +30 € je weitere Person)</li><li>A4-Abzug inklusive · Tischdeko zum 100. Tag / 1. Geburtstag gratis</li><li>100-Tage- und Geburtstags-Shootings dauern entspannte 45 Minuten</li><li>Großeltern sind herzlich willkommen</li></ul>`,
     babyTileStudioBtn: 'Studio-Shootings ansehen',
+    babyLineGuide: (pb, pbasic, pplus) => `<b>Alle Pakete zum 100. Tag & 1. Geburtstag enthalten Tischaufbau und Baby-Hanbok kostenlos.</b><ul><li>Nur Baby ${pb} € – Baby allein, 3 retuschierte Fotos · 3 Abzüge 10x15</li><li>Basic ${pbasic} € – 3 Personen (Baby + 2), 1 Familien- + 4 Babyfotos retuschiert · 1× A4 + 4× 10x15 · Requisiten fürs Doljabi</li><li>Plus ${pplus} € – 3 Personen, 2 Familien- + 6 Babyfotos retuschiert · 2× A4 + 6× 10x15 · 2 Hintergründe · 3 Baby-Outfits</li></ul>Sie erhalten so viele Abzüge wie retuschierte Fotos und wählen bei der Auswahl selbst, welche als A4 gedruckt werden. Jede weitere Person (Geschwister, Großeltern) 30 €, jedes weitere retuschierte Foto 15 €.`,
+    babyLineUpsell: (price) => `Für den 100. Tag oder 1. Geburtstag empfehlen wir die <b>Pakete zum 100. Tag & 1. Geburtstag</b>: Tischaufbau und Baby-Hanbok sind kostenlos, und Basic (${price} €, 3 Personen) enthält Familienfotos. Profil-Shootings enthalten keinen Tisch und keinen Hanbok.`,
+    babyLineBtn: '100 Tage & 1. Geburtstag ansehen',
     siblingTileGuide: '<b>Ein Shooting nur für die Kinder.</b> Alle bis 13 Jahre · 45 Minuten · 1 Hintergrund · 1 Outfit · 4 retuschierte Fotos · Abzüge: 1× A4 + 2× 10x15. Keine Fotos mit Eltern und keine Tischdeko – für ein Baby zum 100. Tag oder 1. Geburtstag bitte unter „100 Tage & 1. Geburtstag" oder „Studio" buchen.',
     studioFamilyLabel: 'Familienmitglieder',
     studioFamilyPlaceholder: 'z. B. 2 Eltern + 2 Kinder',
@@ -1827,8 +1862,10 @@ function normalizeInitData(initData) {
 function getVisibleProductsForSelectedGroup(initData = state.init) {
   const products = getInitProducts(initData);
   if (!state.selectedGroup) return [];
-  const filter = GROUP_META[state.tileKey]?.productFilter;
-  return products.filter((item) => item.g === state.selectedGroup && (!filter || filter(item)));
+  const tileMeta = GROUP_META[state.tileKey] || {};
+  const filter = tileMeta.productFilter;
+  // anyGroup 타일(백일·돌)은 상품을 고르면 selectedGroup 이 그 상품 그룹으로 바뀐다 — 그룹으로 거르면 상품이 사라진다
+  return products.filter((item) => (tileMeta.anyGroup || item.g === state.selectedGroup) && (!filter || filter(item)));
 }
 
 function syncSelectedProductWithInitData() {
@@ -3417,7 +3454,8 @@ function renderGroups() {
   els.groupGrid.innerHTML = groups.map((groupKey) => {
     const meta = GROUP_META[groupKey];
     const label = meta.label[state.lang] || meta.label.ko;
-    const sub = meta.sub?.[state.lang] || meta.sub?.ko || '';
+    const subSrc = (hasBabyLineProducts() && meta.subNext) || meta.sub;
+    const sub = subSrc?.[state.lang] || subSrc?.ko || '';
     const facts = GROUP_QUICK_FACTS[groupKey] || GROUP_QUICK_FACTS[meta.realGroup] || {};
     const isSelected = state.tileKey
       ? state.tileKey === groupKey
@@ -3450,7 +3488,7 @@ const FAMEVT_PRODUCT_IDS = ['amtp', 'amtv', 'amtpr', 'amtvr', 'amtpp', 'amtvp', 
 function getGroupProducts(groupKey) {
   const tileMeta = GROUP_META[groupKey] || {};
   const realKey = tileMeta.realGroup || groupKey;
-  let list = (state.init?.products || []).filter((product) => product?.g === realKey);
+  let list = (state.init?.products || []).filter((product) => product && (tileMeta.anyGroup || product.g === realKey));
   if (tileMeta.productFilter) list = list.filter(tileMeta.productFilter);
   if (groupKey === 'famevt') list = list.filter((product) => FAMEVT_PRODUCT_IDS.includes(product.id));
   if (groupKey === 'b2b') list = []; // 상담형 — 가격/시간 메타는 "상담 견적/유동적" 폴백
@@ -3573,7 +3611,7 @@ function placeBabyTypeField() {
       && anchor.nextElementSibling !== els.babyTypeField) {
     anchor.insertAdjacentElement('afterend', els.babyTypeField);
   }
-  els.babyTypeHint?.classList.toggle('hidden-field', !bySurvey);
+  els.babyTypeHint?.classList.toggle('hidden-field', !bySurvey || isBabyLineProduct());   // 라인은 '백일/돌' 분위기가 자동
 }
 
 /* 분위기에서 백일/돌을 막 고른 순간, 이어서 답해야 할 칸으로 시선을 옮겨 준다.
@@ -3622,7 +3660,10 @@ function renderTileGuide() {
   if (!el) return;
   const copy = getCopy();
   let html = '';
-  if (state.tileKey === 'baby') {
+  if (state.tileKey === 'baby' && hasBabyLineProducts()) {
+    const price = (id) => formatEuroAmount(Number((state.init?.products || []).find((item) => item?.id === id)?.p || 0));
+    html = copy.babyLineGuide(price('bdb'), price('bd'), price('bdp'));
+  } else if (state.tileKey === 'baby') {
     const sb = (state.init?.products || []).find((item) => item?.id === 'sb');
     html = Number(sb?.p) > 0 ? copy.babyTileGuide(formatEuroAmount(Number(sb.p))) : '';
     if (html) html += `<button type="button" class="ghost-btn" data-tile-jump="stud">${escapeHtml(copy.babyTileStudioBtn)}</button>`;
@@ -3874,9 +3915,14 @@ function renderStepWarnings() {
 }
 
 function renderSurveyChips() {
-  const allowBabySurvey = state.selectedProduct?.g === 'stud' || state.selectedProduct?.g === 'snap';
+  /* 2027 예약부터 스튜디오의 '백일/돌'은 백일·돌 라인에서만(사장님 2026-12-09) — 라인 상품은 칩이 켜진 채 잠긴다. */
+  const product = state.selectedProduct;
+  const lockBabySurvey = isBabyLineProduct(product);
+  const allowBabySurvey = product?.g === 'snap' || (product?.g === 'stud' && (lockBabySurvey || !hasBabyLineProducts()));
   if (!allowBabySurvey) {
     state.surveyKeys = state.surveyKeys.filter((key) => key !== 'baby');
+  } else if (lockBabySurvey && !state.surveyKeys.includes('baby')) {
+    state.surveyKeys.push('baby');
   }
   const surveyItems = SURVEY_META.filter((item) => {
     if (item.key !== 'baby') return true;
@@ -3890,6 +3936,7 @@ function renderSurveyChips() {
   els.surveyGrid.querySelectorAll('[data-survey]').forEach((button) => {
     button.addEventListener('click', () => {
       const key = button.dataset.survey;
+      if (key === 'baby' && lockBabySurvey) return;   // 백일·돌 라인은 백일/돌이 전제
       const index = state.surveyKeys.indexOf(key);
       if (index >= 0) state.surveyKeys.splice(index, 1);
       else {
@@ -4048,8 +4095,7 @@ function getPreviewQuote() {
       total = roundCurrency(total - familyDiscount);
     }
   }
-  else if (item.t === 'group' && people > 2) total += (people - 2) * 30;
-  else if (item.t === 'snap' && people > 2) total += (people - 2) * 30;
+  else if (getExtraPeopleFee(item, people) > 0) total += getExtraPeopleFee(item, people);   // 기본 인원(라인 1/3)·5인+ 10% — 서버와 같은 식
   else if (item.t === 'snap' && people === 1) total -= 30;
 
   const weekendSurcharge = getWeekendSurcharge(item, state.selectedDate);
@@ -4120,7 +4166,7 @@ function getPreviewQuote() {
   // 서버 calculateQuote_ 와 같은 규칙: 백일·돌 스튜디오 Basic 45분 (형제 옵션은 시간 추가 없음)
   const duration = item.t === 'passport'
     ? passportDurationMin(people)
-    : Math.max(Number(item.d || 0), item.id === 'sb' && isBabyBirthdayType(getActiveBabyType(item)) ? 45 : 0);
+    : Math.max(Number(item.d || 0), item.id === 'sb' && !hasBabyLineProducts() && isBabyBirthdayType(getActiveBabyType(item)) ? 45 : 0);   // 2027 예약은 라인으로
   const prep = Number(item.prep || 0);
   return {
     itemId: item.id,
@@ -4159,6 +4205,14 @@ function renderBabyStudioUpsell() {
   const el = els.babyStudioUpsell;
   if (!el) return;
   const show = !isBabyTile() && state.selectedProduct?.g === 'prof' && state.ageGroup === 'baby' && isBabyBirthdayType(state.babyType);
+  if (hasBabyLineProducts()) {   // 2027 — 백일·돌은 라인으로 안내(상차림·한복 무료는 라인만)
+    const bd = (state.init?.products || []).find((item) => item?.id === 'bd');
+    const price = Number(bd?.p || 0);
+    el.classList.toggle('hidden-field', !(show && price > 0));
+    el.innerHTML = show && price > 0 ? `${getCopy().babyLineUpsell(formatEuroAmount(price))} <button type="button" class="ghost-btn" data-tile-jump="baby">${escapeHtml(getCopy().babyLineBtn)}</button>` : '';
+    el.querySelector('[data-tile-jump]')?.addEventListener('click', () => selectGroup('baby'));
+    return;
+  }
   const sb = (state.init?.products || []).find((item) => item?.id === 'sb');
   const price = Number(sb?.p || 0);
   el.classList.toggle('hidden-field', !(show && price > 0));
@@ -4710,6 +4764,7 @@ function getPeopleCount() {
 
 function getDefaultPeopleForProduct(product) {
   if (!product) return 1;
+  if (isBabyLineProduct(product)) return BABY_LINE_BASE_PEOPLE[product.id] || 1;
   if (product.g === 'stud' || product.g === 'snap') return 2;
   return 1;
 }
@@ -4729,10 +4784,8 @@ function getPeopleOptionLabel(count, product) {
       ? `${count} ${count > 1 ? 'Personen' : 'Person'}`
       : `${count}${copy.peopleUnit}`;
   if (!product) return baseLabel;
-  let surcharge = 0;
-  if (product.t === 'group' && count > 2) surcharge = (count - 2) * 30;
-  if (product.t === 'snap' && count > 2) surcharge = (count - 2) * 30;
-  if (surcharge > 0) return `${baseLabel} (+€${surcharge})`;
+  const surcharge = getExtraPeopleFee(product, count);
+  if (surcharge > 0) return `${baseLabel} (+€${formatEuroAmount(surcharge)})`;
   return baseLabel;
 }
 
@@ -4835,6 +4888,32 @@ function renderBusinessOptions() {
 
 function getPeoplePricingNote(product, people) {
   if (!product) return '';
+  const groupDiscountNote = (hasBabyLineProducts() && people >= 5)
+    ? (state.lang === 'en' ? ' 5+ people: 10% off the extra person fee.' : state.lang === 'de' ? ' Ab 5 Personen: 10 % Rabatt auf den Personenaufpreis.' : ' 5인 이상이라 인원 추가비 10% 할인이 적용됐어요.')
+    : '';
+  if (isBabyLineProduct(product)) {
+    const base = BABY_LINE_BASE_PEOPLE[product.id] || 1;
+    const extra = getExtraPeopleFee(product, people);
+    if (extra > 0) {
+      return (state.lang === 'en'
+        ? `${people} people selected: +€${formatEuroAmount(extra)} extra person fee applied.`
+        : state.lang === 'de'
+          ? `${people} Personen gewählt: Aufpreis +€${formatEuroAmount(extra)} angewendet.`
+          : `${people}명 선택: 인원 추가비 €${formatEuroAmount(extra)}가 반영되었습니다.`) + groupDiscountNote;
+    }
+    if (base === 1) {
+      return state.lang === 'en'
+        ? 'Base price is for the baby alone. Parents or siblings joining: +€30 per person (retouching a family photo: +€15 per photo at selection). With the family, the Basic package is usually better value.'
+        : state.lang === 'de'
+          ? 'Der Grundpreis gilt nur fürs Baby. Eltern oder Geschwister dazu: +€30 pro Person (Retusche eines Familienfotos: +€15 pro Foto bei der Auswahl). Mit Familie ist das Basic-Paket meist günstiger.'
+          : '기본가는 아기 혼자 기준이에요. 부모님·형제가 함께 찍으면 1인당 €30 (가족컷 보정은 셀렉 때 1장당 €15). 가족과 함께라면 베이직이 더 유리해요.';
+    }
+    return state.lang === 'en'
+      ? `Base price includes ${base} people (baby + 2). Each additional person (siblings, grandparents): +€30.`
+      : state.lang === 'de'
+        ? `Der Grundpreis gilt für ${base} Personen (Baby + 2). Jede weitere Person (Geschwister, Großeltern): +€30.`
+        : `기본가는 ${base}인 기준(아기 + 보호자 2)이에요. 형제·조부모 등 1인 추가마다 €30.`;
+  }
   if (product.t === 'group') {
     if (people <= 2) {
       return state.lang === 'en'
@@ -4843,12 +4922,12 @@ function getPeoplePricingNote(product, people) {
           ? 'Der Grundpreis gilt für bis zu 2 Personen. Ab der 3. Person: +€30 pro Person.'
           : '기본가는 2인 기준입니다. 3인부터 1인당 €30가 추가됩니다.';
     }
-    const extra = (people - 2) * 30;
-    return state.lang === 'en'
+    const extra = formatEuroAmount(getExtraPeopleFee(product, people));
+    return (state.lang === 'en'
       ? `${people} people selected: +€${extra} extra person fee applied.`
       : state.lang === 'de'
         ? `${people} Personen gewählt: Aufpreis +€${extra} angewendet.`
-        : `${people}명 선택: 인원 추가비 €${extra}가 반영되었습니다.`;
+        : `${people}명 선택: 인원 추가비 €${extra}가 반영되었습니다.`) + groupDiscountNote;
   }
   if (product.t === 'snap') {
     if (people === 2) {
@@ -4865,12 +4944,12 @@ function getPeoplePricingNote(product, people) {
           ? 'Outdoor-Einzelbuchung: Rabatt -30€ angewendet.'
           : '야외스냅 1인 할인 -€30이 적용되었습니다.';
     }
-    const extra = (people - 2) * 30;
-    return state.lang === 'en'
+    const extra = formatEuroAmount(getExtraPeopleFee(product, people));
+    return (state.lang === 'en'
       ? `${people} people selected: +€${extra} extra person fee applied.`
       : state.lang === 'de'
         ? `${people} Personen gewählt: Aufpreis +€${extra} angewendet.`
-        : `${people}명 선택: 인원 추가비 €${extra}가 반영되었습니다.`;
+        : `${people}명 선택: 인원 추가비 €${extra}가 반영되었습니다.`) + groupDiscountNote;
   }
   if (product.g === 'pass') {
     return state.lang === 'en'
@@ -5612,6 +5691,10 @@ async function selectProduct(productId) {
   state.siblingCount = 0;
   if (isBabyTile()) {   // 백일·돌 타일 — 연령은 영유아로 고정, 백일/돌은 고객이 고른다
     state.ageGroup = 'baby';
+    state.babyType = '';
+  }
+  if (isBabyLineProduct()) {   // 2027 백일·돌 라인 — '백일/돌' 분위기를 켠 채 시작(상차림·아기 이름·재촬영 동의가 이 키로 돈다), 백일/돌은 고객이 고른다
+    state.surveyKeys = ['baby'];
     state.babyType = '';
   }
   state.bgColors = [];
@@ -7359,19 +7442,22 @@ function resetBookingFlow() {
 // 독일어 성공 가이드 — 그룹별 핵심 안내 (한/영 상세 가이드의 컴팩트 독일어판)
 /* 돌상·백일상 + 아기 한복 안내. ko/en/de 한 곳에서 만든다 — 예전엔 한국어만 상세하고
    영어는 한 줄, 독일어는 아예 없었다(독일어 성공화면이 별도 함수라 이 블록이 안 붙었다).
-   무료 범위: 스튜디오 전 상품 + 프로필 프로페셔널. 스냅·프로필 Basic/Business 는 미포함(사장님 확인 2026-10-23).
+   무료 범위(2026 예약): 스튜디오 전 상품 + 프로필 프로페셔널. 스냅·프로필 Basic/Business 는 미포함(사장님 확인 2026-10-23).
    한복은 아기 촬영 전부 무료 대여지만 **스튜디오 내 착용만** — 외부 반출이 안 되므로
    야외·홈 스냅은 고객이 직접 준비해야 한다. */
 function buildDolTableGuideHtml(product, lang, hasBabyBirthday) {
   const g = String(product?.g || '');
-  if (!hasBabyBirthday || !(g === 'stud' || g === 'snap' || g === 'prof')) return '';
-  const dolFree = g === 'stud' || product.id === 'pp';
-  const hanbokFree = g === 'stud' || g === 'prof';   // 스튜디오 촬영에서만 대여 가능
+  const line = isBabyLineProduct(product);
+  if (!(hasBabyBirthday || line) || !(g === 'stud' || g === 'snap' || g === 'prof')) return '';
+  /* 2027 예약부터 상차림·한복 무료 = 백일·돌 라인만(서버 _dolIncluded_ 와 같은 규칙). 2026 은 옛 규칙. */
+  const era27 = hasBabyLineProducts();
+  const dolFree = line || (!era27 && (g === 'stud' || product.id === 'pp'));   // 2026: 스튜디오 전 상품 + 프로페셔널, 스냅 제외(사장님 2026-10-23)
+  const hanbokFree = line || (!era27 && (g === 'stud' || g === 'prof'));   // 스튜디오 촬영에서만 대여 가능
   const L = lang === 'de' ? 'de' : lang === 'en' ? 'en' : 'ko';
   const T = {
     ko: {
       title: dolFree ? '🎂 돌상/백일상 무료 셋팅 안내' : '🎂 돌상/백일상 셋팅 안내',
-      lead: (dolFree ? '돌상/백일상은 기본 구성으로 무료 셋팅해 드립니다.' : '무료 돌상/백일상 셋팅은 <b>스튜디오 상품과 프로필 프로페셔널</b>에서 제공됩니다. 현재 선택하신 상품에는 포함되지 않으니, 돌상/백일상을 원하시면 스튜디오 상품이나 프로필 프로페셔널로 예약해 주세요.') + ' 기본 셋팅은 촬영용 연출 목적이며 음식 제공이나 식사 형태의 돌잔치는 포함되지 않습니다.',
+      lead: (dolFree ? '돌상/백일상은 기본 구성으로 무료 셋팅해 드립니다.' : (era27 ? '무료 상차림·아기 한복은 <b>\'백일 · 돌\' 상품</b>(아기 단독·베이직·플러스)에만 포함됩니다. 현재 선택하신 상품에는 포함되지 않으니, 원하시면 백일·돌 상품으로 예약해 주세요.' : '무료 돌상/백일상 셋팅은 <b>스튜디오 상품과 프로필 프로페셔널</b>에서 제공됩니다. 현재 선택하신 상품에는 포함되지 않으니, 돌상/백일상을 원하시면 스튜디오 상품이나 프로필 프로페셔널로 예약해 주세요.')) + ' 기본 셋팅은 촬영용 연출 목적이며 음식 제공이나 식사 형태의 돌잔치는 포함되지 않습니다.',
       incT: '포함 항목',
       inc: (dolFree ? ['돌상 테이블 기본 구성 및 소품 연출', '배경과 톤에 맞춘 기본 배치'] : [])
         .concat(hanbokFree ? ['<b>아기 한복 무료 대여</b> — 스튜디오 안에서 착용하며, 외부 반출은 어렵습니다'] : []),
@@ -7385,7 +7471,7 @@ function buildDolTableGuideHtml(product, lang, hasBabyBirthday) {
     },
     en: {
       title: dolFree ? '🎂 Dol / 100-Day Table — included' : '🎂 Dol / 100-Day Table Setup',
-      lead: (dolFree ? 'A dol / 100-day table setup is included at no extra cost.' : 'The free dol / 100-day table setup is included with <b>Studio packages and Profile Professional</b>. It is not part of the package you selected — please book a Studio package or Profile Professional if you would like it.') + ' The setup is styled for photography; catering or a full birthday banquet is not included.',
+      lead: (dolFree ? 'A dol / 100-day table setup is included at no extra cost.' : (era27 ? 'The free table setup and baby hanbok come only with the <b>100 Days & 1st Birthday packages</b>. They are not part of the package you selected — please book one of those packages if you would like them.' : 'The free dol / 100-day table setup is included with <b>Studio packages and Profile Professional</b>. It is not part of the package you selected — please book a Studio package or Profile Professional if you would like it.')) + ' The setup is styled for photography; catering or a full birthday banquet is not included.',
       incT: 'Included',
       inc: (dolFree ? ['Table setup with basic props and styling', 'Arrangement matched to the backdrop and tone'] : [])
         .concat(hanbokFree ? ['<b>Baby hanbok rental, free of charge</b> — worn at the studio; it cannot be taken off site'] : []),
@@ -7399,7 +7485,7 @@ function buildDolTableGuideHtml(product, lang, hasBabyBirthday) {
     },
     de: {
       title: dolFree ? '🎂 Dol- / 100-Tage-Tisch — inklusive' : '🎂 Dol- / 100-Tage-Tisch',
-      lead: (dolFree ? 'Die Dekoration für den Dol- bzw. 100-Tage-Tisch ist ohne Aufpreis enthalten.' : 'Der kostenlose Dol- / 100-Tage-Tisch ist in den <b>Studio-Paketen und in Profil Professional</b> enthalten. In Ihrem gewählten Paket ist er nicht dabei — bitte buchen Sie ein Studio-Paket oder Profil Professional, wenn Sie ihn möchten.') + ' Die Dekoration dient der Aufnahme; Catering oder ein vollständiges Festessen sind nicht enthalten.',
+      lead: (dolFree ? 'Die Dekoration für den Dol- bzw. 100-Tage-Tisch ist ohne Aufpreis enthalten.' : (era27 ? 'Kostenloser Tischaufbau und Baby-Hanbok gehören nur zu den <b>Paketen zum 100. Tag & 1. Geburtstag</b>. In Ihrem gewählten Paket sind sie nicht dabei — bitte buchen Sie eines dieser Pakete, wenn Sie sie möchten.' : 'Der kostenlose Dol- / 100-Tage-Tisch ist in den <b>Studio-Paketen und in Profil Professional</b> enthalten. In Ihrem gewählten Paket ist er nicht dabei — bitte buchen Sie ein Studio-Paket oder Profil Professional, wenn Sie ihn möchten.')) + ' Die Dekoration dient der Aufnahme; Catering oder ein vollständiges Festessen sind nicht enthalten.',
       incT: 'Enthalten',
       inc: (dolFree ? ['Tischdekoration mit Grundausstattung und Requisiten', 'Abstimmung auf Hintergrund und Bildton'] : [])
         .concat(hanbokFree ? ['<b>Kostenloser Hanbok-Verleih für das Kind</b> — Tragen im Studio; eine Mitnahme nach außen ist nicht möglich'] : []),
@@ -7514,8 +7600,16 @@ function getPartnersForSuccess(payload) {
 /* 프로필 Basic/Business·스냅 상세의 한 줄 — 무료 돌상/백일상은 스튜디오 상품과 프로페셔널만이라는 것을 **고르는 단계**에서 알린다.
    성공 화면·메일과 같은 규칙(사장님 확인 2026-09-05, 스냅 제외 2026-10-23). 상품설정 시트 문구는 안 건드린다. */
 function getDolHintHtml(product) {
+  if (product && hasBabyLineProducts() && !isBabyLineProduct(product) && ['prof', 'stud', 'snap'].includes(String(product.g || '')) && product.id !== 'sib') {
+    const next = {
+      ko: '상차림·아기 한복 무료는 \'백일 · 돌\' 상품에만 포함됩니다.',
+      en: 'The free table setup and baby hanbok come only with the 100 Days & 1st Birthday packages.',
+      de: 'Kostenloser Tischaufbau und Baby-Hanbok nur in den Paketen zum 100. Tag & 1. Geburtstag.'
+    };
+    return `<div class="detail-copy partner-hint">${escapeHtml(next[state.lang === 'en' || state.lang === 'de' ? state.lang : 'ko'])}</div>`;
+  }
   const g = String(product?.g || '');
-  if (!product || !(g === 'snap' || (g === 'prof' && product.id !== 'pp'))) return '';
+  if (!product || !(g === 'snap' || (g === 'prof' && product.id !== 'pp'))) return '';   // 2026 규칙: 스냅·프로필 Basic/Business 미포함
   const copy = {
     ko: '돌상/백일상 셋팅은 스튜디오 상품과 프로필 프로페셔널에서 무료로 제공됩니다. 이 상품에는 포함되지 않습니다.',
     en: 'The dol / 100-day table is included free with Studio packages and Profile Professional. It is not included in this product.',
@@ -7547,7 +7641,7 @@ function buildPartnerSectionHtml(payload) {
   const isBabyCtx = !!(payload.surveyKeys?.includes('baby') || payload.babyType === 'baekil' || payload.babyType === 'dol'
     || /돌\s*촬영|돌상|돌잔치|백일|1st\s*Birthday|1\.\s*Geburtstag|100.?day/i.test(babyText));
   /* 무료 제공이 있는 스튜디오 계열에서만 붙인다 — 돌잔치 출장(biz)은 고객이 직접 준비한다. */
-  const babyNote = (isBabyCtx && ['stud', 'snap', 'prof'].includes(String(p?.g || '')))
+  const babyNote = (isBabyCtx && ['stud', 'snap', 'prof'].includes(String(p?.g || '')) && (!hasBabyLineProducts() || isBabyLineProduct(p)))   // 2027 = 라인만 무료
     ? `<p class="partner-note" style="margin:0 0 10px;">${escapeHtml(PARTNER_BABY_NOTE[lang])}</p>` : '';
   const rows = list.map((p) => {
     const desc = (lang === 'en' ? p.descEn : lang === 'de' ? p.descDe : p.descKo) || p.descKo || '';

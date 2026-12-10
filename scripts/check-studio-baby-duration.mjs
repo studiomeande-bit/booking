@@ -31,6 +31,10 @@ const PRODUCTS = [
   { id: 'sb', g: 'stud', t: 'group', p: 170, d: 30, prep: 15, nameKo: '스튜디오 Basic' },
   { id: 'sp', g: 'stud', t: 'group', p: 240, d: 60, prep: 15, nameKo: '스튜디오 Plus' },
   { id: 'sbd', g: 'stud', t: 'group', p: 200, d: 45, prep: 15, nameKo: '백일·돌 스튜디오', nameEn: '100 Days & 1st Birthday Studio', nameDe: 'Studio 100. Tag & 1. Geburtstag' },
+  { id: 'bdb', g: 'stud', t: 'group', p: 150, d: 45, prep: 30, nameKo: '백일·돌 아기 단독', nameEn: '100 Days & 1st Birthday Baby Only', nameDe: '100 Tage & 1. Geburtstag Nur Baby' },
+  { id: 'bd', g: 'stud', t: 'group', p: 270, d: 45, prep: 30, nameKo: '백일·돌 베이직', nameEn: '100 Days & 1st Birthday Basic', nameDe: '100 Tage & 1. Geburtstag Basic' },
+  { id: 'bdp', g: 'stud', t: 'group', p: 370, d: 60, prep: 30, nameKo: '백일·돌 플러스', nameEn: '100 Days & 1st Birthday Plus', nameDe: '100 Tage & 1. Geburtstag Plus' },
+  { id: 'ob', g: 'snap', t: 'snap', p: 150, d: 60, prep: 15, nameKo: '야외/홈스냅 Basic' },
   { id: 'pb', g: 'prof', t: 'single', p: 65, d: 15, prep: 15, nameKo: '프로필 Basic' },
   { id: 'pp', g: 'prof', t: 'single', p: 155, d: 60, prep: 15, nameKo: '프로필 Professional' },
   { id: 'wp', g: 'wed', t: 'single', p: 650, d: 240, prep: 60, nameKo: '프리웨딩 Plus' },
@@ -41,7 +45,7 @@ function getCachedProducts_(){return ${JSON.stringify(PRODUCTS)};}
 function getPromoProducts_(){return [];} function getTfpProducts_(){return [];}
 function getSettingsMap_(){return {return_discount:'10'};}
 function getProductById_(id){return getCachedProducts_().find(function(p){return p.id===id;});}
-return {calculateQuote_,getRetouchInfo_,getBookingPricedAt_,getCustomerProducts_,getBookingDurationMinFromRow_,getBookingFootprintMinFromRow_,_bookingQuoteContextFromRow_,getSelectProductKey_,getSelectIncludedPrintQuota_,BOOKING_COL,CONFIG};`)();
+return {_dolIncluded_,isPublicBookingProduct_,getStudioBabyShootMin_,calculateQuote_,getRetouchInfo_,getBookingPricedAt_,getCustomerProducts_,getBookingDurationMinFromRow_,getBookingFootprintMinFromRow_,_bookingQuoteContextFromRow_,getSelectProductKey_,getSelectIncludedPrintQuota_,BOOKING_COL,CONFIG};`)();
 let fail = 0;
 const ok = (c, label, got) => { if (c) return; fail++; console.error(`  ✗ ${label}${got === undefined ? '' : ` — 실제: ${JSON.stringify(got)}`}`); };
 const row = (group, product, memo, people = 3, extra = '') => {
@@ -158,6 +162,43 @@ ok(/const base=getScheduledBasePrice_\(item,getBookingPricedAt_\(row\)\);/.test(
 ok(/priceAsOf:getBookingPricedAt_\(row\)\}\);/.test(gs), '인보이스 엔진 견적도 priceAsOf 를 넘김');
 const pub = readFileSync(join(ROOT, 'appscript-public/Public.gs'), 'utf8');
 ok(/function getScheduledBasePrice_\(/.test(pub) && /function getCustomerProducts_\(\)\{\n  return getCachedProducts_\(\)\.filter\(isPublicBookingProduct_\)\.map/.test(pub), 'Public.gs 에 2027 가격표 포함(재생성 필요: build-public-api) — 예약 화면 카탈로그·견적은 셔틀이 계산');
+
+// ── 2027 백일·돌 라인(사장님 2026-12-09): bdb 아기 단독 €150(1인) · bd 베이직 €270(3인) · bdp 플러스 €370(3인), 추가 1인 €30 ──
+const inCat = (today, id) => { globalThis.__today = today; try { return M.getCustomerProducts_().some((x) => x.id === id); } finally { globalThis.__today = ''; } };
+for (const id of ['bdb', 'bd', 'bdp']) {
+  ok(!inCat('2026-12-31', id) && inCat('2027-01-01', id), `${id}: 2026-12-31 카탈로그에 없음 → 2027-01-01 있음`);
+}
+for (const [id, people, want] of [['bdb', 1, 150], ['bdb', 3, 210], ['bd', 3, 270], ['bd', 4, 300], ['bdp', 3, 370], ['bdp', 4, 400]]) {
+  const q = at('2027-01-05', { itemId: id, people, date: '2027-02-10', babyType: 'dol' });
+  ok(q.totalPrice === want, `${id} ${people}인 = €${want}`, q.totalPrice);
+}
+for (const [id, shoot] of [['bdb', 45], ['bd', 45], ['bdp', 60]]) {
+  const q = at('2027-01-05', { itemId: id, people: 3, date: '2027-02-10' });
+  ok(q.shootDuration === shoot && q.totalDuration === shoot + 30, `${id} 촬영 ${shoot} · 슬롯 ${shoot + 30}(준비 15 + 상차림 15)`, [q.shootDuration, q.totalDuration]);
+}
+// 5인 이상 = 추가비 전체 10% 할인(2027 예약부터)
+for (const [today, id, people, want] of [['2027-01-05', 'sb', 5, 170 + 81], ['2027-01-05', 'sb', 4, 170 + 60], ['2026-12-20', 'sb', 5, 170 + 90], ['2027-01-05', 'bd', 5, 270 + 54], ['2027-01-05', 'bdb', 5, 150 + 108], ['2027-01-05', 'ob', 6, 150 + 108]]) {
+  const q = at(today, { itemId: id, people, date: '2027-02-10' });
+  ok(q.totalPrice === want, `${id} ${people}인 예약 ${today} = €${want}`, [q.totalPrice, q.largeGroupDiscount]);
+}
+// sb 45분 규칙은 2026 에 받은 예약만 — 2027 예약 sb+돌 = 30, 12월 예약 행은 2027 에 재동기화해도 45
+ok(at('2027-01-05', { itemId: 'sb', people: 3, date: '2027-02-10', babyType: 'dol' }).shootDuration === 30, '2027 예약 sb+돌 = 30분');
+const decRow = row('stud', '스튜디오 Basic', '[돌촬영]', 3); decRow[M.BOOKING_COL['동의시각']] = '2026-12-20 10:00:00';
+globalThis.__today = '2027-02-01';
+ok(M.getBookingDurationMinFromRow_(decRow, 60) === 45, '12월 예약 sb 돌 행 = 2027 재동기화에도 45', M.getBookingDurationMinFromRow_(decRow, 60));
+globalThis.__today = '';
+// 상차림·한복 무료 = 2027 예약부터 라인만
+for (const [g, id, pricedAt, want] of [['stud', 'sb', '2026-12-15', true], ['stud', 'sb', '2027-01-02', false], ['prof', 'pp', '2026-12-15', true], ['prof', 'pp', '2027-01-02', false], ['snap', 'ob', '2027-01-02', false], ['stud', 'bd', '2027-01-02', true], ['stud', 'bdb', '2027-01-02', true]]) {
+  ok(M._dolIncluded_(g, { id }, '', pricedAt) === want, `상차림 무료 ${id} 예약 ${pricedAt} = ${want}`, M._dolIncluded_(g, { id }, '', pricedAt));
+}
+// 셀렉: 포함 보정 3/5/8 · 인화 = 보정 장수
+for (const [name, n, quota] of [['백일·돌 아기 단독', 3, 'basic_10x15×3'], ['백일·돌 베이직', 5, 'basic_a4×1,basic_10x15×4'], ['백일·돌 플러스', 8, 'basic_a4×2,basic_10x15×6']]) {
+  ok(M.getRetouchInfo_('stud', name, '2027-01-05').count === n && M.getRetouchInfo_('stud', name, '2027-01-05').price === 15, `${name} 보정 ${n}장 · 추가 €15`, M.getRetouchInfo_('stud', name, '2027-01-05'));
+  const q = M.getSelectIncludedPrintQuota_('stud', name).map((x) => `${x.id}×${x.qty}`).join(',');
+  ok(q === quota, `${name} 인화 ${quota}`, q);
+}
+ok(M.getSelectProductKey_('stud', '백일·돌 플러스 (옛 이름)') === 'bdp' && M.getSelectProductKey_('stud', '100 Tage & 1. Geburtstag Nur Baby x') === 'bdb', '이름 폴백 → bdp/bdb');
+ok(/inkl\. '\+bp\+/.test(gs), '인보이스 기본 인원 줄 = 상품 기본 인원(라인 1/3)');
 
 if (fail) { console.error(`check-studio-baby-duration: ${fail}건 실패`); process.exit(1); }
 console.log('check-studio-baby-duration: OK (견적·행 재동기화 두 경로 45분 일치, 2027 가격표 = 예약 받은 때 기준)');

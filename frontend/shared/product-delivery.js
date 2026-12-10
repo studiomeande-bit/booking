@@ -94,6 +94,38 @@ export const PRODUCT_DELIVERY_SPECS = [
     retouchCount: 3,
     prints: [{ id: BASIC_10X15_ID, qty: 3, label: PRINT_SIZE_LABELS.basic10x15 }]
   },
+  /* 2027 백일·돌 라인(사장님 2026-12-09) — Code.gs SELECT_INCLUDED_PRINT_QUOTA_BY_PRODUCT_ bdb/bd/bdp 와 같아야 한다(게이트).
+     인화 장수 = 보정 장수, A4 로 뽑을 컷은 고객이 셀렉에서 고른다. sb 보다 앞(별칭은 첫 일치). */
+  {
+    id: 'bdb',
+    group: 'stud',
+    aliases: ['백일·돌 아기 단독', '100 days & 1st birthday baby only', '100 tage & 1. geburtstag nur baby'],
+    originals: ORIGINALS_COPY.allCloud,
+    retouchCount: 3,
+    prints: [{ id: BASIC_10X15_ID, qty: 3, label: PRINT_SIZE_LABELS.basic10x15 }]
+  },
+  {
+    id: 'bdp',
+    group: 'stud',
+    aliases: ['백일·돌 플러스', '100 days & 1st birthday plus', '100 tage & 1. geburtstag plus'],
+    originals: ORIGINALS_COPY.allCloud,
+    retouchCount: 8,
+    prints: [
+      { id: 'basic_a4', qty: 2, label: PRINT_SIZE_LABELS.a4 },
+      { id: BASIC_10X15_ID, qty: 6, label: PRINT_SIZE_LABELS.basic10x15 }
+    ]
+  },
+  {
+    id: 'bd',
+    group: 'stud',
+    aliases: ['백일·돌 베이직', '100 days & 1st birthday basic', '100 tage & 1. geburtstag basic'],
+    originals: ORIGINALS_COPY.allCloud,
+    retouchCount: 5,
+    prints: [
+      { id: 'basic_a4', qty: 1, label: PRINT_SIZE_LABELS.a4 },
+      { id: BASIC_10X15_ID, qty: 4, label: PRINT_SIZE_LABELS.basic10x15 }
+    ]
+  },
   {
     id: 'sb',
     group: 'stud',
