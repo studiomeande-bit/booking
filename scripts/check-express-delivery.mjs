@@ -209,7 +209,7 @@ const q = (o) => M.calculateQuote_(o);
   ok((gs.match(/Math\.max\(0,currentTotal-getBookingRowExpressFee_\(row\)\)\*\(rate\/100\)/g) || []).length === 2, '당일 재예약 할인 소급(점검·보정 둘 다)은 급행비를 할인하지 않는다');
   ok(/buildDeliveryEstimate_\(deliveryBaseYmd,dItem,dExpress\),lang,0\)/.test(body('sendBookingReminders_')), '전날 리마인드는 날짜만(급행 금액·판매 문구 없음 — hidePrice 예약 보호)');
   ok(/keptExpress/.test(body('updateSelectManualAdmin')), '수기 셀렉 입력이 급행을 지우지 않는다');
-  ok(/\['dog','bg','outfit','express'\]\.indexOf\(k\)!==-1/.test(gs), '어드민 예약 수정 서버 화이트리스트에 express');
+  ok(/\['dog','bg','outfit','express'(,'video')?\]\.indexOf\(k\)!==-1/.test(gs), '어드민 예약 수정 서버 화이트리스트에 express');
   ok(/if\(payload\.dropExpress!==true&&optionKeys\.indexOf\('express'\)<0\s*&&parseBookingOptionKeysFromText_\(String\(row\[BOOKING_COL\['옵션'\]\]\|\|''\)\)\.indexOf\('express'\)>-1\) optionKeys\.push\('express'\)/.test(body('changeBookingProductForAgent_')), '보드·에이전트 상품 변경이 급행을 이어받는다');
   ok(/\}\)\.concat\(extraItems\|\|\[\]\)\.join\(', '\)/.test(body('syncSelectPrintOrder_')), '인화주문 행 인화항목에 급행 줄이 실제로 붙는다(extraItems)');
   ok(/급행 작업/.test(body('buildInvoiceBookingSyncOptionText_')), '인보이스→예약 동기화 옵션 문구에 급행');

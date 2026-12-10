@@ -96,11 +96,13 @@ eq('pb + 보너스2 미사용: 3인+2인(5슬롯) → 추가 2', extra(
 // 미동의면 보너스 캡은 0
 eq('마케팅 미동의면 보너스 흡수 없음 → 추가 2', extra(
   [P(3)], 1, caps('prof', { marketingAgreed: false, bonusCap: 2 })), 2);
-// 서비스컷: 잔여가 그 컷의 인원수보다 적으면 통째로 유료 후보로 내려간다
-eq('서비스컷 1 잔여에 2인 서비스컷 → 유료 2슬롯(기본 0)', extra(
-  [P(2, { isService: true, isBonus: true })], 0, caps('prof', { serviceCap: 1 })), 2);
-eq('서비스컷 2 잔여에 2인 서비스컷 → 추가 0', extra(
-  [P(2, { isService: true, isBonus: true })], 0, caps('prof', { serviceCap: 2 })), 0);
+// 서비스컷(사장님 확정 2026-12-10): 서비스 칸 한 줄 = 1인분 무료, 나머지 인원은 유료 후보(기본 포함분이 먼저 흡수)
+eq('서비스컷 1 잔여에 2인 서비스컷 → 1인분 유료(기본 0)', extra(
+  [P(2, { isService: true, isBonus: true })], 0, caps('prof', { serviceCap: 1 })), 1);
+eq('서비스컷 2 잔여여도 한 줄(2인)은 1인분만 무료 → 추가 1', extra(
+  [P(2, { isService: true, isBonus: true })], 0, caps('prof', { serviceCap: 2 })), 1);
+eq('서비스 칸 2인 컷의 나머지 1인은 기본 포함분이 흡수 → 추가 0', extra(
+  [P(2, { isService: true, isBonus: true })], 1, caps('prof', { serviceCap: 1 })), 0);
 
 console.log('\n■ 백일·돌 프로필 — 한 컷 = 1장, 아기 외 1명당 €15 (2026-12-02)');
 {
@@ -111,7 +113,8 @@ console.log('\n■ 백일·돌 프로필 — 한 컷 = 1장, 아기 외 1명당 
   eq('Business(2): 단독 1 + 형제 1 → 동반 €15', companionOf([P(1), P(2)], FEE).amount, 15);
   eq('Business(2): 단독 3장 → 추가 1장(€10), 동반 0', extra([P(1), P(1), P(1)], 2, babyCaps) * 10 + companionOf([P(1), P(1), P(1)], FEE).amount, 10);
   eq('Business(2): 단독 2 + 네 가족 1 → 추가 1장 + 동반 3명 = €55', extra([P(1), P(1), P(4)], 2, babyCaps) * 10 + companionOf([P(1), P(1), P(4)], FEE).amount, 55);
-  eq('서비스컷의 동반 인원은 받지 않음', companionOf([P(3, { isService: true, isBonus: true })], FEE).count, 0);
+  eq('서비스컷의 동반 인원은 받지 않음(서비스컷수 안)', companionOf([P(3, { isService: true, isBonus: true })], FEE, 1).count, 0);
+  eq('서비스컷수 0 인데 서비스 플래그만 붙이면 면제 안 됨(위조 차단 2026-12-10)', companionOf([P(3, { isService: true, isBonus: true })], FEE, 0).count, 2);
   eq('빈 행(placeholder)은 받지 않음', companionOf([{ num: '', note: '', persons: 4, isBonus: true }], FEE).count, 0);
   eq('보너스 컷의 동반 인원은 받음', companionOf([P(2, { isBonus: true })], FEE).count, 1);
   eq('요금 0(백일·돌 아님) → 0', companionOf([P(4)], 0).amount, 0);
@@ -126,7 +129,7 @@ console.log('\n■ 백일·돌 판정 + 적용 시작일 (selectCompanionFeeForR
     const CONFIG={BOOKING_HEADERS:[1,2,3,4]};function ensureSheets_(){throw new Error('시트 접근 없음');}
     function parseDateSafe_(v){return {str:String(v||'')};}function normalizeSelectMarketingBonusCount_(){return 0;}`;
   const SRC2 = [stubs, extractConst(gs, 'SELECT_COMPANION_RETOUCH_FEE_'), extractConst(gs, 'SELECT_COMPANION_FEE_FROM_')]
-    .concat(['parseBookingBabyTypeFromRow_', 'selectCompanionFeeForRow_', 'isSelectPerPersonRetouchGroup_', 'buildSelectRetouchCaps_'].map((n) => extractFn(gs, n))).join('\n');
+    .concat(['parseBookingBabyTypeFromRow_', 'selectCompanionFeeForRow_', 'isSelectPerPersonRetouchGroup_', 'isMarketingConsentYes_', 'buildSelectRetouchCaps_'].map((n) => extractFn(gs, n))).join('\n');
   // eslint-disable-next-line no-new-func
   const b = new Function(`${SRC2}\nreturn {selectCompanionFeeForRow_, buildSelectRetouchCaps_};`)();
   const sel = (group, created) => [group, created, 5, '', '', '', ''];
@@ -165,7 +168,7 @@ eq('사진 없음 → 추가 0', extra([], 1, caps('prof')), 0);
  * "화면엔 0€ 였는데 메일엔 20€" 가 된다 — 인원 기준 과금에서 특히 어긋나기 쉽다. */
 const js = readFileSync(join(ROOT, 'frontend/select/v2/select.js'), 'utf8');
 const UI_FNS = ['isPerPersonRetouchSession', 'companionFee', 'normalizePersons', 'photoRetouchSlots', 'photoCompanions', 'companionTotals',
-  'getMarketingBonusCount', 'getRetouchFreeLimit', 'getRetouchUsedSlots', 'getRetouchExtraCount', 'photoPaidSlots'];
+  'getMarketingBonusCount', 'getServiceCutCount', 'retouchAllocation', 'getRetouchFreeLimit', 'getRetouchUsedSlots', 'getRetouchExtraCount', 'photoPaidSlots'];
 const UI_SRC = [extractConst(js, 'PERSONS_MAX'), extractConst(js, 'money2')].concat(UI_FNS.map((n) => extractFn(js, n))).join('\n');
 // eslint-disable-next-line no-new-func
 const ui = new Function('state', `${UI_SRC}\nreturn {${UI_FNS.join(',')}};`);

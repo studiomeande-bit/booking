@@ -991,8 +991,14 @@ function photoRetouchSlots(photo) {
 }
 // 이 컷에서 아기 말고 함께 나온 사람 수 — 서비스컷(스튜디오가 준 무료 컷)과 빈 행은 받지 않는다
 function photoCompanions(photo) {
-  if (!(companionFee() > 0) || photo?.isService) return 0;
+  if (!(companionFee() > 0)) return 0;
   if (!String(photo?.num || '').trim() && !String(photo?.note || '').trim()) return 0;
+  if (photo?.isService) {
+    // 서버 computeSelectCompanionFee_ 미러 — 서비스컷수까지만 면제(채워진 서비스 행 순서대로)
+    const filledServiceBefore = state.photos.slice(0, state.photos.indexOf(photo))
+      .filter((p) => p?.isService && (String(p?.num || '').trim() || String(p?.note || '').trim())).length;
+    if (filledServiceBefore < getServiceCutCount()) return 0;
+  }
   return normalizePersons(photo?.persons) - 1;
 }
 function companionTotals() {
@@ -1639,40 +1645,60 @@ function getRegularPhotos() {
  * 보너스 칸을 따로 채우지 않아도 기본 N + 보너스 M = N+M 장까지 무료다 — 종전엔 보너스 칸이
  * 비어 있는데 16번째 갤러리 선택에 +10€ 가 붙어 고객 혼란을 만들었다(2026-08-25 강예슬).
  * 채워진 보너스 행(num/note 있음)만 슬롯을 소비하고, 빈 행은 placeholder 로 무시한다. */
-function getRetouchFreeLimit() {
-  const included = Number(state.session?.baseRetouchCount || 0);
-  if (state.marketing !== 'Y') return included;
-  const cap = getMarketingBonusCount();
-  let filled = 0;
-  state.photos.forEach((p) => {
-    if (p.isBonus && !p.isService && (String(p.num || '').trim() || String(p.note || '').trim())) filled += photoRetouchSlots(p);
+/* 보정 슬롯 배분 — 서버 computeSelectExtraRetouch_ 와 같은 규칙·순서(2026-12-10 사장님 확정: 서비스 칸 다인 컷은 1인분만 무료).
+ * ① 서비스 행: 서비스컷 하나당 1슬롯 무료, 2~3인 컷의 나머지 인원은 유료 후보
+ * ② 보너스 행(동의 시): 남은 보너스 슬롯만큼 무료, 넘치는 인원은 유료 후보
+ * ③ 일반 행: 전부 유료 후보 ④ 기본 포함분 + 남은 보너스가 유료 후보를 앞에서부터 흡수
+ * 빈 보너스·서비스 행은 슬롯을 쓰지 않는다(placeholder). */
+function retouchAllocation() {
+  const base = Number(state.session?.baseRetouchCount || 0);
+  let serviceLeft = getServiceCutCount();
+  let bonusLeft = state.marketing === 'Y' ? getMarketingBonusCount() : 0;
+  const cand = state.photos.map((p) => {
+    const has = String(p?.num || '').trim() !== '' || String(p?.note || '').trim() !== '';
+    const slots = photoRetouchSlots(p);
+    if (p?.isService) {
+      if (!has) return 0;
+      const free = serviceLeft > 0 ? 1 : 0;
+      serviceLeft -= free;
+      return slots - free;
+    }
+    if (p?.isBonus) {
+      if (!has) return 0;
+      const free = Math.min(bonusLeft, slots);
+      bonusLeft -= free;
+      return slots - free;
+    }
+    return slots;
   });
-  return included + Math.max(0, cap - Math.min(filled, cap));
+  const freeLimit = base + bonusLeft;
+  let before = 0;
+  const paid = cand.map((c) => {
+    const p = Math.max(0, Math.min(c, before + c - freeLimit));
+    before += c;
+    return p;
+  });
+  const used = cand.reduce((a, b) => a + b, 0);
+  return { cand, paid, freeLimit, used, extra: Math.max(0, used - freeLimit) };
+}
+function getRetouchFreeLimit() {
+  return retouchAllocation().freeLimit;
 }
 
-// 일반(비보너스) 컷이 쓰는 보정 슬롯 합계 — prof 다인 컷은 인원수만큼
+// 유료 후보 슬롯 합계(무료 서비스·보너스분 제외) — prof 다인 컷은 인원수만큼
 function getRetouchUsedSlots() {
-  return state.photos.reduce((sum, p) => (p.isBonus ? sum : sum + photoRetouchSlots(p)), 0);
+  return retouchAllocation().used;
 }
 
 function getRetouchExtraCount() {
-  return Math.max(0, getRetouchUsedSlots() - getRetouchFreeLimit());
+  return retouchAllocation().extra;
 }
 
-// 해당 사진 항목에서 유료로 넘어간 슬롯 수 (0 이면 전부 무료)
+// 해당 사진 항목에서 유료로 넘어간 슬롯 수 (0 이면 전부 무료) — 서비스 칸 2인 컷이면 1인분이 유료로 보인다
 function photoPaidSlots(photo, photoIndex) {
-  if (photo.isBonus) return 0;
-  const freeLimit = getRetouchFreeLimit();
-  let before = 0;
-  for (let i = 0; i < photoIndex; i += 1) {
-    if (!state.photos[i].isBonus) before += photoRetouchSlots(state.photos[i]);
-  }
-  const slots = photoRetouchSlots(photo);
-  // 이 컷의 슬롯 중 무료 한도를 넘긴 몫만 유료 (다인 컷은 1장이 반만 유료일 수 있다)
-  return Math.max(0, Math.min(slots, before + slots - freeLimit));
+  return retouchAllocation().paid[photoIndex] || 0;
 }
 
-// 해당 사진 항목이 유료(+€)인지 판정
 function isPhotoPaid(photo, photoIndex) {
   return photoPaidSlots(photo, photoIndex) > 0;
 }
