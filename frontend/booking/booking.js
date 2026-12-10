@@ -7442,16 +7442,24 @@ function resetBookingFlow() {
 // 독일어 성공 가이드 — 그룹별 핵심 안내 (한/영 상세 가이드의 컴팩트 독일어판)
 /* 돌상·백일상 + 아기 한복 안내. ko/en/de 한 곳에서 만든다 — 예전엔 한국어만 상세하고
    영어는 한 줄, 독일어는 아예 없었다(독일어 성공화면이 별도 함수라 이 블록이 안 붙었다).
-   무료 범위: 돌상은 프로필 프로페셔널부터, 스튜디오/스냅은 전 상품.
+   무료 범위: 돌상은 프로필 프로페셔널부터, 스튜디오는 전 상품. 야외·홈 스냅은 상차림 없음(사장님 2026-12-10).
    한복은 아기 촬영 전부 무료 대여지만 **스튜디오 내 착용만** — 외부 반출이 안 되므로
    야외·홈 스냅은 고객이 직접 준비해야 한다. */
+const SNAP_NO_TABLE_LEAD = (era27) => ({
+  ko: '야외·홈 스냅에는 상차림(돌상/백일상)이 <b>포함되지 않습니다</b>. 상은 직접 준비해 주시거나 협력업체를 이용해 주세요. '
+    + (era27 ? '무료 상차림·아기 한복은 <b>\'백일 · 돌\' 스튜디오 상품</b>에만 포함됩니다.' : '무료 상차림을 원하시면 <b>스튜디오 촬영</b>으로 예약해 주세요.'),
+  en: 'The dol / 100-day table setup is <b>not included</b> in outdoor and home snap sessions. Please bring your own or use one of our partners. '
+    + (era27 ? 'The free table setup and baby hanbok come only with the <b>100 Days & 1st Birthday studio packages</b>.' : 'For the free table setup, please book a <b>studio session</b>.'),
+  de: 'Bei Outdoor- und Home-Shootings ist der Dol-/100-Tage-Tisch <b>nicht enthalten</b>. Bitte bringen Sie ihn selbst mit oder nutzen Sie einen unserer Partner. '
+    + (era27 ? 'Kostenloser Tischaufbau und Baby-Hanbok gibt es nur in den <b>Studio-Paketen zum 100. Tag & 1. Geburtstag</b>.' : 'Für den kostenlosen Tischaufbau buchen Sie bitte ein <b>Studio-Shooting</b>.')
+});
 function buildDolTableGuideHtml(product, lang, hasBabyBirthday) {
   const g = String(product?.g || '');
   const line = isBabyLineProduct(product);
   if (!(hasBabyBirthday || line) || !(g === 'stud' || g === 'snap' || g === 'prof')) return '';
   /* 2027 예약부터 상차림·한복 무료 = 백일·돌 라인만(서버 _dolIncluded_ 와 같은 규칙). 2026 은 옛 규칙. */
   const era27 = hasBabyLineProducts();
-  const dolFree = line || (!era27 && (g !== 'prof' || product.id === 'pp'));
+  const dolFree = line || (!era27 && g !== 'snap' && (g !== 'prof' || product.id === 'pp'));
   const hanbokFree = line || (!era27 && (g === 'stud' || g === 'prof'));   // 스튜디오 촬영에서만 대여 가능
   const L = lang === 'de' ? 'de' : lang === 'en' ? 'en' : 'ko';
   const T = {
@@ -7503,8 +7511,8 @@ function buildDolTableGuideHtml(product, lang, hasBabyBirthday) {
     <section class="result-guide-box">
       <h4 class="result-guide-title">${T.title}</h4>
       <div class="result-guide-body">
-        <p>${T.lead}</p>
-        <h5>${T.incT}</h5>${ul(T.inc)}
+        <p>${g === 'snap' && !dolFree ? SNAP_NO_TABLE_LEAD(era27)[L] : T.lead}</p>
+        ${dolFree ? `<h5>${T.incT}</h5>${ul(T.inc)}` : ''}
         <h5>${T.brgT}</h5>${ul(T.brg)}
         <h5>${T.noteT}</h5>${ul(T.note)}
       </div>
@@ -7640,7 +7648,8 @@ function buildPartnerSectionHtml(payload) {
   const isBabyCtx = !!(payload.surveyKeys?.includes('baby') || payload.babyType === 'baekil' || payload.babyType === 'dol'
     || /돌\s*촬영|돌상|돌잔치|백일|1st\s*Birthday|1\.\s*Geburtstag|100.?day/i.test(babyText));
   /* 무료 제공이 있는 스튜디오 계열에서만 붙인다 — 돌잔치 출장(biz)은 고객이 직접 준비한다. */
-  const babyNote = (isBabyCtx && ['stud', 'snap', 'prof'].includes(String(p?.g || '')) && (!hasBabyLineProducts() || isBabyLineProduct(p)))   // 2027 = 라인만 무료
+  const babyNote = (isBabyCtx && ['stud', 'prof'].includes(String(p?.g || ''))   // 스냅 = 상차림 없음
+     && (!hasBabyLineProducts() || isBabyLineProduct(p)))   // 2027 = 라인만 무료
     ? `<p class="partner-note" style="margin:0 0 10px;">${escapeHtml(PARTNER_BABY_NOTE[lang])}</p>` : '';
   const rows = list.map((p) => {
     const desc = (lang === 'en' ? p.descEn : lang === 'de' ? p.descDe : p.descKo) || p.descKo || '';

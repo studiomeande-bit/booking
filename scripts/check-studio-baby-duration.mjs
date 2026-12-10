@@ -188,7 +188,7 @@ globalThis.__today = '2027-02-01';
 ok(M.getBookingDurationMinFromRow_(decRow, 60) === 45, '12월 예약 sb 돌 행 = 2027 재동기화에도 45', M.getBookingDurationMinFromRow_(decRow, 60));
 globalThis.__today = '';
 // 상차림·한복 무료 = 2027 예약부터 라인만
-for (const [g, id, pricedAt, want] of [['stud', 'sb', '2026-12-15', true], ['stud', 'sb', '2027-01-02', false], ['prof', 'pp', '2026-12-15', true], ['prof', 'pp', '2027-01-02', false], ['snap', 'ob', '2027-01-02', false], ['stud', 'bd', '2027-01-02', true], ['stud', 'bdb', '2027-01-02', true]]) {
+for (const [g, id, pricedAt, want] of [['stud', 'sb', '2026-12-15', true], ['stud', 'sb', '2027-01-02', false], ['prof', 'pp', '2026-12-15', true], ['prof', 'pp', '2027-01-02', false], ['snap', 'ob', '2027-01-02', false], ['snap', 'ob', '2026-12-15', false], ['snap', 'op', '2026-12-15', false], ['stud', 'bd', '2027-01-02', true], ['stud', 'bdb', '2027-01-02', true]]) {
   ok(M._dolIncluded_(g, { id }, '', pricedAt) === want, `상차림 무료 ${id} 예약 ${pricedAt} = ${want}`, M._dolIncluded_(g, { id }, '', pricedAt));
 }
 // 셀렉: 포함 보정 3/5/8 · 인화 = 보정 장수
