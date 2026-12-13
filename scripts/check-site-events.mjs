@@ -92,6 +92,21 @@ ok(f.submitRatePct === 33.3 && f.startRatePct === 33.3, `전환율 33.3% (실제
 ok(f.byLang.ko?.visit === 2 && f.byLang.de?.visit === 1 && f.byItemGroup.pass?.submit === 1, '언어·상품군별 분해');
 ok(M.readSiteEvents_('').every((ev) => ev.source !== 'smoke'), 'smoke 출처는 조회에서 제외');
 
+// 3b) 2026-12-13 — 단계(step3·step4), 첫 화면 언어 출처, 언어 전환
+M.__reset__(); cache.clear();
+hit({ k: 'visit', t: 'fallback', s: 'web', lang: 'en' });
+hit({ k: 'visit', t: 'url', s: 'web', lang: 'en' });
+hit({ k: 'lang_switch', t: 'en_ko', s: 'web', lang: 'en' });
+hit({ k: 'lang_switch', t: 'en_fr', s: 'web', lang: 'en' });
+hit({ k: 'start', s: 'web', lang: 'ko', g: 'prof' });
+hit({ k: 'step3', s: 'web', lang: 'ko', g: 'prof' });
+hit({ k: 'step4', s: 'web', lang: 'ko', g: 'prof' });
+const g = M.buildSiteFunnelStats_(30);
+ok(g.visits === 2 && g.step3 === 1 && g.step4 === 1 && g.byLang.ko?.step4 === 1 && g.byItemGroup.prof?.step3 === 1, `단계별: 방문 2 · step3 1 · step4 1 (실제 ${g.visits}/${g.step3}/${g.step4})`);
+ok(g.visitOrigin.en?.fallback === 1 && g.visitOrigin.en?.url === 1, '방문의 언어 출처는 언어별로 센다');
+ok(g.langSwitch.en_ko === 1 && g.langSwitch.booking === 1 && Object.keys(g.langSwitch).length === 2, '언어 전환: 허용 형식만 방향 그대로, 밖은 booking');
+ok(!('lang_switch' in (g.byLang.en || {})) && g.byLang.en?.visit === 2, '언어 전환은 방문·단계 숫자에 섞이지 않는다');
+
 // 4) 분당 상한 — 공개 쓰기라 넘치면 버린다
 M.__reset__(); cache.clear();
 for (let i = 0; i < 90; i++) hit({ k: 'visit', s: 'web' });

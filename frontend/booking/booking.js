@@ -58,18 +58,24 @@ function trimPromoDate(dateStr) {
   return String(dateStr || '').trim().slice(0, 10);
 }
 
+/* 첫 화면 언어가 어디서 왔는지 — 퍼널 '방문'에 같이 적는다(url · saved · browser · fallback).
+   fallback = 브라우저 선호 언어에 ko/en/de 가 없어 영어로 떨어진 방문(2026-12-13: 영어 전환율 해석용). */
+let langOrigin = 'browser';
 function readStoredLang() {
   const urlLang = readUrlLang();
   if (urlLang) {
     persistLang(urlLang);
+    langOrigin = 'url';
     return urlLang;
   }
   try {
     const saved = globalThis.localStorage?.getItem(LANG_STORAGE_KEY);
-    return SUPPORTED_LANGS.has(saved) ? saved : detectBrowserLang();
-  } catch {
-    return detectBrowserLang();
-  }
+    if (SUPPORTED_LANGS.has(saved)) {
+      langOrigin = 'saved';
+      return saved;
+    }
+  } catch { /* ignore */ }
+  return detectBrowserLang();
 }
 
 /* 주소(?lang)도 저장값도 없으면 브라우저 언어를 따른다. 예전에는 한국어 고정이라, 구글 프로필의
@@ -83,6 +89,7 @@ function detectBrowserLang() {
       if (lang) return lang;
     }
   } catch { /* ignore */ }
+  langOrigin = 'fallback';
   return 'en';
 }
 
@@ -1795,7 +1802,7 @@ function applyDeepLinkGroup() {
 async function boot() {
   wireEvents();
   applyCopy();
-  pingFunnelOnce('visit');
+  pingFunnelOnce('visit', { targets: [langOrigin] });
   const cachedInit = readInitDataCache();
   if (cachedInit) {
     renderInitData(cachedInit);
@@ -2398,6 +2405,7 @@ function syncLanguageControls() {
 
 function setLang(lang) {
   if (!SUPPORTED_LANGS.has(lang)) return;
+  if (state.lang && lang !== state.lang) pingFunnelOnce('lang_switch', { targets: [`${state.lang}_${lang}`] });
   state.lang = lang;
   persistLang(lang);
   updateLangQueryParam(lang);
@@ -2564,6 +2572,8 @@ function applyCopy() {
   document.documentElement.lang = state.lang;
   syncLanguageControls();
   if (els.heroTitle) els.heroTitle.textContent = copy.heroTitle;
+  const gutscheinTitle = document.getElementById('gutscheinTitle');
+  if (gutscheinTitle) gutscheinTitle.textContent = state.lang === 'en' ? '🎁 Gift voucher' : state.lang === 'de' ? '🎁 Gutschein' : '🎁 상품권 / Gutschein';
   if (els.noticeTitle) els.noticeTitle.textContent = copy.noticeTitle;
   renderClosureBanner();
   els.heroLead.textContent = copy.hero;
@@ -3579,6 +3589,8 @@ function syncStepPanels() {
   if (state.activeStep > maxStep) state.activeStep = maxStep;
   /* 단계 전환은 여러 곳에서 activeStep 을 직접 바꾼 뒤 전부 여기를 지난다 — 퍼널 '상품선택'은 여기서 센다. */
   if (state.activeStep >= 2) pingFunnelOnce('start');
+  if (state.activeStep >= 3) pingFunnelOnce('step3');
+  if (state.activeStep >= 4) pingFunnelOnce('step4');
   Object.entries(els.stepPanels).forEach(([key, panel]) => {
     const step = Number(key.replace('step', ''));
     if (!panel) return;
@@ -4821,7 +4833,8 @@ function getPassAddonPeopleLabel(count) {
     : state.lang === 'de'
       ? `${count} ${count > 1 ? 'Personen' : 'Person'}`
       : `${count}명`;
-  return `${baseLabel} (+${extraDur}분)`;
+  const minUnit = state.lang === 'en' ? ' min' : state.lang === 'de' ? ' Min.' : '분';
+  return `${baseLabel} (+${extraDur}${minUnit})`;
 }
 
 function renderPeopleOptions() {
@@ -7711,8 +7724,9 @@ function buildPartnerSectionHtml(payload) {
    기기에는 아무것도 저장하지 않는다(쿠키·스토리지 없음). 조회는 erp-agent site-funnel-stats. */
 const funnelSent = new Set();
 function pingFunnelOnce(kind, extra = {}) {
-  if (funnelSent.has(kind)) return;
-  funnelSent.add(kind);
+  const key = kind === 'lang_switch' ? `${kind}:${(extra.targets || []).join(',')}` : kind;
+  if (funnelSent.has(key)) return;
+  funnelSent.add(key);
   pingSiteEvent(kind, { lang: state.lang || '', itemGroup: state.selectedProduct?.g || state.selectedGroup || '', ...extra });
 }
 
