@@ -868,7 +868,8 @@ function getSessionProductInput(session = state.session) {
   return {
     itemGroup: session?.itemGroup || '',
     product: session?.product || '',
-    id: session?.productId || session?.itemId || ''
+    id: session?.productId || session?.itemId || '',
+    shootDate: session?.date || ''   // 2027년 촬영부터 프로필 포함 인화 +1 (product-delivery.js)
   };
 }
 

@@ -265,7 +265,35 @@ function getInputTokens(input) {
   ].filter(Boolean);
 }
 
+/* 2027년 촬영부터 프로필은 보정본·포함 6×4 인화가 1장씩 더 — Basic 2 · Business 3 · Professional 4 (사장님 2026-12-13).
+   기준은 촬영일(input.shootDate). 날짜를 모르면 오늘. ⚠ 서버 Code.gs PROFILE_PLUS_ONE_FROM_ 과 같은 날짜. */
+const PROFILE_PLUS_ONE_FROM = '2027-01-01';
+function todayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function getShootDate(input) {
+  const d = String((input && typeof input === 'object' && input.shootDate) || '').slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : '';
+}
+function profilePlusOne(spec, input) {
+  if (!spec || spec.group !== 'prof') return 0;
+  return (getShootDate(input) || todayIso()) >= PROFILE_PLUS_ONE_FROM ? 1 : 0;
+}
+// 촬영일을 아직 모르는데(상품 고르는 단계) 2027 전이면 '2027년 촬영 N장'을 덧붙인다
+function profileNextYearCount(spec, input) {
+  if (!spec || spec.group !== 'prof' || getShootDate(input) || todayIso() >= PROFILE_PLUS_ONE_FROM) return 0;
+  return spec.retouchCount + 1;
+}
+
 export function getProductDeliverySpec(input) {
+  const spec = findProductDeliverySpec(input);
+  const plus = profilePlusOne(spec, input);
+  if (!plus) return spec;
+  return { ...spec, retouchCount: spec.retouchCount + plus, prints: spec.prints.map((item) => ({ ...item, qty: item.qty + plus })) };
+}
+
+function findProductDeliverySpec(input) {
   const tokens = getInputTokens(input);
   const group = getInputGroup(input);
   const normalizedTokens = tokens.map(normalizeProductToken).filter(Boolean);
@@ -322,21 +350,23 @@ export function getProductDeliveryLines(input, lang = 'ko', options = {}) {
   if (!spec) return [];
   const lines = [];
   if (spec.originals) lines.push(localize(spec.originals, lang));
+  const next = profileNextYearCount(spec, input);
+  const nextNote = next ? (lang === 'en' ? ` (shoots from 2027: ${next})` : lang === 'de' ? ` (Shootings ab 2027: ${next})` : ` (2027년 촬영 ${next}장)`) : '';
   if (spec.retouchCount > 0) {
-    lines.push(lang === 'en'
+    lines.push((lang === 'en'
       ? `${spec.retouchCount} retouched photo${spec.retouchCount === 1 ? '' : 's'}`
       : lang === 'de'
         ? (spec.retouchCount === 1 ? '1 retuschiertes Foto' : `${spec.retouchCount} retuschierte Fotos`)
-        : `보정본 ${spec.retouchCount}장`);
+        : `보정본 ${spec.retouchCount}장`) + nextNote);
   }
   if (spec.video) lines.push(localize(spec.video, lang));
   const printSummary = getProductIncludedPrintSummary(input, lang);
   if (printSummary) {
-    lines.push(lang === 'en'
+    lines.push((lang === 'en'
       ? `Prints included: ${printSummary}`
       : lang === 'de'
         ? `Drucke inklusive: ${printSummary}`
-        : `출력물: ${printSummary}`);
+        : `출력물: ${printSummary}`) + nextNote);
   } else if (options.includeNoPrintLine) {
     lines.push(lang === 'en'
       ? 'No prints included'

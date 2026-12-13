@@ -4501,7 +4501,8 @@ function getProductComposition(product) {
     .split(/\n+/)
     .map((line) => line.trim())
     .filter(Boolean);
-  const included = getProductDeliveryLines(product, state.lang, { includeNoPrintLine: true });
+  // 날짜를 고른 뒤엔 그 촬영일 기준 구성(2027년 촬영부터 프로필 +1장 — product-delivery.js)
+  const included = getProductDeliveryLines(state.selectedDate ? { ...product, shootDate: state.selectedDate } : product, state.lang, { includeNoPrintLine: true });
   const notes = [];
 
   lines.forEach((line) => {
