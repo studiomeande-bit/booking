@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-/* check-promo-mini.mjs — 크리스마스 미니세션(promo_xmas_mini_2026, 2026-12-19 1회)
- * 2인 €99 · 1인 추가 €30 · 계약금 0 · 15분+준비 15분 · 지난 시즌 슐튀테는 고객 목록에서 빠짐 · 시작 시각 설정 파싱 */
+/* check-promo-mini.mjs — 연말 가족 미니세션(promo_xmas_mini_2026, 2026-12-19 1회)
+ * 4인까지 €99 한 가격 · 계약금 0 · 15분+준비 15분 · 지난 시즌 슐튀테는 고객 목록에서 빠짐 · 시작 시각 설정 파싱 */
 process.env.TZ = 'Europe/Berlin';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -19,7 +19,7 @@ return {calculateQuote_,getPromoProducts_,getPromoSlotTimes_};`)(settings);
 let fail = 0; const ok = (c, l, g) => { if (!c) { fail++; console.error('  ✗ ' + l + (g === undefined ? '' : ' — ' + JSON.stringify(g))); } };
 
 const q = (people, extra = {}) => M.calculateQuote_({ itemId: 'promo_xmas_mini_2026', people, ...extra });
-for (const [p, want] of [[2, 99], [3, 129], [4, 159]]) {
+for (const [p, want] of [[2, 99], [3, 99], [4, 99]]) {
   const r = q(p);
   ok(r.totalPrice === want, `${p}인 = €${want}`, r.totalPrice);
   ok(Number(r.depositAmount || 0) === 0, `${p}인 계약금 없음(현장 결제)`, r.depositAmount);
@@ -31,4 +31,4 @@ ok(promo.filter((p) => !p.retired).map((p) => p.id).join() === 'promo_xmas_mini_
 ok(M.getPromoSlotTimes_().join() === '09:30,10:00,10:30,11:00,12:00', '시작 시각 설정 파싱(형식 틀린 값은 버림)', M.getPromoSlotTimes_());
 
 if (fail) { console.error(`\n✗ 미니세션 검사 실패 ${fail}건`); process.exit(1); }
-console.log('✓ 크리스마스 미니세션 — 2/3/4인 €99/129/159 · 계약금 0 · 30분 창 · 슐튀테 숨김 · 시작 시각 파싱');
+console.log('✓ 연말 가족 미니세션 — 2/3/4인 모두 €99 · 계약금 0 · 30분 창 · 슐튀테 숨김 · 시작 시각 파싱');

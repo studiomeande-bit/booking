@@ -65,9 +65,9 @@ const COPY = {
     statusClosed: '현재 프로모션 예약이 비활성화되어 있습니다.',
     closedTitle: '프로모션 예약이 현재 비활성화되어 있습니다.',
     closedBody: '운영 공지 후 다시 열릴 예정입니다.',
-    eyebrow: 'Studio mean Christmas Mini Session 2026',
-    heroTitle: '크리스마스 미니세션',
-    heroLead: '12월 19일(토) 오전에만 진행하는 15분 스튜디오 촬영입니다. 연말 카드나 선물용 가족·커플 사진을 짧게 남겨 보세요.',
+    eyebrow: 'Studio mean Family Mini Session 2026',
+    heroTitle: '연말 가족 미니세션',
+    heroLead: '12월 19일(토) 오전에만 진행하는 15분 스튜디오 촬영입니다. 최대 4인까지 €99, 한 해를 마무리하는 가족사진을 짧게 남겨 보세요.',
     periodLabel: '촬영일',
     limitLabel: '예약 안내',
     limitValue: '6타임 선착순 · 결제는 촬영 당일 현장',
@@ -179,8 +179,8 @@ const COPY = {
     groups: {
       promo_xmas_mini_2026: {
         badge: 'Mini · €99',
-        title: '크리스마스 미니세션',
-        desc: ['2인 기준 €99 · 1인 추가 €30 (최대 4인)', '촬영 15분', '보정본 3장 (디지털 파일)', '인화 미포함 · 결제는 촬영 당일 현장'],
+        title: '연말 가족 미니세션',
+        desc: ['최대 4인 €99 · 인원 추가비 없음', '촬영 15분', '보정본 3장 (디지털 파일)', '인화 미포함 · 결제는 촬영 당일 현장'],
         note: '12월 19일(토) 오전 6타임만 진행합니다.'
       },
       promo_schultuete_mini_2026: {
@@ -210,9 +210,9 @@ const COPY = {
     statusClosed: 'Promotion booking is currently disabled.',
     closedTitle: 'Promotion booking is currently disabled.',
     closedBody: 'It will reopen after the next studio notice.',
-    eyebrow: 'Studio mean Christmas Mini Session 2026',
-    heroTitle: 'Christmas Mini Session',
-    heroLead: 'A 15-minute studio session on Saturday morning, 19 December only. A quick way to get family or couple photos for holiday cards and gifts.',
+    eyebrow: 'Studio mean Family Mini Session 2026',
+    heroTitle: 'Year-End Family Mini Session',
+    heroLead: 'A 15-minute studio session on Saturday morning, 19 December only. €99 for up to 4 people — a quick family photo to close the year.',
     periodLabel: 'Session date',
     limitLabel: 'Booking note',
     limitValue: '6 slots, first come first served · pay on the day',
@@ -324,8 +324,8 @@ const COPY = {
     groups: {
       promo_xmas_mini_2026: {
         badge: 'Mini · €99',
-        title: 'Christmas Mini Session',
-        desc: ['€99 for 2 people · +€30 per extra person (max. 4)', '15-minute session', '3 retouched photos (digital files)', 'No prints included · pay at the studio on the day'],
+        title: 'Year-End Family Mini Session',
+        desc: ['€99 for up to 4 people · no extra-person fee', '15-minute session', '3 retouched photos (digital files)', 'No prints included · pay at the studio on the day'],
         note: 'Only six slots on Saturday morning, 19 December.'
       },
       promo_schultuete_mini_2026: {
@@ -355,9 +355,9 @@ const COPY = {
     statusClosed: 'Die Aktionsbuchung ist derzeit deaktiviert.',
     closedTitle: 'Die Aktionsbuchung ist derzeit deaktiviert.',
     closedBody: 'Sie wird nach der nächsten Studio-Mitteilung wieder geöffnet.',
-    eyebrow: 'Studio mean Weihnachts-Minishooting 2026',
-    heroTitle: 'Weihnachts-Minishooting',
-    heroLead: 'Ein 15-minütiges Studio-Shooting, nur am Samstagvormittag, 19. Dezember. Für Familien- oder Paarfotos zu Weihnachtskarten und Geschenken.',
+    eyebrow: 'Studio mean Familien-Minishooting 2026',
+    heroTitle: 'Familien-Minishooting zum Jahresende',
+    heroLead: 'Ein 15-minütiges Studio-Shooting, nur am Samstagvormittag, 19. Dezember. 99 € für bis zu 4 Personen – ein Familienfoto zum Jahresende.',
     periodLabel: 'Termin',
     limitLabel: 'Buchungshinweis',
     limitValue: '6 Termine, nach Eingang · Zahlung vor Ort',
@@ -469,8 +469,8 @@ const COPY = {
     groups: {
       promo_xmas_mini_2026: {
         badge: 'Mini · 99 €',
-        title: 'Weihnachts-Minishooting',
-        desc: ['99 € für 2 Personen · +30 € pro weitere Person (max. 4)', '15 Min. Shooting', '3 bearbeitete Bilder (digital)', 'Ohne Abzüge · Zahlung am Shooting-Tag im Studio'],
+        title: 'Familien-Minishooting zum Jahresende',
+        desc: ['99 € für bis zu 4 Personen · kein Aufpreis pro Person', '15 Min. Shooting', '3 bearbeitete Bilder (digital)', 'Ohne Abzüge · Zahlung am Shooting-Tag im Studio'],
         note: 'Nur sechs Termine am Samstagvormittag, 19. Dezember.'
       },
       promo_schultuete_mini_2026: {
@@ -659,7 +659,7 @@ function setProductDefaults() {
   state.selectedSlot = '';
 }
 
-// 슐튀테가 아닌 프로모(2026-12 크리스마스 미니세션): 인원만 고른다 — 가격 = 2인 기준가 + 1인 추가 €30, 정원 maxPeople
+// 슐튀테가 아닌 프로모(2026-12 연말 가족 미니세션): 인원만 고른다 — 가격 = 상품가 한 가격(인원 추가비 없음), 정원 maxPeople
 function isSimplePromo(product = state.selectedProduct) {
   return !!product && SCHULTUETE_BASE_PRICES[product.id] === undefined;
 }
@@ -796,7 +796,7 @@ function getPromoPreviewQuote() {
   const people = getPeopleValue();
   if (!people) return null;
   const basePrice = isSimplePromo()
-    ? Number(state.selectedProduct.p || 0) + Math.max(0, people - 2) * 30
+    ? Number(state.selectedProduct.p || 0)
     : SCHULTUETE_BASE_PRICES[state.selectedProduct.id];
   if (basePrice === undefined) return null;
   const totalPrice = basePrice + (isSimplePromo() ? 0 : getPromoExtraPrice());
@@ -1023,9 +1023,7 @@ function renderPeopleOptions() {
     const max = Number(state.selectedProduct.maxPeople || 4);
     const unit = state.lang === 'de' ? ' Personen' : state.lang === 'en' ? ' people' : '인';
     els.peopleSelect.innerHTML = Array.from({ length: Math.max(1, max - 1) }, (_, i) => i + 2).map((n) => {
-      const fee = (n - 2) * 30;
-      const extra = n > 2 ? (state.lang === 'de' ? ` (+${fee} €)` : ` (+€${fee})`) : '';
-      return `<option value="${n}">${escapeHtml(`${n}${unit}${extra}`)}</option>`;
+      return `<option value="${n}">${escapeHtml(`${n}${unit}`)}</option>`;
     }).join('');
     els.peopleSelect.value = String(state.people);
     els.peopleCustom.classList.add('hidden');
