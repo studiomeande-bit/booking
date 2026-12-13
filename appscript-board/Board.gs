@@ -1,6 +1,6 @@
 /* ⚠️ 생성 파일 — 직접 수정 금지.
  * 정본: appscript/Code.gs. 재생성: node scripts/build-board-api.mjs
- * 생성 시각: 2026-12-10T10:48:42.621Z
+ * 생성 시각: 2026-12-13T14:51:42.311Z
  * 포함 함수 100개 / 상수 29개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
 const CONFIG = {
   APP_TITLE: 'Studio mean',
@@ -947,7 +947,8 @@ function getPromoProducts_(){
       prep:15,
       descKo:'입학 예정 아이 1명 단독 / 20분 촬영 / 보정본 2장',
       descEn:'One school starter child / 20 min session / 2 retouched photos',
-      descDe:'Ein Einschulungskind / 20 Min. Shooting / 2 bearbeitete Bilder'
+      descDe:'Ein Einschulungskind / 20 Min. Shooting / 2 bearbeitete Bilder',
+      retired:true
     },
     {
       id:'promo_schultuete_classic_2026',
@@ -961,7 +962,8 @@ function getPromoProducts_(){
       prep:15,
       descKo:'입학 예정 아이 1명 + 가족 짧은 컷 / 30분 촬영 / 보정본 4장',
       descEn:'One school starter child + short family portraits / 30 min session / 4 retouched photos',
-      descDe:'Ein Einschulungskind + kurze Familienbilder / 30 Min. Shooting / 4 bearbeitete Bilder'
+      descDe:'Ein Einschulungskind + kurze Familienbilder / 30 Min. Shooting / 4 bearbeitete Bilder',
+      retired:true
     },
     {
       id:'promo_schultuete_family_2026',
@@ -975,7 +977,26 @@ function getPromoProducts_(){
       prep:15,
       descKo:'가족 최대 4인 / 40분 촬영 / 보정본 5장',
       descEn:'Family up to 4 people / 40 min session / 5 retouched photos',
-      descDe:'Familie bis 4 Personen / 40 Min. Shooting / 5 bearbeitete Bilder'
+      descDe:'Familie bis 4 Personen / 40 Min. Shooting / 5 bearbeitete Bilder',
+      retired:true
+    },
+    /* 연말 가족 미니세션 (2026-12-19 토 오전 1회. 사장님 2026-12-13: 크리스마스 컨셉 빼고 4인 기준 €99, 5인부터 1인 +€15, 최대 6인) ·
+       15분 · 보정 3장 · 디지털만 · 현장 결제(promo 그룹은 계약금 없음). 열리는 날짜·시간은 설정 시트
+       promo_start/promo_end/promo_slot_times 가 정한다(에이전트 액션 promo-set). */
+    {
+      id:'promo_xmas_mini_2026',
+      g:'promo',
+      t:'promoXmasMini',
+      nameKo:'연말 가족 미니세션',
+      nameEn:'Year-End Family Mini Session',
+      nameDe:'Familien-Minishooting zum Jahresende',
+      p:99,
+      d:15,
+      prep:15,
+      maxPeople:6,
+      descKo:'4인 기준 €99 (5인부터 1인 +€15, 최대 6인) / 15분 촬영 · 흰 배경 고정 / 보정본 3장 (디지털)',
+      descEn:'€99 for up to 4 people (+€15 per extra person, max. 6) / 15 min session · white backdrop only / 3 retouched photos (digital)',
+      descDe:'99 € für bis zu 4 Personen (+15 € pro weitere Person, max. 6) / 15 Min. Shooting · nur weißer Hintergrund / 3 bearbeitete Bilder (digital)'
     }
   ];
 }

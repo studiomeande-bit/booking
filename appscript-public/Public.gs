@@ -1,7 +1,7 @@
 /* ⚠️ 생성 파일 — 직접 수정 금지.
  * 정본: appscript/Code.gs. 재생성: node scripts/build-public-api.mjs
- * 생성 시각: 2026-12-10T12:43:04.882Z
- * 포함 함수 210개 / 상수 53개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
+ * 생성 시각: 2026-12-13T14:51:38.026Z
+ * 포함 함수 211개 / 상수 53개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
 const CONFIG = {
   APP_TITLE: 'Studio mean',
   TIMEZONE: 'Europe/Berlin',
@@ -538,7 +538,8 @@ function getPromoProducts_(){
       prep:15,
       descKo:'입학 예정 아이 1명 단독 / 20분 촬영 / 보정본 2장',
       descEn:'One school starter child / 20 min session / 2 retouched photos',
-      descDe:'Ein Einschulungskind / 20 Min. Shooting / 2 bearbeitete Bilder'
+      descDe:'Ein Einschulungskind / 20 Min. Shooting / 2 bearbeitete Bilder',
+      retired:true
     },
     {
       id:'promo_schultuete_classic_2026',
@@ -552,7 +553,8 @@ function getPromoProducts_(){
       prep:15,
       descKo:'입학 예정 아이 1명 + 가족 짧은 컷 / 30분 촬영 / 보정본 4장',
       descEn:'One school starter child + short family portraits / 30 min session / 4 retouched photos',
-      descDe:'Ein Einschulungskind + kurze Familienbilder / 30 Min. Shooting / 4 bearbeitete Bilder'
+      descDe:'Ein Einschulungskind + kurze Familienbilder / 30 Min. Shooting / 4 bearbeitete Bilder',
+      retired:true
     },
     {
       id:'promo_schultuete_family_2026',
@@ -566,9 +568,34 @@ function getPromoProducts_(){
       prep:15,
       descKo:'가족 최대 4인 / 40분 촬영 / 보정본 5장',
       descEn:'Family up to 4 people / 40 min session / 5 retouched photos',
-      descDe:'Familie bis 4 Personen / 40 Min. Shooting / 5 bearbeitete Bilder'
+      descDe:'Familie bis 4 Personen / 40 Min. Shooting / 5 bearbeitete Bilder',
+      retired:true
+    },
+    /* 연말 가족 미니세션 (2026-12-19 토 오전 1회. 사장님 2026-12-13: 크리스마스 컨셉 빼고 4인 기준 €99, 5인부터 1인 +€15, 최대 6인) ·
+       15분 · 보정 3장 · 디지털만 · 현장 결제(promo 그룹은 계약금 없음). 열리는 날짜·시간은 설정 시트
+       promo_start/promo_end/promo_slot_times 가 정한다(에이전트 액션 promo-set). */
+    {
+      id:'promo_xmas_mini_2026',
+      g:'promo',
+      t:'promoXmasMini',
+      nameKo:'연말 가족 미니세션',
+      nameEn:'Year-End Family Mini Session',
+      nameDe:'Familien-Minishooting zum Jahresende',
+      p:99,
+      d:15,
+      prep:15,
+      maxPeople:6,
+      descKo:'4인 기준 €99 (5인부터 1인 +€15, 최대 6인) / 15분 촬영 · 흰 배경 고정 / 보정본 3장 (디지털)',
+      descEn:'€99 for up to 4 people (+€15 per extra person, max. 6) / 15 min session · white backdrop only / 3 retouched photos (digital)',
+      descDe:'99 € für bis zu 4 Personen (+15 € pro weitere Person, max. 6) / 15 Min. Shooting · nur weißer Hintergrund / 3 bearbeitete Bilder (digital)'
     }
   ];
+}
+
+function getPromoSlotTimes_(){
+  return String(getSettingsMap_().promo_slot_times||'').split(/[,\s]+/)
+    .map(function(t){return String(t||'').trim();})
+    .filter(function(t){return /^\d{2}:\d{2}$/.test(t);});
 }
 
 function isPromoDateAllowed_(dateStr){
@@ -584,7 +611,7 @@ function getCustomerInitSettings_(s,promo){
 function getInitDataCustomer() {
   const s=getSettingsMap_();
   const promo=getPromoConfig_();
-  return{settings:getCustomerInitSettings_(s,promo),products:getCustomerProducts_(),promoProducts:getPromoProducts_(),tfpProducts:getTfpProducts_(),partners:getPartners_().map(function(p){
+  return{settings:getCustomerInitSettings_(s,promo),products:getCustomerProducts_(),promoProducts:getPromoProducts_().filter(function(p){return !p.retired;}),tfpProducts:getTfpProducts_(),partners:getPartners_().map(function(p){
     return{id:p.id,name:p.name,links:p.links,descKo:p.descKo,descEn:p.descEn,descDe:p.descDe,
       langs:p.langs,area:p.area,groups:p.groups,placements:p.placements};
   })};
@@ -734,7 +761,11 @@ function getPublicSlots_(dateStr,totalDur,itemGroup,skipCache){
     // 불완전한 이벤트 목록으로 계산한 '가용'은 거짓말이다. 빈 슬롯으로 응답하되 **캐시는 심지 않는다**.
     return [];
   }
-  const slotStrings = computeSlots_(dateStr,events,totalDur,itemGroup,'',studioPresenceEvents);
+  let slotStrings = computeSlots_(dateStr,events,totalDur,itemGroup,'',studioPresenceEvents);
+  if(itemGroup==='promo'){
+    const promoTimes=getPromoSlotTimes_();
+    if(promoTimes.length) slotStrings=(slotStrings||[]).filter(function(t){return promoTimes.indexOf(String(t))>-1;});
+  }
   const detailedEvents = (studioPresenceEvents && studioPresenceEvents.length)
     ? studioPresenceEvents
     : getDayDetailed();
@@ -1005,6 +1036,9 @@ function calculateQuote_(request){
       productLabelEn='Event Photo '+hourEn;
       productLabelDe='Event Foto '+hourDe;
     }
+  }
+  else if(item.g==='promo'&&item.id==='promo_xmas_mini_2026'){
+    total=99+Math.max(0,people-4)*15;   // 4인 기준 €99, 5인부터 1인 +€15 (사장님 2026-12-13). 최대 6인은 제출 단계에서 막음
   }
   else if(item.g==='promo'){
     if(item.id==='promo_schultuete_mini_2026'){

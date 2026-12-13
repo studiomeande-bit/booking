@@ -180,7 +180,7 @@ const COPY = {
       promo_xmas_mini_2026: {
         badge: 'Mini · €99',
         title: '연말 가족 미니세션',
-        desc: ['4인 기준 €99 · 5인부터 1인 +€15 (최대 6인)', '촬영 15분', '보정본 3장 (디지털 파일)', '인화 미포함 · 결제는 촬영 당일 현장'],
+        desc: ['4인 기준 €99 · 5인부터 1인 +€15 (최대 6인)', '촬영 15분 · 흰 배경 고정', '보정본 3장 (디지털 파일)', '인화 미포함 · 결제는 촬영 당일 현장'],
         note: '12월 19일(토) 오전 6타임만 진행합니다.'
       },
       promo_schultuete_mini_2026: {
@@ -325,7 +325,7 @@ const COPY = {
       promo_xmas_mini_2026: {
         badge: 'Mini · €99',
         title: 'Year-End Family Mini Session',
-        desc: ['€99 for up to 4 people · +€15 per extra person (max. 6)', '15-minute session', '3 retouched photos (digital files)', 'No prints included · pay at the studio on the day'],
+        desc: ['€99 for up to 4 people · +€15 per extra person (max. 6)', '15-minute session · white backdrop only', '3 retouched photos (digital files)', 'No prints included · pay at the studio on the day'],
         note: 'Only six slots on Saturday morning, 19 December.'
       },
       promo_schultuete_mini_2026: {
@@ -470,7 +470,7 @@ const COPY = {
       promo_xmas_mini_2026: {
         badge: 'Mini · 99 €',
         title: 'Familien-Minishooting zum Jahresende',
-        desc: ['99 € für bis zu 4 Personen · +15 € pro weitere Person (max. 6)', '15 Min. Shooting', '3 bearbeitete Bilder (digital)', 'Ohne Abzüge · Zahlung am Shooting-Tag im Studio'],
+        desc: ['99 € für bis zu 4 Personen · +15 € pro weitere Person (max. 6)', '15 Min. Shooting · nur weißer Hintergrund', '3 bearbeitete Bilder (digital)', 'Ohne Abzüge · Zahlung am Shooting-Tag im Studio'],
         note: 'Nur sechs Termine am Samstagvormittag, 19. Dezember.'
       },
       promo_schultuete_mini_2026: {
