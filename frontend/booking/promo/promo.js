@@ -67,14 +67,14 @@ const COPY = {
     closedBody: '운영 공지 후 다시 열릴 예정입니다.',
     eyebrow: 'Studio mean Family Mini Session 2026',
     heroTitle: '연말 가족 미니세션',
-    heroLead: '12월 19일(토) 오전에만 진행하는 15분 스튜디오 촬영입니다. 최대 4인까지 €99, 한 해를 마무리하는 가족사진을 짧게 남겨 보세요.',
+    heroLead: '12월 19일(토) 오전에만 진행하는 15분 스튜디오 촬영입니다. 4인 기준 €99, 한 해를 마무리하는 가족사진을 짧게 남겨 보세요.',
     periodLabel: '촬영일',
     limitLabel: '예약 안내',
     limitValue: '6타임 선착순 · 결제는 촬영 당일 현장',
     step1Title: '1. 상품 확인',
     step1Lead: '구성을 확인하고 선택해 주세요.',
     step2Title: '2. 촬영 인원',
-    step2Lead: '함께 촬영할 인원을 선택해 주세요. (최대 4인)',
+    step2Lead: '함께 촬영할 인원을 선택해 주세요. (4인 기준 · 최대 6인)',
     step3Title: '3. 날짜 및 시간 선택',
     step4Title: '4. 예약 정보',
     step4Lead: '예약자 정보를 입력하고 신청을 완료해 주세요.',
@@ -180,7 +180,7 @@ const COPY = {
       promo_xmas_mini_2026: {
         badge: 'Mini · €99',
         title: '연말 가족 미니세션',
-        desc: ['최대 4인 €99 · 인원 추가비 없음', '촬영 15분', '보정본 3장 (디지털 파일)', '인화 미포함 · 결제는 촬영 당일 현장'],
+        desc: ['4인 기준 €99 · 5인부터 1인 +€15 (최대 6인)', '촬영 15분', '보정본 3장 (디지털 파일)', '인화 미포함 · 결제는 촬영 당일 현장'],
         note: '12월 19일(토) 오전 6타임만 진행합니다.'
       },
       promo_schultuete_mini_2026: {
@@ -212,14 +212,14 @@ const COPY = {
     closedBody: 'It will reopen after the next studio notice.',
     eyebrow: 'Studio mean Family Mini Session 2026',
     heroTitle: 'Year-End Family Mini Session',
-    heroLead: 'A 15-minute studio session on Saturday morning, 19 December only. €99 for up to 4 people — a quick family photo to close the year.',
+    heroLead: 'A 15-minute studio session on Saturday morning, 19 December only. €99 for up to 4 people (+€15 per extra person, max. 6) — a quick family photo to close the year.',
     periodLabel: 'Session date',
     limitLabel: 'Booking note',
     limitValue: '6 slots, first come first served · pay on the day',
     step1Title: '1. Your package',
     step1Lead: 'Check the package and select it.',
     step2Title: '2. Number of people',
-    step2Lead: 'How many people will be in the photos? (max. 4)',
+    step2Lead: 'How many people will be in the photos? (€99 up to 4 · max. 6)',
     step3Title: '3. Select date and time',
     step4Title: '4. Booking details',
     step4Lead: 'Enter your contact details and submit the request.',
@@ -325,7 +325,7 @@ const COPY = {
       promo_xmas_mini_2026: {
         badge: 'Mini · €99',
         title: 'Year-End Family Mini Session',
-        desc: ['€99 for up to 4 people · no extra-person fee', '15-minute session', '3 retouched photos (digital files)', 'No prints included · pay at the studio on the day'],
+        desc: ['€99 for up to 4 people · +€15 per extra person (max. 6)', '15-minute session', '3 retouched photos (digital files)', 'No prints included · pay at the studio on the day'],
         note: 'Only six slots on Saturday morning, 19 December.'
       },
       promo_schultuete_mini_2026: {
@@ -357,14 +357,14 @@ const COPY = {
     closedBody: 'Sie wird nach der nächsten Studio-Mitteilung wieder geöffnet.',
     eyebrow: 'Studio mean Familien-Minishooting 2026',
     heroTitle: 'Familien-Minishooting zum Jahresende',
-    heroLead: 'Ein 15-minütiges Studio-Shooting, nur am Samstagvormittag, 19. Dezember. 99 € für bis zu 4 Personen – ein Familienfoto zum Jahresende.',
+    heroLead: 'Ein 15-minütiges Studio-Shooting, nur am Samstagvormittag, 19. Dezember. 99 € für bis zu 4 Personen (+15 € pro weitere Person, max. 6) – ein Familienfoto zum Jahresende.',
     periodLabel: 'Termin',
     limitLabel: 'Buchungshinweis',
     limitValue: '6 Termine, nach Eingang · Zahlung vor Ort',
     step1Title: '1. Paket',
     step1Lead: 'Bitte prüfen und auswählen.',
     step2Title: '2. Personenzahl',
-    step2Lead: 'Wie viele Personen sind auf den Fotos? (max. 4)',
+    step2Lead: 'Wie viele Personen sind auf den Fotos? (99 € bis 4 · max. 6)',
     step3Title: '3. Datum und Uhrzeit wählen',
     step4Title: '4. Buchungsdaten',
     step4Lead: 'Bitte Kontaktdaten eingeben und die Anfrage absenden.',
@@ -470,7 +470,7 @@ const COPY = {
       promo_xmas_mini_2026: {
         badge: 'Mini · 99 €',
         title: 'Familien-Minishooting zum Jahresende',
-        desc: ['99 € für bis zu 4 Personen · kein Aufpreis pro Person', '15 Min. Shooting', '3 bearbeitete Bilder (digital)', 'Ohne Abzüge · Zahlung am Shooting-Tag im Studio'],
+        desc: ['99 € für bis zu 4 Personen · +15 € pro weitere Person (max. 6)', '15 Min. Shooting', '3 bearbeitete Bilder (digital)', 'Ohne Abzüge · Zahlung am Shooting-Tag im Studio'],
         note: 'Nur sechs Termine am Samstagvormittag, 19. Dezember.'
       },
       promo_schultuete_mini_2026: {
@@ -659,7 +659,7 @@ function setProductDefaults() {
   state.selectedSlot = '';
 }
 
-// 슐튀테가 아닌 프로모(2026-12 연말 가족 미니세션): 인원만 고른다 — 가격 = 상품가 한 가격(인원 추가비 없음), 정원 maxPeople
+// 슐튀테가 아닌 프로모(2026-12 연말 가족 미니세션): 인원만 고른다 — 가격 = 4인 기준 상품가 + 5인부터 1인 €15, 정원 maxPeople
 function isSimplePromo(product = state.selectedProduct) {
   return !!product && SCHULTUETE_BASE_PRICES[product.id] === undefined;
 }
@@ -796,7 +796,7 @@ function getPromoPreviewQuote() {
   const people = getPeopleValue();
   if (!people) return null;
   const basePrice = isSimplePromo()
-    ? Number(state.selectedProduct.p || 0)
+    ? Number(state.selectedProduct.p || 0) + Math.max(0, people - 4) * 15
     : SCHULTUETE_BASE_PRICES[state.selectedProduct.id];
   if (basePrice === undefined) return null;
   const totalPrice = basePrice + (isSimplePromo() ? 0 : getPromoExtraPrice());
@@ -1023,7 +1023,8 @@ function renderPeopleOptions() {
     const max = Number(state.selectedProduct.maxPeople || 4);
     const unit = state.lang === 'de' ? ' Personen' : state.lang === 'en' ? ' people' : '인';
     els.peopleSelect.innerHTML = Array.from({ length: Math.max(1, max - 1) }, (_, i) => i + 2).map((n) => {
-      return `<option value="${n}">${escapeHtml(`${n}${unit}`)}</option>`;
+      const extra = n > 4 ? (state.lang === 'de' ? ` (+${(n - 4) * 15} €)` : ` (+€${(n - 4) * 15})`) : '';
+      return `<option value="${n}">${escapeHtml(`${n}${unit}${extra}`)}</option>`;
     }).join('');
     els.peopleSelect.value = String(state.people);
     els.peopleCustom.classList.add('hidden');
