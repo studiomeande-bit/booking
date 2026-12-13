@@ -1023,7 +1023,8 @@ function renderPeopleOptions() {
     const max = Number(state.selectedProduct.maxPeople || 4);
     const unit = state.lang === 'de' ? ' Personen' : state.lang === 'en' ? ' people' : '인';
     els.peopleSelect.innerHTML = Array.from({ length: Math.max(1, max - 1) }, (_, i) => i + 2).map((n) => {
-      const extra = n > 2 ? ` (+€${(n - 2) * 30})` : '';
+      const fee = (n - 2) * 30;
+      const extra = n > 2 ? (state.lang === 'de' ? ` (+${fee} €)` : ` (+€${fee})`) : '';
       return `<option value="${n}">${escapeHtml(`${n}${unit}${extra}`)}</option>`;
     }).join('');
     els.peopleSelect.value = String(state.people);

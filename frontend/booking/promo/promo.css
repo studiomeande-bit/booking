@@ -506,6 +506,14 @@ textarea,
   box-shadow: none !important;
 }
 
+/* 위 !important 바탕이 선택 상태(진한 바탕 + 흰 글씨)까지 덮어 흰 글씨가 밝은 바탕에 묻혔다(2026-12-13 발견) */
+.product-card.active,
+.day-btn.active,
+.slot-btn.active {
+  background: var(--sm-brand-ink) !important;
+  color: #fff;
+}
+
 .product-card strong,
 .detail-card h3,
 .consent-title,
