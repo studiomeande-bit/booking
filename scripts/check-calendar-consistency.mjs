@@ -557,7 +557,7 @@ const STRUCTURAL = [
   ['processForm_ 이 읽기실패를 일시 오류로 구분 안내',
     /if\(CAL_READ_FAILED_\) throw new Error\(\{\n\s*ko:'예약 시스템이 일정을 일시적으로 확인할 수 없습니다/],
   ['getPublicSlots_ 읽기실패 시 빈 슬롯 + 캐시 미적재',
-    /if\(CAL_READ_FAILED_\)\{\n(.*\n)*?\s*return \[\];\n\s*\}\n\s*const slotStrings/],
+    /if\(CAL_READ_FAILED_\)\{\n(.*\n)*?\s*return \[\];\n\s*\}\n\s*(?:const|let) slotStrings/],   // let: 프로모 시작 시각 필터가 다시 대입(2026-12-13)
   ['getUnavailableDays 읽기실패 시 전일 마감 + 캐시 미적재',
     /return \{unavail:allDays,closed:\[\],slotCounts:\{\},slotsByDate:\{\},calReadFailed:true\};/],
   ['getAvailableSlots 읽기실패 시 빈 슬롯',
