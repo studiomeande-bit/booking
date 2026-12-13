@@ -45,7 +45,7 @@ const groupMetaBlock = bookingJs.slice(
 );
 /* 최상위 키만(2칸 들여쓰기) — 중첩 label/sub 키를 세지 않는다. */
 const tiles = [...groupMetaBlock.matchAll(/^ {2}([a-z][a-z0-9]*):\s*\{/gm)].map((m) => m[1]);
-const EXPECTED_TILES = ['pass', 'prof', 'baby', 'stud', 'sib', 'snap', 'wed', 'famevt', 'b2b'];
+const EXPECTED_TILES = ['pass', 'cp', 'prof', 'baby', 'stud', 'sib', 'snap', 'wed', 'famevt', 'b2b'];   // cp = 컬러프로필(2026-12-13, prof UI 타일·2027부터)
 if (tiles.join(',') === EXPECTED_TILES.join(',')) {
   ok(`[A1] 첫 메뉴 ${EXPECTED_TILES.length}타일 순서 일치: ${tiles.join(' · ')}`);
 } else {

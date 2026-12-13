@@ -249,7 +249,21 @@ const GROUP_META = {
       de: 'Koreanischer Pass, deutsches E-Passbild, Visafotos'
     }
   },
+  /* 컬러프로필 = UI 전용 타일(사장님 2026-12-13, 2027-01-01 예약부터). 데이터 그룹은 prof — 프로필 타일에서는 빼서 시작가 €65 앵커를 지킨다.
+     서버가 2026년엔 카탈로그에서 숨기므로 hideIfEmpty 가 시대 스위치. 연령·분위기·옵션·급행·재방문 할인 없음. */
+  cp: {
+    realGroup: 'prof',
+    hideIfEmpty: true,
+    productFilter: (product) => isColorProfile(product),
+    label: { ko: '컬러프로필', en: 'Color Profile', de: 'Farbporträt' },
+    sub: {
+      ko: '이력서·자격증·학교 제출용 컬러 증명사진 — 현장에서 바로 받아 가요',
+      en: 'Colour ID-style portrait for CVs, certificates and school — take it home the same visit',
+      de: 'Porträt mit Farbhintergrund für Lebenslauf, Zertifikate und Schule – direkt vor Ort zum Mitnehmen'
+    }
+  },
   prof: {
+    productFilter: (product) => !isColorProfile(product),
     label: { ko: '프로필', en: 'Profile', de: 'Profil' },
     sub: {
       ko: '개인 프로필, 키즈, 시니어 — 한 사람이 주인공',
@@ -355,9 +369,17 @@ function getExtraPeopleFee(item, people) {
   return (hasBabyLineProducts() && people >= 5) ? Math.round(fee * 0.9 * 100) / 100 : fee;
 }
 const SIBLING_SESSION_PRODUCT_ID = 'sib';
+const COLOR_PROFILE_PRODUCT_ID = 'cp';
+function isColorProfile(product = state.selectedProduct) {
+  return product?.id === COLOR_PROFILE_PRODUCT_ID;
+}
 const GROUP_QUICK_FACTS = {
   pass: {
     delivery: { ko: '당일 전달', en: 'Same day', de: 'Am selben Tag' },
+    place: { ko: '오버우어젤 스튜디오', en: 'Studio in Oberursel', de: 'Studio in Oberursel' }
+  },
+  cp: {
+    delivery: { ko: '현장에서 바로 수령', en: 'Take it home the same visit', de: 'Direkt vor Ort zum Mitnehmen' },
     place: { ko: '오버우어젤 스튜디오', en: 'Studio in Oberursel', de: 'Studio in Oberursel' }
   },
   prof: {
@@ -620,7 +642,7 @@ function nextPriceNote(product) {
 }
 /* 급행 요금 — 서버 getExpressFeeForItem_ 와 같은 식(상품 목록가 × 요율%, 할인 전). 0 이면 판매하지 않는다. */
 function getExpressFee(item) {
-  if (!item || !OPTION_META.express.groups.includes(item.g)) return 0;
+  if (!item || !OPTION_META.express.groups.includes(item.g) || isColorProfile(item)) return 0;   // 컬러프로필 = 현장 수령
   const p = Number(item.p || 0);
   if (!(p > 0) || item.t === 'custom' || isQuoteOnlyProduct(item)) return 0;
   if (state.init?.settings?.expressRate == null) return 0;   // 급행을 모르는 서버(배포 전·폴백) — 팔면 요금 없이 키만 저장된다
@@ -2532,7 +2554,7 @@ function renderPassportHint() {
 /* 촬영 당일 다음 예약 할인(엔진의 재방문 할인) 사전 안내 — 대상은 여권·비자가 아닌 상품(엔진 isReturnDiscountEligibleItem_ 와 같은 규칙).
    할인은 당일 촬영이 끝난 뒤 같은 이름 + 전화 또는 이메일이 맞을 때 서버가 판정한다(checkReturnCustomer_). */
 function getSameDayRebookNote(item) {
-  if (!item || item.g === 'pass' || item.t === 'passport') return '';
+  if (!item || item.g === 'pass' || item.t === 'passport' || isColorProfile(item)) return '';
   const rate = Number(state.init?.settings?.returnDiscount || 10) || 10;
   return getCopy().sameDayRebookNote(rate);
 }
@@ -4690,7 +4712,7 @@ function isQuoteOnlyProduct(product) {
 
 function getSaturdaySurcharge(product) {
   if (!product) return 0;
-  return { amtp: 50, dolp: 50, ob: 20, op: 30, oprm: 40 }[product.id] || 0;
+  return { amtp: 50, dolp: 50, ob: 20, op: 30, oprm: 40, cp: 10 }[product.id] || 0;
 }
 
 function isSaturdayDate(dateStr) {
@@ -5766,7 +5788,7 @@ function renderGeneralPanel() {
   renderBgChips();
   renderBusinessOptions();
   const optionMarkup = Object.entries(OPTION_META)
-    .filter(([key, meta]) => meta.groups.includes(product.g) && (key !== 'express' || getExpressFee(product) > 0) && (key !== 'video' || getVideoOptionFee(product) > 0))
+    .filter(([key, meta]) => meta.groups.includes(product.g) && !isColorProfile(product) && (key !== 'express' || getExpressFee(product) > 0) && (key !== 'video' || getVideoOptionFee(product) > 0))
     .map(([key]) => {
       const label = optionLabelFor(key, product);
       const selected = state.optionKeys.includes(key) ? ' selected' : '';
@@ -5915,8 +5937,8 @@ function syncConditionalFields() {
   placeOtherCountryField(group);
   els.locationField.classList.toggle('hidden-field', !(group === 'snap' || group === 'wed' || group === 'biz'));
   els.businessField.classList.toggle('hidden-field', group !== 'biz');
-  els.surveyField.classList.toggle('hidden-field', !group || group === 'pass' || group === 'biz');
-  els.ageField.classList.toggle('hidden-field', group !== 'prof' || isBabyTile());
+  els.surveyField.classList.toggle('hidden-field', !group || group === 'pass' || group === 'biz' || isColorProfile());
+  els.ageField.classList.toggle('hidden-field', group !== 'prof' || isBabyTile() || isColorProfile());
   renderSiblingField();
   els.profileAgeField?.classList.toggle('hidden-field', !needsProfileAgeField());
   els.babyTypeField.classList.toggle('hidden-field', !needsBabyType);

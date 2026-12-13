@@ -1,7 +1,7 @@
 /* ⚠️ 생성 파일 — 직접 수정 금지.
  * 정본: appscript/Code.gs. 재생성: node scripts/build-public-api.mjs
- * 생성 시각: 2026-12-13T14:51:38.026Z
- * 포함 함수 211개 / 상수 53개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
+ * 생성 시각: 2026-12-13T16:31:20.079Z
+ * 포함 함수 212개 / 상수 54개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
 const CONFIG = {
   APP_TITLE: 'Studio mean',
   TIMEZONE: 'Europe/Berlin',
@@ -334,6 +334,7 @@ function isDeliveryEstimateItem_(item){
   if(!item) return false;
   if(DELIVERY_ESTIMATE_GROUPS_.indexOf(String(item.g||''))<0) return false;
   if(isMyRealTripProduct_(item)) return false;
+  if(isColorProfileProduct_(item)) return false;   // 현장 수령 — 원본·셀렉 흐름 없음, 급행도 없음
   return true;
 }
 
@@ -497,8 +498,13 @@ function isPublicBookingItemGroup_(itemGroup){
 }
 
 function isPublicBookingProduct_(product){
-  return !!product && !isMyRealTripProduct_(product) && !(isBabyLineProduct_(product)&&isBefore2027Price_(''));   // 백일·돌 라인은 2027-01-01 예약부터
+  return !!product && !isMyRealTripProduct_(product) && !(isBabyLineProduct_(product)&&isBefore2027Price_(''))   // 백일·돌 라인은 2027-01-01 예약부터
+    && !(isColorProfileProduct_(product)&&isBefore2027Price_(''));   // 컬러프로필도 2027-01-01 예약부터
 }
+
+const COLOR_PROFILE_PRODUCT_ID='cp';
+
+function isColorProfileProduct_(item){ return !!item&&item.id===COLOR_PROFILE_PRODUCT_ID; }
 
 function getCustomerProducts_(){
   return getCachedProducts_().filter(isPublicBookingProduct_).map(function(it){
@@ -872,7 +878,7 @@ function getWeekendSurcharge_(item,dateStr){
   if(isMyRealTripProduct_(item)) return 0;
   const d=parseYmdDateAtNoon_(dateStr);
   if(!d||d.getDay()!==6) return 0;
-  const map={amtp:50,dolp:50,ob:20,op:30,oprm:40};
+  const map={amtp:50,dolp:50,ob:20,op:30,oprm:40,cp:10};
   return map[item.id]||0;
 }
 
@@ -1101,7 +1107,7 @@ function calculateQuote_(request){
   let kidsDiscount=0,seniorFree=false;
   let seniorDiscApplied=false;
   let seniorDiscount=0,seniorDiscountKind='';
-  if(item.g==='prof'){
+  if(item.g==='prof'&&!isColorProfileProduct_(item)){
     if(ageGroup==='kids'){kidsDiscount=10;total=Math.max(0,total-kidsDiscount);}
     else if(ageGroup==='senior'&&request.date){
       const d=new Date(request.date+'T12:00:00'),day=d.getDay();
@@ -1179,6 +1185,7 @@ function parseBookingBabyTypeFromRow_(row){
 
 function isReturnDiscountEligibleItem_(item){
   if(!item) return false;
+  if(isColorProfileProduct_(item)) return false;
   return !(String(item.g||'').trim()==='pass' || String(item.t||'').trim()==='passport');
 }
 

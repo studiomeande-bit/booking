@@ -147,6 +147,8 @@ const SCAN_MODULE = [
   // 급행비를 출장비로 오인하지 않는지(2026-09-29) — 정가 비교가 옵션 열의 급행을 더한다
   gs.split('\n').find((l) => l.startsWith('const DELIVERY_ESTIMATE_GROUPS_=')),
   extractFn(gs, 'parseBookingOptionKeysFromText_'),
+  extractFn(gs, 'isColorProfileProduct_'),
+  "const COLOR_PROFILE_PRODUCT_ID='cp';",
   extractFn(gs, 'isDeliveryEstimateItem_'),
   extractFn(gs, 'getExpressRate_'),
   extractFn(gs, 'getExpressFeeForItem_'),
