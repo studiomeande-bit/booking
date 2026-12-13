@@ -59,22 +59,22 @@ function trimPromoDate(dateStr) {
 
 const COPY = {
   ko: {
-    loading: '프로모션 예약 페이지를 준비하고 있습니다.',
+    loading: '미니세션 예약 페이지를 준비하고 있습니다.',
     statusLoading: '프로모션 정보를 불러오는 중입니다.',
     statusReady: '프로모션 예약이 가능합니다.',
     statusClosed: '현재 프로모션 예약이 비활성화되어 있습니다.',
     closedTitle: '프로모션 예약이 현재 비활성화되어 있습니다.',
     closedBody: '운영 공지 후 다시 열릴 예정입니다.',
-    eyebrow: 'Studio mean Schultüte Portrait Event 2026',
-    heroTitle: 'Schultüte Portrait Event 2026',
-    heroLead: '첫 등교의 설렘을 자연스럽고 따뜻하게 기록합니다. Schultüte 또는 Schulranzen과 함께 아이의 지금 표정과 가족의 분위기를 따뜻하게 남겨드립니다.',
-    periodLabel: '진행 기간',
+    eyebrow: 'Studio mean Christmas Mini Session 2026',
+    heroTitle: '크리스마스 미니세션',
+    heroLead: '12월 19일(토) 오전에만 진행하는 15분 스튜디오 촬영입니다. 연말 카드나 선물용 가족·커플 사진을 짧게 남겨 보세요.',
+    periodLabel: '촬영일',
     limitLabel: '예약 안내',
-    limitValue: '선착순 일정 마감',
-    step1Title: '1. 패키지 선택',
-    step1Lead: '희망 패키지를 선택해 주세요.',
-    step2Title: '2. 촬영 구성',
-    step2Lead: '입학 예정 아이와 가족 촬영 정보를 입력해 주세요.',
+    limitValue: '6타임 선착순 · 결제는 촬영 당일 현장',
+    step1Title: '1. 상품 확인',
+    step1Lead: '구성을 확인하고 선택해 주세요.',
+    step2Title: '2. 촬영 인원',
+    step2Lead: '함께 촬영할 인원을 선택해 주세요. (최대 4인)',
     step3Title: '3. 날짜 및 시간 선택',
     step4Title: '4. 예약 정보',
     step4Lead: '예약자 정보를 입력하고 신청을 완료해 주세요.',
@@ -122,7 +122,7 @@ const COPY = {
     submit: '예약 신청',
     submitBusy: '제출 중...',
     restart: '새 예약 시작',
-    periodValue(start, end) { return `현재 예약 가능 - ${trimPromoDate(end).replaceAll('-', '.')}까지`; },
+    periodValue(start) { return `${trimPromoDate(start).replaceAll('-', '.')} (${'일월화수목금토'[new Date(`${trimPromoDate(start)}T12:00:00`).getDay()]}) 오전`; },
     packageSummary: '포함 구성',
     dateHint: '예약 가능한 날짜와 시간을 선택해 주세요.',
     loadingCalendar: '달력을 불러오는 중입니다.',
@@ -140,7 +140,7 @@ const COPY = {
     invalidEmail: '이메일 형식을 확인해 주세요.',
     successTitle: '예약 신청이 접수되었습니다.',
     successLead: '확인 메일을 보내드렸습니다. 순차적으로 안내드릴게요.',
-    successGuide: '예약 가능 여부와 요청 옵션을 확인한 뒤 개별 안내드립니다.',
+    successGuide: '확정 안내는 메일로 드립니다. 결제는 촬영 당일 스튜디오에서 해주세요.',
     bookingTime: '예약 일시',
     packageName: '상품',
     price: '예상 금액',
@@ -177,6 +177,12 @@ const COPY = {
     memoPlaceholder: '전달할 요청사항이 있다면 적어 주세요.',
     addressPlaceholder: '인보이스가 필요한 경우만 입력해 주세요',
     groups: {
+      promo_xmas_mini_2026: {
+        badge: 'Mini · €99',
+        title: '크리스마스 미니세션',
+        desc: ['2인 기준 €99 · 1인 추가 €30 (최대 4인)', '촬영 15분', '보정본 3장 (디지털 파일)', '인화 미포함 · 결제는 촬영 당일 현장'],
+        note: '12월 19일(토) 오전 6타임만 진행합니다.'
+      },
       promo_schultuete_mini_2026: {
         badge: 'Mini · 69€',
         title: 'Mini',
@@ -204,16 +210,16 @@ const COPY = {
     statusClosed: 'Promotion booking is currently disabled.',
     closedTitle: 'Promotion booking is currently disabled.',
     closedBody: 'It will reopen after the next studio notice.',
-    eyebrow: 'Studio mean Schultüte Portrait Event 2026',
-    heroTitle: 'Schultüte Portrait Event 2026',
-    heroLead: 'Natural and warm portraits for children starting school, with their Schultüte or Schulranzen and the feeling of this family season.',
-    periodLabel: 'Promotion Period',
+    eyebrow: 'Studio mean Christmas Mini Session 2026',
+    heroTitle: 'Christmas Mini Session',
+    heroLead: 'A 15-minute studio session on Saturday morning, 19 December only. A quick way to get family or couple photos for holiday cards and gifts.',
+    periodLabel: 'Session date',
     limitLabel: 'Booking note',
-    limitValue: 'Limited slots, first come first served',
-    step1Title: '1. Choose your package',
-    step1Lead: 'Select the package you would like to book.',
-    step2Title: '2. Session details',
-    step2Lead: 'Share the school starter and family photo details.',
+    limitValue: '6 slots, first come first served · pay on the day',
+    step1Title: '1. Your package',
+    step1Lead: 'Check the package and select it.',
+    step2Title: '2. Number of people',
+    step2Lead: 'How many people will be in the photos? (max. 4)',
     step3Title: '3. Select date and time',
     step4Title: '4. Booking details',
     step4Lead: 'Enter your contact details and submit the request.',
@@ -261,7 +267,7 @@ const COPY = {
     submit: 'Submit booking',
     submitBusy: 'Submitting...',
     restart: 'Start another booking',
-    periodValue(start, end) { return `Bookable now - ${trimPromoDate(end)}`; },
+    periodValue(start) { return `${new Date(`${trimPromoDate(start)}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · morning`; },
     packageSummary: 'What is included',
     dateHint: 'Choose an available date and time.',
     loadingCalendar: 'Loading calendar...',
@@ -279,7 +285,7 @@ const COPY = {
     invalidEmail: 'Please check the email format.',
     successTitle: 'Your booking request has been received.',
     successLead: 'We have sent a confirmation email and will follow up shortly.',
-    successGuide: 'We will review the selected date, package and options, then follow up personally.',
+    successGuide: 'We will confirm your booking by email. Payment is made at the studio on the day.',
     bookingTime: 'Booking time',
     packageName: 'Package',
     price: 'Estimated price',
@@ -316,6 +322,12 @@ const COPY = {
     memoPlaceholder: 'Share any requests or notes for the shoot.',
     addressPlaceholder: 'Enter only if you need an invoice',
     groups: {
+      promo_xmas_mini_2026: {
+        badge: 'Mini · €99',
+        title: 'Christmas Mini Session',
+        desc: ['€99 for 2 people · +€30 per extra person (max. 4)', '15-minute session', '3 retouched photos (digital files)', 'No prints included · pay at the studio on the day'],
+        note: 'Only six slots on Saturday morning, 19 December.'
+      },
       promo_schultuete_mini_2026: {
         badge: 'Mini · 69€',
         title: 'Mini',
@@ -343,16 +355,16 @@ const COPY = {
     statusClosed: 'Die Aktionsbuchung ist derzeit deaktiviert.',
     closedTitle: 'Die Aktionsbuchung ist derzeit deaktiviert.',
     closedBody: 'Sie wird nach der nächsten Studio-Mitteilung wieder geöffnet.',
-    eyebrow: 'Studio mean Schultüte Portrait Event 2026',
-    heroTitle: 'Schultüten-Portraits zur Einschulung 2026',
-    heroLead: 'Natürliche und warme Erinnerungen an den ersten Schultag mit Schultüte oder Schulranzen.',
-    periodLabel: 'Aktionszeitraum',
+    eyebrow: 'Studio mean Weihnachts-Minishooting 2026',
+    heroTitle: 'Weihnachts-Minishooting',
+    heroLead: 'Ein 15-minütiges Studio-Shooting, nur am Samstagvormittag, 19. Dezember. Für Familien- oder Paarfotos zu Weihnachtskarten und Geschenken.',
+    periodLabel: 'Termin',
     limitLabel: 'Buchungshinweis',
-    limitValue: 'Begrenzte Termine, nach Eingang',
-    step1Title: '1. Paket wählen',
-    step1Lead: 'Wählen Sie das gewünschte Paket aus.',
-    step2Title: '2. Shooting-Konfiguration',
-    step2Lead: 'Bitte Angaben zum Einschulungskind und zur Familienaufnahme eintragen.',
+    limitValue: '6 Termine, nach Eingang · Zahlung vor Ort',
+    step1Title: '1. Paket',
+    step1Lead: 'Bitte prüfen und auswählen.',
+    step2Title: '2. Personenzahl',
+    step2Lead: 'Wie viele Personen sind auf den Fotos? (max. 4)',
     step3Title: '3. Datum und Uhrzeit wählen',
     step4Title: '4. Buchungsdaten',
     step4Lead: 'Bitte Kontaktdaten eingeben und die Anfrage absenden.',
@@ -400,7 +412,7 @@ const COPY = {
     submit: 'Buchung senden',
     submitBusy: 'Wird gesendet...',
     restart: 'Neue Buchung starten',
-    periodValue(start, end) { return `Buchbar bis ${trimPromoDate(end).split('-').reverse().join('.')}`; },
+    periodValue(start) { return `${new Date(`${trimPromoDate(start)}T12:00:00`).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · vormittags`; },
     packageSummary: 'Leistungsumfang',
     dateHint: 'Wählen Sie ein verfügbares Datum und eine Uhrzeit.',
     loadingCalendar: 'Kalender wird geladen...',
@@ -418,7 +430,7 @@ const COPY = {
     invalidEmail: 'Bitte prüfen Sie das E-Mail-Format.',
     successTitle: 'Ihre Buchungsanfrage wurde empfangen.',
     successLead: 'Wir haben eine Bestätigungsmail gesendet und melden uns zeitnah.',
-    successGuide: 'Wir prüfen Termin, Paket und Optionen und melden uns persönlich zurück.',
+    successGuide: 'Die Bestätigung erhalten Sie per E-Mail. Bezahlt wird am Shooting-Tag im Studio.',
     bookingTime: 'Buchungszeit',
     packageName: 'Paket',
     price: 'Voraussichtlicher Preis',
@@ -455,6 +467,12 @@ const COPY = {
     memoPlaceholder: 'Notieren Sie Wünsche oder Hinweise zum Shooting.',
     addressPlaceholder: 'Nur eingeben, wenn eine Rechnung benötigt wird',
     groups: {
+      promo_xmas_mini_2026: {
+        badge: 'Mini · 99 €',
+        title: 'Weihnachts-Minishooting',
+        desc: ['99 € für 2 Personen · +30 € pro weitere Person (max. 4)', '15 Min. Shooting', '3 bearbeitete Bilder (digital)', 'Ohne Abzüge · Zahlung am Shooting-Tag im Studio'],
+        note: 'Nur sechs Termine am Samstagvormittag, 19. Dezember.'
+      },
       promo_schultuete_mini_2026: {
         badge: 'Mini · 69€',
         title: 'Mini',
@@ -626,6 +644,7 @@ function setProductDefaults() {
   if (!state.selectedProduct) return;
   if (state.selectedProduct.id === SCHULTUETE_IDS.family) state.people = 4;
   else if (state.selectedProduct.id === SCHULTUETE_IDS.classic) state.people = 3;
+  else if (isSimplePromo()) state.people = 2;
   else state.people = 1;
   state.customPeople = '';
   state.childName = '';
@@ -638,6 +657,11 @@ function setProductDefaults() {
   state.familyInfo = '';
   state.selectedDate = '';
   state.selectedSlot = '';
+}
+
+// 슐튀테가 아닌 프로모(2026-12 크리스마스 미니세션): 인원만 고른다 — 가격 = 2인 기준가 + 1인 추가 €30, 정원 maxPeople
+function isSimplePromo(product = state.selectedProduct) {
+  return !!product && SCHULTUETE_BASE_PRICES[product.id] === undefined;
 }
 
 function getPeopleValue() {
@@ -771,9 +795,11 @@ function getPromoPreviewQuote() {
   if (!state.selectedProduct) return null;
   const people = getPeopleValue();
   if (!people) return null;
-  const basePrice = SCHULTUETE_BASE_PRICES[state.selectedProduct.id];
+  const basePrice = isSimplePromo()
+    ? Number(state.selectedProduct.p || 0) + Math.max(0, people - 2) * 30
+    : SCHULTUETE_BASE_PRICES[state.selectedProduct.id];
   if (basePrice === undefined) return null;
-  const totalPrice = basePrice + getPromoExtraPrice();
+  const totalPrice = basePrice + (isSimplePromo() ? 0 : getPromoExtraPrice());
   const duration = Number(state.selectedProduct?.d || 0);
   const prep = Number(state.selectedProduct?.prep || 0);
   return {
@@ -993,6 +1019,17 @@ function renderDetailCard() {
 
 function renderPeopleOptions() {
   const c = copy();
+  if (isSimplePromo()) {
+    const max = Number(state.selectedProduct.maxPeople || 4);
+    const unit = state.lang === 'de' ? ' Personen' : state.lang === 'en' ? ' people' : '인';
+    els.peopleSelect.innerHTML = Array.from({ length: Math.max(1, max - 1) }, (_, i) => i + 2).map((n) => {
+      const extra = n > 2 ? ` (+€${(n - 2) * 30})` : '';
+      return `<option value="${n}">${escapeHtml(`${n}${unit}${extra}`)}</option>`;
+    }).join('');
+    els.peopleSelect.value = String(state.people);
+    els.peopleCustom.classList.add('hidden');
+    return;
+  }
   const base = 1;
   const options = [];
   for (let i = base; i <= 5; i += 1) {
@@ -1008,6 +1045,9 @@ function renderPeopleOptions() {
 
 function renderConditionalFields() {
   els.childAgeField?.classList.add('hidden');
+  const simple = isSimplePromo();
+  ['childNameField', 'schoolChildCountField', 'siblingOptionField', 'familyIncludedField', 'propsField', 'extraRetouchField', 'familyInfoField']
+    .forEach((id) => document.getElementById(id)?.classList.toggle('hidden', simple));
 }
 
 function peopleText() {
@@ -1015,6 +1055,7 @@ function peopleText() {
 }
 
 function promoDetailRows(c, includeEmpty = false) {
+  if (isSimplePromo()) return [];
   const rows = [
     [c.childNameLabel, state.childName],
     [c.schoolChildCountLabel, getSelectedOptionLabel(c.schoolChildCountOptions, state.schoolChildCount)],
@@ -1250,7 +1291,7 @@ function validateStep(step) {
   if (step === 1) return state.selectedProduct ? '' : c.step1Warning;
   if (step === 2) {
     if (!state.selectedProduct) return c.step1Warning;
-    if (!String(state.childName || '').trim()) return c.childNameRequired;
+    if (!isSimplePromo() && !String(state.childName || '').trim()) return c.childNameRequired;
     return '';
   }
   if (step === 3) {
@@ -1356,7 +1397,11 @@ function buildSubmitPayload() {
   const c = copy();
   const meta = getProductMeta(state.selectedProduct, c);
   const userMemo = String(els.form.elements.memo.value || '').trim();
-  const detailMemo = [
+  const detailMemo = isSimplePromo() ? [
+    `[${meta.title}]`,
+    `${c.peopleLabel}: ${peopleText()}`,
+    userMemo ? `${c.memoLabel}: ${userMemo}` : ''
+  ].filter(Boolean).join('\n') : [
     '[Schultüte Portrait Event 2026]',
     `${c.childNameLabel}: ${state.childName || '-'}`,
     `${c.schoolChildCountLabel}: ${getSelectedOptionLabel(c.schoolChildCountOptions, state.schoolChildCount) || '-'}`,
@@ -1567,6 +1612,7 @@ async function init() {
     state.currentMonth = parseDateParts(state.promoStart);
     state.currentMonth = { year: state.currentMonth.year, monthIndex: state.currentMonth.monthIndex };
     renderStaticCopy();
+    if (state.products.length === 1) selectProduct(state.products[0].id);
     renderProducts();
     renderPeopleOptions();
     renderConditionalFields();
