@@ -1681,6 +1681,12 @@ function retouchAllocation() {
   const used = cand.reduce((a, b) => a + b, 0);
   return { cand, paid, freeLimit, used, extra: Math.max(0, used - freeLimit) };
 }
+/* 안 쓴 무료 보정(기본 포함 + 남은 보너스) — 2026-12-13 Anna Matsuura: 포함 30+보너스 5인데 보너스 칸 3장만 내고 별점 62장은 신청으로 오해.
+   막지는 않는다(적게 받는 것도 고객 선택) — 2단계·리뷰에서 알린다. */
+function unusedFreeRetouch() {
+  const a = retouchAllocation();
+  return Math.max(0, a.freeLimit - a.used);
+}
 function getRetouchFreeLimit() {
   return retouchAllocation().freeLimit;
 }
@@ -3922,6 +3928,12 @@ function updateReview() {
     if (comp.count > 0) {
       els.reviewPhotos.innerHTML += `<div class="review-item volume-line"><span>${escapeHtml(c.companionLine(comp.count, comp.fee, comp.amount))}</span><strong>+€${comp.amount}</strong></div>`;
     }
+    const unusedFree = countCompleteRetouchRows() > 0 ? unusedFreeRetouch() : 0;
+    if (unusedFree > 0) {
+      els.reviewPhotos.innerHTML += `<div class="review-note unused-quota-warn">⚠️ ${escapeHtml(c.noteRetouchUnused(unusedFree, countCompleteRetouchRows()))} <button type="button" class="linklike" data-go-retouch-step>${escapeHtml(c.unusedRetouchGoBtn)}</button></div>`;
+      const goBtn = els.reviewPhotos.querySelector('[data-go-retouch-step]');
+      if (goBtn) goBtn.addEventListener('click', () => goStep(2));
+    }
   }
 
   const printAnnotations = computePrintAnnotations();
@@ -4424,7 +4436,8 @@ function renderStepWarnings() {
     // 진행은 되지만 알려야 할 것: 보정 0장이면 원본 출력만 된다 / 서비스 컷은 안 쓰면 소멸(보너스와 달리 흡수 안 됨)
     ? (countCompleteRetouchRows() < 1
       ? (isNoPrintSession() ? c.errNothingSelectedNoPrint : c.noteNoRetouch(Number(state.session?.baseRetouchCount || 0)))
-      : unusedService > 0 ? c.noteServiceSlotsUnused(unusedService) : '')
+      : unusedService > 0 ? c.noteServiceSlotsUnused(unusedService)
+      : unusedFreeRetouch() > 0 ? c.noteRetouchUnused(unusedFreeRetouch(), countCompleteRetouchRows()) : '')
     : getPhotocardWarning()
         ? getPhotocardWarning()
         // "다 넣었는데 안 넘어감"을 막으려면 몇 번 칸인지 짚어야 한다
