@@ -324,9 +324,9 @@ export function getProductDeliveryLines(input, lang = 'ko', options = {}) {
   if (spec.originals) lines.push(localize(spec.originals, lang));
   if (spec.retouchCount > 0) {
     lines.push(lang === 'en'
-      ? `${spec.retouchCount} retouched photos`
+      ? `${spec.retouchCount} retouched photo${spec.retouchCount === 1 ? '' : 's'}`
       : lang === 'de'
-        ? `${spec.retouchCount} retuschierte Fotos`
+        ? (spec.retouchCount === 1 ? '1 retuschiertes Foto' : `${spec.retouchCount} retuschierte Fotos`)
         : `보정본 ${spec.retouchCount}장`);
   }
   if (spec.video) lines.push(localize(spec.video, lang));
