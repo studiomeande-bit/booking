@@ -10767,12 +10767,14 @@ function classifyEventType_(title, isPersonal, location){
   }
   if(/여권|비자|Passfoto|Passport|passport/i.test(safeTitle)) return 'A';
   if(CONFIG.OUTDOOR_TITLE_KEYWORDS.some(kw=>safeTitle.includes(kw))) return 'C';
+  if(/미니세션|Minishooting|Mini Session/i.test(safeTitle)) return 'M';   // ponytail: 프로모 상품명 키워드, 다른 이름의 프로모가 생기면 여기에 추가
   return 'B';
 }
 
 /** Classify a new booking's itemGroup → 'A' | 'B' | 'C' */
 function classifyBookingType_(itemGroup){
   if(itemGroup==='pass') return 'A';
+  if(itemGroup==='promo') return 'M';
   if(itemGroup==='snap'||itemGroup==='wed'||itemGroup==='biz') return 'C';
   return 'B';
 }
@@ -10830,6 +10832,11 @@ function getRequiredBuffer_(typeNew, locNew, typeEx, locEx){
   if(typeNew==='R'||typeEx==='R') return 0;
   // P (Personal) → 60 min buffer (same as outdoor/snap Type C)
   if(typeNew==='P'||typeEx==='P') return CONFIG.BUFFER_OUTDOOR_MIN;
+  /* M(미니세션) 끼리는 0 — 촬영 15분+준비 15분 슬롯이 이미 교체 시간을 품는다. 15분을 더 두면 예약 1건이 앞 타임까지
+     닫아 6타임이 최소 2팀으로 막혔다(2026-12-13 사장님 "1개 예약 들어왔는데 슬롯이 몇 개 안 남았다"). 그 밖의 예약과는 B 와 같다. */
+  if(typeNew==='M'&&typeEx==='M') return 0;
+  if(typeNew==='M') typeNew='B';
+  if(typeEx==='M') typeEx='B';
   // A vs A only → no buffer (passport back-to-back)
   if(typeNew==='A'&&typeEx==='A') return 0;
   /* ⚠️ C 판정을 A 일반 규칙보다 **먼저** 둔다. 원래 A||A→15 가 앞에 있어 여권↔야외가
@@ -11377,6 +11384,10 @@ function runConflictTests_(){
   assert('A vs C → 60',                 getRequiredBuffer_('A','','C','Park A'),60);
   assert('C vs A → 60',                 getRequiredBuffer_('C','Park A','A',''),60);
   assert('B vs B → 15',                 getRequiredBuffer_('B','','B',''),15);
+  assert('M vs M → 0 (미니세션 연속)',    getRequiredBuffer_('M','','M',''),0);
+  assert('M vs B → 15',                 getRequiredBuffer_('M','','B',''),15);
+  assert('A vs M → 15',                 getRequiredBuffer_('A','','M',''),15);
+  assert('M vs C → 60',                 getRequiredBuffer_('M','','C',''),60);
   assert('B vs C → 60',                 getRequiredBuffer_('B','','C',''),60);
   assert('C vs B → 60',                 getRequiredBuffer_('C','','B',''),60);
   assert('C vs C diff location → 60',   getRequiredBuffer_('C','Park A','C','Park B'),60);

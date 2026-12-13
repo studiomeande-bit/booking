@@ -1,7 +1,7 @@
 /* ⚠️ 생성 파일 — 직접 수정 금지.
  * 정본: appscript/Code.gs. 재생성: node scripts/build-board-api.mjs
- * 생성 시각: 2026-12-13T14:51:42.311Z
- * 포함 함수 100개 / 상수 29개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
+ * 생성 시각: 2026-12-13T20:35:33.992Z
+ * 포함 함수 107개 / 상수 29개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
 const CONFIG = {
   APP_TITLE: 'Studio mean',
   TIMEZONE: 'Europe/Berlin',
@@ -615,7 +615,8 @@ function buildTodayBoard_(dateStr){
       passCountries:String(row[BOOKING_COL['촬영종류']]||'').trim()==='pass'
         ?resolvePassPersonCountriesForRow_(row,Math.max(1,parseInt(row[BOOKING_COL['인원']],10)||1),true):null,   // 상속 = 총액을 매긴 기준(국가 변경 액션과 같은 값 — 보드 생성기는 주석의 함수명도 따라가므로 이름을 적지 않는다)
       prep:_dashboardPrepLines_(row[BOOKING_COL['요청사항']]),
-      loyaltyApplied:/\[3회차 ?혜택\]/.test(String(row[BOOKING_COL['요청사항']]||'')),   // 원탭 혜택 적용 여부(앱 버튼 숨김)
+      loyaltyApplied:/\[3회차 ?혜택\]/.test(String(row[BOOKING_COL['요청사항']]||'')),
+      extras:onsiteExtrasStateForRow_(row),   // 현장 추가옵션 버튼 상태(붙은 옵션·인원형 개수·백일/돌)   // 원탭 혜택 적용 여부(앱 버튼 숨김)
       /* 재방문 맥락 — prior = 오늘보다 앞선 비취소 예약 수. 0이면 첫 방문. */
       visitCount:(function(){
         const key=_customerKeyForRow_(row);
@@ -1057,6 +1058,12 @@ function parseBookingBabyTagFromRow_(row){
   ].join(' | '));
 }
 
+function parseBookingSiblingCountFromRow_(row){
+  if(!row) return 0;
+  const m=(String(row[BOOKING_COL['추가항목']]||'')+' | '+String(row[BOOKING_COL['요청사항']]||'')).match(/형제추가\s*[:=]\s*(\d+)\s*명/);
+  return m?parseInt(m[1],10)||0:0;
+}
+
 function normalizeReturnName_(name){
   return String(name||'').replace(/\s+/g,'').trim().toLowerCase();
 }
@@ -1065,6 +1072,7 @@ function getCalCacheVer_(){return PropertiesService.getScriptProperties().getPro
 
 function classifyBookingType_(itemGroup){
   if(itemGroup==='pass') return 'A';
+  if(itemGroup==='promo') return 'M';
   if(itemGroup==='snap'||itemGroup==='wed'||itemGroup==='biz') return 'C';
   return 'B';
 }
@@ -1106,6 +1114,11 @@ function getRequiredBuffer_(typeNew, locNew, typeEx, locEx){
   if(typeNew==='R'||typeEx==='R') return 0;
   // P (Personal) → 60 min buffer (same as outdoor/snap Type C)
   if(typeNew==='P'||typeEx==='P') return CONFIG.BUFFER_OUTDOOR_MIN;
+  /* M(미니세션) 끼리는 0 — 촬영 15분+준비 15분 슬롯이 이미 교체 시간을 품는다. 15분을 더 두면 예약 1건이 앞 타임까지
+     닫아 6타임이 최소 2팀으로 막혔다(2026-12-13 사장님 "1개 예약 들어왔는데 슬롯이 몇 개 안 남았다"). 그 밖의 예약과는 B 와 같다. */
+  if(typeNew==='M'&&typeEx==='M') return 0;
+  if(typeNew==='M') typeNew='B';
+  if(typeEx==='M') typeEx='B';
   // A vs A only → no buffer (passport back-to-back)
   if(typeNew==='A'&&typeEx==='A') return 0;
   /* ⚠️ C 판정을 A 일반 규칙보다 **먼저** 둔다. 원래 A||A→15 가 앞에 있어 여권↔야외가
@@ -1459,6 +1472,53 @@ function _passCountryCode_(v){
   if(/^[A-Za-z]{2,6}$/.test(s)&&PASS_COUNTRY_LABELS_[s.toUpperCase()]) return s.toUpperCase();
   const hit=Object.keys(PASS_COUNTRY_LABELS_).filter(function(k){return PASS_COUNTRY_LABELS_[k]===s;})[0];
   return hit||'OTHER';
+}
+
+function parseBookingColorProfileAddonFromText_(text){
+  const m=String(text||'').match(/\[컬러프로필추가:\s*(\d+)\s*명\]/);
+  return m?parseInt(m[1],10)||0:0;
+}
+
+function parseBookingColorProfileAddonFromRow_(row){ return parseBookingColorProfileAddonFromText_(row[BOOKING_COL['요청사항']]); }
+
+function parseBookingPassComboPeopleFromRow_(row){
+  const m=String(row[BOOKING_COL['요청사항']]||'').match(/\[여권콤보:\s*(\d+)\s*명\]/)
+    ||String(row[BOOKING_COL['추가항목']]||'').match(/여권\s?콤보\s*[:=]\s*(\d+)\s*명/);
+  return m?parseInt(m[1],10)||0:0;
+}
+
+function onsiteExtrasStateForRow_(row){
+  return {opt:parseBookingOptionKeysFromRow_(row),   // 급행 포함(옵션 열에서만)
+    passAddon:parseBookingPassComboPeopleFromRow_(row),sibling:parseBookingSiblingCountFromRow_(row),
+    cp:parseBookingColorProfileAddonFromRow_(row),baby:parseBookingBabyTagFromRow_(row)};
+}
+
+function parseBookingOptionKeysFromText_(text){
+  const raw=String(text||'');
+  const found=[];
+  const add=function(key){ if(found.indexOf(key)===-1) found.push(key); };
+  raw.split(/[|,\n]/).map(function(part){return String(part||'').trim();}).forEach(function(part){
+    if(part==='dog'||/반려동물|\bpets?\b|haustier/i.test(part)) add('dog');   // \b — 고객 요청사항의 'Peter'·'competent' 가 반려동물 +15€ 로 읽혔다(2026-10-08 검토)
+    if(part==='bg'||/추가\s*배경|extra\s*background|zus[aä]tzlicher?\s*hintergrund/i.test(part)) add('bg');
+    if(part==='outfit'||/추가\s*의상|extra\s*outfit/i.test(part)) add('outfit');
+    // 급행 — 키 그대로이거나 급행 라벨(발행 동기화가 옵션 열에 라벨을 되쓴다). 셀렉 요약('급행(셀렉)')·사업자 'Express-Lieferung' 은 매칭 안 됨
+    if(part==='express'||/급행\s*작업|express\s*delivery|express-bearbeitung/i.test(part)) add('express');
+    if(part==='video') add('video');   // 프리웨딩 3분 영상 — 키 그대로만(메모 낱말 오인 방지, 2026-12-10 검수)
+  });
+  return found;
+}
+
+function parseBookingOptionKeysFromRow_(row){
+  const opt=String(row[BOOKING_COL['옵션']]||'');
+  /* 급행은 옵션 열에서만 — 추가항목엔 고객이 쓴 요청사항이 섞여 있어 "express delivery 가능한가요?" 같은 질문이
+     '급행 구매' 로 읽혔다(어드민 수정 창이 체크된 채 열려 저장 한 번에 무료 급행이 됨, 2026-09-29 검토). */
+  /* [예약 세부내역] 블록엔 고객 요청사항이 그대로 복사돼 있다 — "추가 배경도 가능할까요?" 가 산 옵션으로 읽혀 재견적·인보이스에
+     안 산 줄이 찍혔다(2026-10-08 검토). 어드민 예약 수정과 같은 식으로 잘라낸다(보드 생성기가 주석 속 함수명도 따라가므로 이름을 적지 않는다). */
+  const extra=String(row[BOOKING_COL['추가항목']]||'').replace(/\n?\[예약 세부내역\][\s\S]*$/,'');
+  const keys=parseBookingOptionKeysFromText_([opt,extra].join(' | '))
+    .filter(function(k){return k!=='express';});
+  if(parseBookingOptionKeysFromText_(opt).indexOf('express')>-1) keys.push('express');
+  return keys;
 }
 
 function parseMoneyValue_(value){

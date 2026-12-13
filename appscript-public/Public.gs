@@ -1,7 +1,7 @@
 /* ⚠️ 생성 파일 — 직접 수정 금지.
  * 정본: appscript/Code.gs. 재생성: node scripts/build-public-api.mjs
- * 생성 시각: 2026-12-13T16:31:20.079Z
- * 포함 함수 212개 / 상수 54개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
+ * 생성 시각: 2026-12-13T20:35:33.935Z
+ * 포함 함수 212개 / 상수 55개. 라우팅·인증·시트 해석은 Shim.gs 에 있다. */
 const CONFIG = {
   APP_TITLE: 'Studio mean',
   TIMEZONE: 'Europe/Berlin',
@@ -1164,9 +1164,12 @@ function calculateQuote_(request){
   const passItem=passAddon?getCachedProducts_().find(x=>x.g==='pass'):null;
   const passAddonPrice=passItem?passItem.p*passAddonPeople:0;
   if(passAddon)total+=passAddonPrice;
+  // 여권 + 컬러프로필 현장 추가(사람마다 €15, 2027 판매) — 요청사항 [컬러프로필추가:N명] 을 행 맥락이 넘긴다
+  const colorProfileAddon=item.g==='pass'?Math.max(0,Math.min(people,parseInt(request.colorProfileAddon,10)||0)):0;
+  total+=colorProfileAddon*COLOR_PROFILE_ADDON_EUR_;
   const isDeposit=total>100&&item.g!=='pass'&&item.g!=='biz'&&item.g!=='promo'&&!isQuoteOnly;
   const depositAmount=total<=100?0:(item.g==='wed'?roundCurrency_(total*0.20):(isDeposit?50:0));
-  return{itemId:item.id,itemGroup:item.g,itemType:item.t,people,basePeople:getGroupBasePeople_(item),extraPeople,largeGroupDiscount,priceAsOf,siblingCount,siblingFee,totalPrice:roundCurrency_(Math.max(0,total)),duration,prep:item.prep,totalDuration:duration+item.prep+passAddonDur,shootDuration:duration+passAddonDur,videoFee:videoFee,isDeposit,depositAmount,balanceAmount:roundCurrency_(Math.max(0,total-depositAmount)),product:item,optionKeys,passCountries,passPersonCountries,otherCountry,totalCountries,productDiscount,returnDiscount,familyDiscount,eventDiscount,earlyBirdDiscount,marketingDiscount,weekendSurcharge,isQuoteOnly,isReturn:!!(request.isReturn&&isReturnDiscountEligibleItem_(item)),marketing:request.marketing||false,passAddon,passAddonPeople,passAddonDur,productLabelKo,productLabelEn,productLabelDe,businessMode,businessHours,businessVideoEdit,businessAddonKeys,ageGroup,kidsDiscount,seniorFree,seniorDiscApplied,seniorDiscount,seniorDiscountKind,seniorDiscountLabel,expressFee,expressFeeOffer,deliveryEstimate};
+  return{itemId:item.id,itemGroup:item.g,itemType:item.t,people,basePeople:getGroupBasePeople_(item),extraPeople,largeGroupDiscount,priceAsOf,siblingCount,siblingFee,totalPrice:roundCurrency_(Math.max(0,total)),duration,prep:item.prep,totalDuration:duration+item.prep+passAddonDur,shootDuration:duration+passAddonDur,videoFee:videoFee,isDeposit,depositAmount,balanceAmount:roundCurrency_(Math.max(0,total-depositAmount)),product:item,optionKeys,passCountries,passPersonCountries,otherCountry,totalCountries,productDiscount,returnDiscount,familyDiscount,eventDiscount,earlyBirdDiscount,marketingDiscount,weekendSurcharge,isQuoteOnly,isReturn:!!(request.isReturn&&isReturnDiscountEligibleItem_(item)),marketing:request.marketing||false,passAddon,passAddonPeople,passAddonDur,colorProfileAddon,productLabelKo,productLabelEn,productLabelDe,businessMode,businessHours,businessVideoEdit,businessAddonKeys,ageGroup,kidsDiscount,seniorFree,seniorDiscApplied,seniorDiscount,seniorDiscountKind,seniorDiscountLabel,expressFee,expressFeeOffer,deliveryEstimate};
 }
 
 function parseBookingBabyTypeFromRow_(row){
@@ -1332,11 +1335,13 @@ function classifyEventType_(title, isPersonal, location){
   }
   if(/여권|비자|Passfoto|Passport|passport/i.test(safeTitle)) return 'A';
   if(CONFIG.OUTDOOR_TITLE_KEYWORDS.some(kw=>safeTitle.includes(kw))) return 'C';
+  if(/미니세션|Minishooting|Mini Session/i.test(safeTitle)) return 'M';   // ponytail: 프로모 상품명 키워드, 다른 이름의 프로모가 생기면 여기에 추가
   return 'B';
 }
 
 function classifyBookingType_(itemGroup){
   if(itemGroup==='pass') return 'A';
+  if(itemGroup==='promo') return 'M';
   if(itemGroup==='snap'||itemGroup==='wed'||itemGroup==='biz') return 'C';
   return 'B';
 }
@@ -1382,6 +1387,11 @@ function getRequiredBuffer_(typeNew, locNew, typeEx, locEx){
   if(typeNew==='R'||typeEx==='R') return 0;
   // P (Personal) → 60 min buffer (same as outdoor/snap Type C)
   if(typeNew==='P'||typeEx==='P') return CONFIG.BUFFER_OUTDOOR_MIN;
+  /* M(미니세션) 끼리는 0 — 촬영 15분+준비 15분 슬롯이 이미 교체 시간을 품는다. 15분을 더 두면 예약 1건이 앞 타임까지
+     닫아 6타임이 최소 2팀으로 막혔다(2026-12-13 사장님 "1개 예약 들어왔는데 슬롯이 몇 개 안 남았다"). 그 밖의 예약과는 B 와 같다. */
+  if(typeNew==='M'&&typeEx==='M') return 0;
+  if(typeNew==='M') typeNew='B';
+  if(typeEx==='M') typeEx='B';
   // A vs A only → no buffer (passport back-to-back)
   if(typeNew==='A'&&typeEx==='A') return 0;
   /* ⚠️ C 판정을 A 일반 규칙보다 **먼저** 둔다. 원래 A||A→15 가 앞에 있어 여권↔야외가
@@ -2541,6 +2551,8 @@ function createBookingRowActionRef_(rowIndex,row){
 }
 
 const PASS_EXTRA_COUNTRY_FEE_=5;
+
+const COLOR_PROFILE_ADDON_EUR_=15;              // 여권 손님 현장 컬러프로필 추가(사장님 12/13: 여권 €30 + €15, 사람마다)
 
 function findBookingProductMeta_(products,itemGroup,productName){
   const g=String(itemGroup||'').trim();
