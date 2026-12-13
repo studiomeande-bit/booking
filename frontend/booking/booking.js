@@ -826,18 +826,18 @@ const COPY = {
     closureTitle: '한국 일정으로 잠시 쉬어갑니다',
     closureBody: '2026년 10월 21일(수)부터 11월 25일(수)까지는 한국 일정으로 스튜디오 촬영이 어렵습니다.',
     closureMeta: '11월 26일(목)부터 정상 촬영을 재개합니다. 그 이후 일정은 지금도 예약·문의하실 수 있어요.',
-    promoHighlightEyebrow: 'Studio mean Schultüte Portrait Event 2026',
-    promoHighlightTitle: 'Schultüte Portrait Event 2026',
+    promoHighlightEyebrow: 'Studio mean 시즌 이벤트',
+    promoHighlightTitle: '시즌 이벤트',
     promoHighlightBody(names) {
       return names
         ? `${names} 예약을 전용 이벤트 페이지에서 바로 진행하실 수 있습니다.`
-        : '입학 예정 아이를 위한 시즌 한정 촬영을 전용 이벤트 페이지에서 예약하실 수 있습니다.';
+        : '전용 이벤트 페이지에서 일정과 패키지를 보고 바로 예약하실 수 있습니다.';
     },
     promoHighlightState: '예약 가능',
     promoHighlightNamesLabel: '패키지',
     promoHighlightPeriodLabel: '기간',
-    promoHighlightButton: 'Schultüte 이벤트 예약',
-    promoHighlightButtonSub: 'Mini / Classic / Family 패키지 보기',
+    promoHighlightButton: '이벤트 예약하기',
+    promoHighlightButtonSub: '패키지·일정 보기',
     consultationCtaTitle: '상담이 필요한 촬영은 먼저 알려주세요',
     consultationCtaBody: '웨딩, 기업행사, 영상 촬영, 방문/전화 상담은 상담 설문으로 일정과 촬영 범위를 보내 주세요.',
     consultationCtaMeta: '내용 확인 후 견적과 실제 예약 전환을 안내드립니다.',
@@ -1078,18 +1078,18 @@ const COPY = {
     closureTitle: 'Away Oct 21 – Nov 25, back on Nov 26',
     closureBody: 'From Wednesday 21 October to Wednesday 25 November 2026 we are in Korea, so no shoots take place at the studio.',
     closureMeta: 'We are back for you from Thursday 26 November. Dates after that can already be booked and enquired about today.',
-    promoHighlightEyebrow: 'Studio mean Schultüte Portrait Event 2026',
-    promoHighlightTitle: 'Schultüte Portrait Event 2026',
+    promoHighlightEyebrow: 'Studio mean seasonal event',
+    promoHighlightTitle: 'Seasonal event',
     promoHighlightBody(names) {
       return names
         ? `You can view and book ${names} directly on the event page.`
-        : 'Book the limited Schultüte portrait event for children starting school.';
+        : 'See the dates and package on the event page and book right away.';
     },
     promoHighlightState: 'Now Booking',
     promoHighlightNamesLabel: 'Packages',
     promoHighlightPeriodLabel: 'Period',
-    promoHighlightButton: 'Book Schultüte event',
-    promoHighlightButtonSub: 'View Mini / Classic / Family packages',
+    promoHighlightButton: 'Book the event',
+    promoHighlightButtonSub: 'View package & dates',
     consultationCtaTitle: 'Need a consultation first?',
     consultationCtaBody: 'For weddings, corporate events, video work, phone calls, or studio visits, please start with the consultation form.',
     consultationCtaMeta: 'After consultation, the request can be converted into an actual booking.',
@@ -1328,18 +1328,18 @@ const COPY = {
     closureTitle: '21.10.–25.11. keine Shootings, ab 26.11. wieder für euch da',
     closureBody: 'Von Mittwoch, 21. Oktober bis Mittwoch, 25. November 2026 sind wir in Korea – in dieser Zeit finden keine Shootings im Studio statt.',
     closureMeta: 'Ab Donnerstag, 26. November sind wir wieder für euch da. Termine danach könnt ihr schon jetzt buchen und anfragen.',
-    promoHighlightEyebrow: 'Studio mean Schultüte Portrait Event 2026',
-    promoHighlightTitle: 'Schultüten-Portraits zur Einschulung 2026',
+    promoHighlightEyebrow: 'Studio mean Saisonaktion',
+    promoHighlightTitle: 'Saisonaktion',
     promoHighlightBody(names) {
       return names
         ? `${names} können direkt über die Event-Seite angesehen und gebucht werden.`
-        : 'Buchen Sie die saisonale Schultüten-Portraitaktion zur Einschulung.';
+        : 'Termine und Paket finden Sie auf der Event-Seite – dort können Sie direkt buchen.';
     },
     promoHighlightState: 'Jetzt buchbar',
     promoHighlightNamesLabel: 'Pakete',
     promoHighlightPeriodLabel: 'Zeitraum',
-    promoHighlightButton: 'Schultüten-Event buchen',
-    promoHighlightButtonSub: 'Mini / Classic / Family Pakete ansehen',
+    promoHighlightButton: 'Aktion buchen',
+    promoHighlightButtonSub: 'Paket & Termine ansehen',
     consultationCtaTitle: 'Erst Beratung gewünscht?',
     consultationCtaBody: 'Für Hochzeiten, Firmenevents, Video, Telefontermine oder Studiobesuche nutzen Sie bitte zuerst das Beratungsformular.',
     consultationCtaMeta: 'Nach der Beratung kann die Anfrage direkt in eine Buchung umgewandelt werden.',
@@ -2794,6 +2794,7 @@ function formatPromoPeriodLabel(start, end) {
   const startLabel = formatPromoDateLabel(start);
   const endLabel = formatPromoDateLabel(end);
   if (!startLabel || !endLabel) return '';
+  if (startLabel === endLabel) return startLabel;
   return `${startLabel} - ${endLabel}`;
 }
 
@@ -2822,11 +2823,13 @@ function renderPromoHighlightPanel() {
   const override = getPromoOverrideCopy();
   const productLabels = getPromoProductLabels();
   const eyebrow = String(override?.eyebrow || copy.promoHighlightEyebrow || '').trim();
-  const title = String(override?.heroTitle || copy.promoHighlightTitle || '').trim();
+  // 상품이 하나면 그 이름이 제목 — 이벤트 이름을 코드에 박지 않는다(2026-12-13, Schultüte 문구가 연말 미니세션에 남았던 일).
+  const titleFromProduct = !override?.heroTitle && productLabels.length === 1;
+  const title = String(override?.heroTitle || (titleFromProduct ? productLabels[0] : '') || copy.promoHighlightTitle || '').trim();
   const lead = String(override?.heroLead || '').trim();
   const period = formatPromoPeriodLabel(settings.promoStart, settings.promoEnd);
   const defaultBody = typeof copy.promoHighlightBody === 'function'
-    ? copy.promoHighlightBody(productLabels.join(' · '))
+    ? copy.promoHighlightBody(titleFromProduct ? '' : productLabels.join(' · '))
     : String(copy.promoHighlightBody || '').trim();
 
   if (els.promoHighlightEyebrow) els.promoHighlightEyebrow.textContent = eyebrow;
@@ -2837,7 +2840,7 @@ function renderPromoHighlightPanel() {
   if (els.promoHighlightButtonSub) els.promoHighlightButtonSub.textContent = copy.promoHighlightButtonSub;
 
   if (els.promoHighlightNames) {
-    const hasNames = productLabels.length > 0;
+    const hasNames = productLabels.length > 0 && !titleFromProduct;
     els.promoHighlightNames.classList.toggle('hidden-field', !hasNames);
     els.promoHighlightNames.textContent = hasNames
       ? `${copy.promoHighlightNamesLabel} · ${productLabels.join(' · ')}`
