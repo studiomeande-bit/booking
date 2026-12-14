@@ -25,25 +25,34 @@ const BANK = join(homedir(), 'Desktop/Studio_mean/스튜디오자료/2026년 kon
 const STATE = join(BANK, '.auto-import-state.json');
 const FILE_RE = /^Kontoumsaetze_100_6591176_00_(\d{8})_\d{6}\.csv$/;
 const HEADER = 'Buchungstag;Wert;Umsatzart';
+const ACCOUNT = '100659117600';                     // 사업계좌 — 파일 이름만이 아니라 본문 계좌번호도 맞아야 가져온다
 
 const ymd = (d) => d.toISOString().slice(0, 10);
 const addDays = (s, n) => ymd(new Date(Date.parse(s + 'T12:00:00Z') + n * 864e5));
+const dmy = (d, m, y) => `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
 
-/** CSV 글 → 거래일(YYYY-MM-DD) 목록. DB 형식이 아니면 null */
-export function bankCsvDates(text) {
+/** CSV 글 → { dates(거래일), account(본문 계좌번호 숫자만), from·to(머리의 조회 기간) }. DB 형식이 아니면 null.
+ *  거래일은 줄 머리만 본다 — 따옴표 속 줄바꿈은 모르지만 여기선 기간·건수 안내용(실제 파싱은 서버)이라 충분 */
+export function bankCsvInfo(text) {
   const lines = text.replace(/^﻿/, '').split(/\r?\n/);
   const h = lines.findIndex((l) => l.startsWith(HEADER));
   if (h < 0) return null;
-  return lines.slice(h + 1).map((l) => (l.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4});/) || [])).filter((m) => m.length)
-    .map(([, d, m, y]) => `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`);
+  const k = lines.findIndex((l) => l.startsWith('Konto;'));
+  const account = k >= 0 ? String((lines[k + 1] || '').split(';')[1] || '').replace(/\D/g, '') : '';
+  const per = lines.slice(0, h).map((l) => l.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})\s*-\s*(\d{1,2})\.(\d{1,2})\.(\d{4})/)).find(Boolean);
+  const dates = lines.slice(h + 1).map((l) => l.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4});/)).filter(Boolean).map((m) => dmy(m[1], m[2], m[3]));
+  return { dates, account, from: per ? dmy(per[1], per[2], per[3]) : '', to: per ? dmy(per[4], per[5], per[6]) : '' };
 }
+export const bankCsvDates = (text) => { const i = bankCsvInfo(text); return i && i.dates; };
 
 /** 가져올 기간. 내려받은 날(downloaded)은 빼고, 지난번 끝(lastEnd) 다음 날부터 */
-export function importWindow({ dates, lastEnd, downloaded }) {
+export function importWindow({ dates, lastEnd, downloaded, from = '' }) {
   if (!dates.length) return { skip: 'CSV 에 거래가 없습니다.' };
   const start = lastEnd ? addDays(lastEnd, 1) : dates.reduce((a, b) => (a < b ? a : b));
   const end = addDays(downloaded, -1);
   if (start > end) return { skip: `새 기간 없음 (지난번 끝 ${lastEnd}, 내려받은 날 ${downloaded} — 당일분은 다음 번에)` };
+  // 조회 기간이 지난번 끝 다음 날보다 늦게 시작하면 그 사이가 영영 빠진다 — 가져오지 않고 다시 받게 한다
+  if (from && from > start) return { skip: `CSV 가 ${from} 부터라 ${start} ~ ${addDays(from, -1)} 가 빠집니다 — ${start} 부터로 다시 내려받아 주세요`, gap: true };
   const n = dates.filter((d) => d >= start && d <= end).length;
   return { start, end, count: n };
 }
@@ -66,24 +75,36 @@ async function main() {
   const files = names.filter((f) => FILE_RE.test(f) && !state.processed.includes(f)).sort();
   if (!files.length) return;
   const lock = join(BANK, '.auto-import.lock');
-  try { mkdirSync(lock); } catch { return; }          // 다른 실행이 처리 중
+  try { mkdirSync(lock); } catch (e) {
+    if (e.code !== 'EEXIST') throw e;
+    if (Date.now() - statSync(lock).mtimeMs < 30 * 60e3) return;      // 다른 실행이 처리 중
+    rmdirSync(lock); mkdirSync(lock);                                   // 30분 넘은 잠금 = 죽은 실행이 남긴 것
+  }
   try {
     for (const f of files) {
       const src = join(DOWNLOADS, f);
       if (Date.now() - statSync(src).mtimeMs < 5000) continue;    // 아직 내려받는 중
       const text = readFileSync(src, 'utf8');
-      const dates = bankCsvDates(text);
-      if (!dates) { state.processed.push(f); console.log(`${f}: DB 거래내역 형식이 아니라 건너뜀`); continue; }
+      const info = bankCsvInfo(text);
+      if (!info || info.account !== ACCOUNT) {
+        console.log(`${f}: 사업계좌 DB 거래내역이 아니라 건너뜀`);
+        if (dry) continue;
+        state.processed.push(f); writeFileSync(STATE, JSON.stringify(state, null, 2) + '\n');
+        notify(`${f} — 사업계좌 거래내역이 아니라 가져오지 않았습니다`); continue;
+      }
+      const { dates } = info;
       const downloaded = `${f.match(FILE_RE)[1].slice(0, 4)}-${f.match(FILE_RE)[1].slice(4, 6)}-${f.match(FILE_RE)[1].slice(6, 8)}`;
-      const w = importWindow({ dates, lastEnd: state.lastEnd, downloaded });
+      const w = importWindow({ dates, lastEnd: state.lastEnd, downloaded, from: info.from });
       const year = downloaded.slice(0, 4);
-      const dest = join(BANK, year, f);
+      let dest = join(BANK, year, f);
+      if (existsSync(dest)) dest = dest.replace(/\.csv$/, `_${Date.now()}.csv`);   // 같은 이름 있으면 덮지도, 옛 파일을 올리지도 않는다
       if (dry) { console.log(`🧪 ${f} → ${dest}\n   ${w.skip || `가져올 기간 ${w.start} ~ ${w.end} (거래 ${w.count}건)`}`); continue; }
       mkdirSync(join(BANK, year), { recursive: true });
-      if (!existsSync(dest)) renameSync(src, dest);
+      renameSync(src, dest);
       let line;
       if (w.skip) {
         line = `- ${new Date().toISOString().slice(0, 16).replace('T', ' ')} \`${f}\` 보관만 — ${w.skip}`;
+        if (w.gap) notify(w.skip);
       } else {
         let out = null, err = '';
         for (let i = 0; i < 3 && !out; i++) {                // GAS 302 간헐 실패 — 같은 기간 재시도는 안전(방금 넣은 행만 다시 매칭)
