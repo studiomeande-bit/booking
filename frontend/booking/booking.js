@@ -3904,7 +3904,7 @@ function renderStepWarnings() {
 
   const formData = new FormData(els.form);
   const email = String(formData.get('email') || '').trim();
-  const emailOk = /\S+@\S+\.\S+/.test(email);
+  const emailOk = isEmailFieldValid(email);
   const contractOk = formData.get('contractTermsConsent') === 'on';
   const gdprOk = formData.get('gdprConsent') === 'on';
   const babyNameOk = !needsBabyNameForBooking(product) || !!String(formData.get('babyName') || '').trim();
@@ -7138,7 +7138,7 @@ function updateSubmitState() {
   const name = String(formData.get('name') || '').trim();
   const phone = String(formData.get('phone') || '').trim();
   const email = String(formData.get('email') || '').trim();
-  const emailOk = /\S+@\S+\.\S+/.test(email);
+  const emailOk = isEmailFieldValid(email);
   const isPass = product.g === 'pass';
   const contractOk = formData.get('contractTermsConsent') === 'on';
   const gdprOk = formData.get('gdprConsent') === 'on';
@@ -7413,9 +7413,19 @@ async function onSubmit(event) {
   }
 }
 
+/* 버튼은 느슨한 정규식으로 켜졌는데 브라우저 자체 type=email 검사가 제출을 막으면
+   onSubmit 이 아예 안 불려 배너·로그 없이 "눌러도 안 됨"이 된다 — 둘을 같은 기준으로 맞춘다(2026-12-14 오경준). */
+function isEmailFieldValid(email) {
+  return /\S+@\S+\.\S+/.test(email) && els.form?.elements?.email?.validity?.valid !== false;
+}
+
 function setBanner(message, variant) {
   els.banner.textContent = message;
   els.banner.className = `banner ${variant}`;
+  /* 배너는 페이지 맨 위라 4단계 제출 버튼에서 실패하면 모바일에선 안 보였다 — 오류는 화면으로 데려온다 */
+  if (variant === 'error') {
+    try { els.banner.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+  }
 }
 
 function clearSubmitResult() {
