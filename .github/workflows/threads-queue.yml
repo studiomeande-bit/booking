@@ -1,0 +1,59 @@
+# 이벤트·공지 글 Threads 예약 게시 + 재시도 (scripts/threads-queue.mjs, 사장님 2026-12-14)
+# - 대기열: threads-queue/<id>/post.json {at, text, until?} + 같은 폴더 사진 1~20장
+# - 매시간 때가 된 글을 올리고, 실패하면 다음 시간에 다시(최대 12번). 포기하면 이 워크플로가 실패해 GitHub 알림 메일이 간다.
+# - 결과(postedAt·permalink / attempts·lastError)는 post.json 에 다시 써서 main 에 커밋한다.
+# - 시크릿: THREADS_ACCESS_TOKEN (threads-post.yml 과 같은 것), THREADS_USER_ID (선택)
+name: Threads queue
+
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: '테스트 실행 (올리지 않고 문구·사진만 확인)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: threads-queue
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Post due entries
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          if [ "${DRY_RUN}" = "true" ]; then node scripts/threads-queue.mjs --dry-run; else node scripts/threads-queue.mjs; fi
+      # 게시 뒤 다른 단계가 실패해도 기록은 남겨야 다음 실행이 같은 글을 또 올리지 않는다
+      - name: Save results
+        if: always()
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- threads-queue; then echo "기록 변경 없음"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add threads-queue
+          git commit -m "chore(threads-queue): 게시 기록"
+          for i in 1 2 3 4; do
+            if git pull --rebase origin main && git push origin HEAD:main; then exit 0; fi
+            sleep $((i * 5))
+          done
+          echo "::error::threads-queue 기록을 main 에 푸시하지 못했습니다. 다음 실행은 최근 72시간 글과 비교해 중복 게시를 막습니다."
+          exit 1

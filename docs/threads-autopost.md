@@ -65,3 +65,16 @@ node scripts/threads-post.mjs --baseline              # 지금 있는 세션 전
 - **자동 게시 멈추기**: Actions 탭에서 워크플로를 Disable 하거나, 시크릿을 지운다(토큰 없음 오류로 실패).
 - **글 내리기**: Threads 앱에서 직접 지운다. 상태 파일은 그대로 두면 다시 올리지 않는다.
 - **중복 방지**: 게시 후 상태 커밋이 실패해도, 다음 실행이 최근 24시간 글과 같은 문구면 새로 올리지 않고 기록만 한다.
+
+## 이벤트·공지 글 예약 게시 (threads-queue, 2026-12-14)
+
+세션 자동 글과 별개로, **사장님이 확인한 문구·사진을 정한 시각에** 올린다. 실패하면 매시간 다시(12번).
+12/14 미니세션 글이 Threads API 쓰기 장애(500/503)로 못 올라가 손으로 올렸던 일이 계기다.
+
+1. `threads-queue/<YYMMDD-이름>/` 폴더에 사진(이름순)과 `post.json` `{at, text, until?}` 을 넣는다 (`threads-queue/README.md`).
+2. main 에 푸시 → `.github/workflows/threads-queue.yml` 이 매시간 7분에 때가 된 글을 올린다.
+3. 결과는 post.json 에 기록(`postedAt`·`permalink`). 12번 다 실패하면 워크플로 실패 → GitHub 알림 메일.
+
+- 저장소가 public 이라 **푸시하는 순간 문구·사진이 공개**된다 — 게시 승인 뒤에만 넣는다.
+- 테스트: Actions → Threads queue → Run workflow (dry_run 기본 켜짐), 로컬은 `node scripts/threads-queue.mjs --dry-run`.
+- 중복 방지: 최근 72시간 글과 문구가 같으면 새로 올리지 않고 기록만 한다.
