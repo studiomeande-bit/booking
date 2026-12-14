@@ -13,7 +13,7 @@
  *   node scripts/bank-csv-watch.mjs --dry-run  # 무엇을 할지만
  *   node scripts/bank-csv-watch.mjs --status   # 마지막 처리
  */
-import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, renameSync, statSync, appendFileSync, rmdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync, renameSync, statSync, appendFileSync, openSync, closeSync, unlinkSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -75,10 +75,15 @@ async function main() {
   const files = names.filter((f) => FILE_RE.test(f) && !state.processed.includes(f)).sort();
   if (!files.length) return;
   const lock = join(BANK, '.auto-import.lock');
-  try { mkdirSync(lock); } catch (e) {
+  // 잠금 = 처리 중인 실행의 PID 를 담은 파일(O_EXCL 로 원자적 생성). 그 PID 가 죽었을 때만 넘겨받는다 — 시간으로 뺏지 않는다
+  const takeLock = () => { const fd = openSync(lock, 'wx'); writeFileSync(fd, String(process.pid)); closeSync(fd); };
+  try { takeLock(); } catch (e) {
     if (e.code !== 'EEXIST') throw e;
-    if (Date.now() - statSync(lock).mtimeMs < 30 * 60e3) return;      // 다른 실행이 처리 중
-    rmdirSync(lock); mkdirSync(lock);                                   // 30분 넘은 잠금 = 죽은 실행이 남긴 것
+    const pid = Number(readFileSync(lock, 'utf8')) || 0;
+    let alive = false;
+    try { if (pid) { process.kill(pid, 0); alive = true; } } catch (k) { alive = k.code === 'EPERM'; }
+    if (alive) return;                                                   // 다른 실행이 처리 중
+    unlinkSync(lock); takeLock();                                       // 죽은 실행이 남긴 잠금 (동시에 넘겨받으려 하면 wx 가 하나만 통과)
   }
   try {
     for (const f of files) {
@@ -131,7 +136,7 @@ async function main() {
       writeFileSync(STATE, JSON.stringify(state, null, 2) + '\n');
       console.log(line);
     }
-  } finally { rmdirSync(lock); }
+  } finally { try { if (readFileSync(lock, 'utf8') === String(process.pid)) unlinkSync(lock); } catch {} }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
