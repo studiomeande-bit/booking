@@ -50,6 +50,12 @@ THREADS_ACCESS_TOKEN=<지금 토큰> node scripts/threads-post.mjs --refresh-tok
 
 출력된 새 토큰으로 GitHub 시크릿 `THREADS_ACCESS_TOKEN` 을 바꾼다. 캘린더에 50일 주기 알림을 걸어 두면 편하다.
 
+**2026-12-14부터 자동**: 맥의 launchd `com.studiomean.threads-token-refresh`(매달 1일·15일 10:41)가
+`scripts/refresh-threads-token.mjs` 로 갱신해 `.env`·GitHub 시크릿·ERP(threads-set-secrets) 세 곳에 넣는다(값은 어디에도 안 찍힘).
+10일 안에 갱신했으면 건너뛰고, 실패하면 맥 알림. 상태 확인: `node scripts/refresh-threads-token.mjs --check`
+(기록 `~/Desktop/Studio_mean/automation/.threads-token-state.json`, 로그 `~/Library/Logs/studiomean/threads-token.*.log`).
+맥이 꺼져 있던 날은 깨어날 때 한 번 돈다. 60일 안에 한 번이라도 돌면 끊기지 않는다.
+
 ## 자주 쓰는 명령
 
 ```bash
