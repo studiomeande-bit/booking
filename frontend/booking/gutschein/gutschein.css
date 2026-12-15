@@ -331,6 +331,32 @@ h1 {
   cursor: pointer;
 }
 
+.ticket-gift {
+  margin-top: 18px;
+  padding: 18px 18px 17px;
+  border: 1px solid rgba(225, 214, 196, 0.92);
+  background: rgba(255, 255, 255, 0.72);
+  text-align: center;
+}
+
+.ticket-gift-for {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-size: 19px;
+  color: var(--accent);
+}
+
+.ticket-gift-message {
+  margin: 10px 0 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .ticket-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -644,4 +670,177 @@ body {
   text-decoration: none;
   letter-spacing: .06em;
   text-transform: uppercase;
+}
+
+
+/* ===== 선물 개봉 연출 (2026-12-15) — 봉투 → 메시지 → 상품권 ===== */
+body.gift-lock { overflow: hidden; }
+
+.gift-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 35%, #fffaf1 0%, #f3e9d8 70%, #ecdfc9 100%);
+  opacity: 0;
+  transition: opacity .5s ease;
+}
+.gift-intro.is-in { opacity: 1; }
+.gift-intro.is-out { opacity: 0; pointer-events: none; }
+
+.gift-stage {
+  position: relative;
+  width: min(360px, 88vw);
+  min-height: 250px;
+  display: grid;
+  place-items: center;
+}
+
+/* 봉투 */
+.gift-envelope {
+  position: relative;
+  width: min(330px, 84vw);
+  aspect-ratio: 3 / 2;
+  perspective: 900px;
+  grid-area: 1 / 1;
+  transition: transform .7s cubic-bezier(.4, 0, .2, 1), opacity .6s ease;
+  animation: gift-float 3.2s ease-in-out infinite;
+}
+.gift-env-back,
+.gift-env-front,
+.gift-env-flap,
+.gift-env-letter { position: absolute; }
+.gift-env-back { inset: 0; background: #dccab0; border-radius: 4px; box-shadow: 0 18px 40px rgba(80, 60, 35, .18); }
+.gift-env-letter {
+  left: 7%; right: 7%; top: 8%; bottom: 6%;
+  background: #fffdf8;
+  border: 1px solid rgba(45, 36, 29, .08);
+  transition: transform .8s cubic-bezier(.3, .7, .2, 1) .45s;
+}
+.gift-env-front {
+  inset: 0;
+  background: #eee2cc;
+  clip-path: polygon(0 0, 50% 52%, 100% 0, 100% 100%, 0 100%);
+  border-radius: 4px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 12%;
+}
+.gift-env-for {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-size: 21px;
+  color: var(--accent);
+}
+.gift-env-flap {
+  left: 0; right: 0; top: 0; height: 56%;
+  background: #e5d5ba;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: top center;
+  transition: transform .6s ease, z-index 0s .3s;
+  z-index: 2;
+}
+.gift-env-seal {
+  position: absolute;
+  left: 50%; top: 56%;
+  width: 54px; height: 54px;
+  margin: -27px 0 0 -27px;
+  border-radius: 50%;
+  background: #fffaf1;
+  box-shadow: 0 3px 10px rgba(80, 60, 35, .22);
+  display: grid;
+  place-items: center;
+  z-index: 3;
+  transition: opacity .3s ease, transform .3s ease;
+}
+.gift-env-seal img { width: 40px; height: auto; }
+
+.gift-intro.is-open .gift-envelope { animation: none; }
+.gift-intro.is-open .gift-env-seal { opacity: 0; transform: scale(.6); }
+.gift-intro.is-open .gift-env-flap { transform: rotateX(180deg); z-index: 0; }
+.gift-intro.is-open .gift-env-letter { transform: translateY(-46%); }
+
+/* 메시지 카드 */
+.gift-card {
+  grid-area: 1 / 1;
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 30px 26px 26px;
+  background: #fffdf8;
+  border: 1px solid rgba(45, 36, 29, .1);
+  box-shadow: 0 24px 60px rgba(80, 60, 35, .2);
+  text-align: center;
+  opacity: 0;
+  transform: translateY(24px) scale(.96);
+  pointer-events: none;
+  transition: opacity .6s ease .15s, transform .7s cubic-bezier(.2, .8, .2, 1) .15s;
+}
+.gift-card-eyebrow {
+  font-size: 11px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.gift-card-for {
+  margin-top: 12px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-size: 26px;
+  color: var(--accent);
+}
+.gift-card-message {
+  margin: 16px 0 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-style: italic;
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.gift-card .gift-btn { margin-top: 24px; }
+
+.gift-intro.is-read .gift-envelope { transform: translateY(60px) scale(.9); opacity: 0; pointer-events: none; }
+.gift-intro.is-read .gift-card { opacity: 1; transform: none; pointer-events: auto; }
+.gift-intro.is-read .gift-btn-open { opacity: 0; pointer-events: none; }
+
+.gift-btn {
+  appearance: none;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fffaf1;
+  font: inherit;
+  font-size: 15px;
+  letter-spacing: .04em;
+  padding: 12px 30px;
+  cursor: pointer;
+}
+.gift-btn-open { transition: opacity .3s ease; }
+
+/* 상품권 등장 */
+.ticket-layout.is-veiled { opacity: 0; }
+.ticket-layout.is-revealed { animation: gift-reveal .8s cubic-bezier(.2, .8, .2, 1) both; }
+
+@keyframes gift-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes gift-reveal {
+  from { opacity: 0; transform: translateY(26px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gift-intro, .gift-envelope, .gift-env-letter, .gift-env-flap, .gift-env-seal, .gift-card, .gift-btn-open { transition: none !important; animation: none !important; }
+  .ticket-layout.is-revealed { animation: none; }
 }

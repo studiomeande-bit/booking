@@ -9,14 +9,14 @@
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <link rel="dns-prefetch" href="https://script.googleusercontent.com">
   <base href="/gutschein/">
-  <link rel="preload" href="./gutschein.min.css?v=650b36d1d0" as="style">
+  <link rel="preload" href="./gutschein.min.css?v=f21f958cd8" as="style">
   <link rel="icon" href="../studio-mean-logo.png" type="image/png">
   <meta name="description" content="Studio mean mobiles Gutschein-Ticket">
   <meta property="og:title" content="Studio mean Mobiles Gutschein-Ticket">
   <meta property="og:description" content="Mobiles Gutschein-Ticket von Studio mean öffnen">
   <meta property="og:image" content="https://booking.studio-mean.com/studio-mean-logo.png">
   <meta property="og:type" content="website">
-  <link rel="stylesheet" href="./gutschein.min.css?v=650b36d1d0">
+  <link rel="stylesheet" href="./gutschein.min.css?v=f21f958cd8">
   <script src="/site-analytics.js?v=91301f4520"></script>
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHP3VVZ6GN"></script>
 </head>
@@ -27,6 +27,28 @@
       <div id="loadingCopy" class="loading-copy">Das mobile Ticket wird vorbereitet.</div>
       <div class="loading-dots" aria-hidden="true"><span></span><span></span><span></span></div>
     </div>
+  </div>
+
+  <!-- 선물 개봉 연출: 메시지가 있는 상품권을 이 기기에서 처음 열 때 한 번 — 봉투 → 메시지 → 상품권 -->
+  <div id="giftIntro" class="gift-intro hidden" role="dialog" aria-modal="true" aria-labelledby="giftIntroFor">
+    <div class="gift-stage">
+      <div class="gift-envelope" aria-hidden="true">
+        <div class="gift-env-back"></div>
+        <div class="gift-env-letter"></div>
+        <div class="gift-env-front">
+          <div id="giftEnvFor" class="gift-env-for"></div>
+        </div>
+        <div class="gift-env-flap"></div>
+        <div class="gift-env-seal"><img src="../studio-mean-logo.svg?v=20260415-logo3" alt=""></div>
+      </div>
+      <div class="gift-card">
+        <div class="gift-card-eyebrow">Ein Geschenk für Sie</div>
+        <div id="giftIntroFor" class="gift-card-for"></div>
+        <p id="giftIntroMessage" class="gift-card-message"></p>
+        <button type="button" id="giftIntroNext" class="gift-btn">Zum Gutschein</button>
+      </div>
+    </div>
+    <button type="button" id="giftIntroOpen" class="gift-btn gift-btn-open">Öffnen</button>
   </div>
 
   <main class="shell">
@@ -77,6 +99,11 @@
           </div>
         </div>
 
+        <div id="ticketGift" class="ticket-gift hidden">
+          <div id="ticketGiftFor" class="ticket-gift-for"></div>
+          <p id="ticketGiftMessage" class="ticket-gift-message"></p>
+        </div>
+
       </article>
 
       <section class="panel guide-panel">
@@ -117,6 +144,6 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./gutschein.min.js?v=77f108cd03"></script>
+  <script type="module" src="./gutschein.min.js?v=270b7330dc"></script>
 </body>
 </html>

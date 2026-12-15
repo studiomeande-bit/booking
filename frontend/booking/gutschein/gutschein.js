@@ -141,6 +141,14 @@ function renderTicket() {
   els.ticketValidUntil.textContent = formatDate(ticket.validUntil);
   els.ticketIssuedAt.textContent = formatDate(ticket.issuedAt);
   els.contactBody.innerHTML = `${escapeHtml(ticket.studio?.address || '')}<br>${escapeHtml(ticket.studio?.phone || '')}<br>${escapeHtml(ticket.studio?.email || '')}`;
+  // 받는 분·메시지(구매자가 적은 문구) — PDF 뒷면과 같은 내용. 둘 다 없으면 칸 자체를 숨긴다.
+  const giftFor = String(ticket.recipientName || '').trim();
+  const giftMessage = String(ticket.message || '').trim();
+  els.ticketGiftFor.textContent = giftFor ? `Für ${giftFor}` : '';
+  els.ticketGiftFor.classList.toggle('hidden', !giftFor);
+  els.ticketGiftMessage.textContent = giftMessage;
+  els.ticketGiftMessage.classList.toggle('hidden', !giftMessage);
+  els.ticketGift.classList.toggle('hidden', !giftFor && !giftMessage);
   if (ticket.qrDataUri) {
     els.ticketQrImage.src = ticket.qrDataUri;
     els.ticketQrImage.classList.remove('hidden');
@@ -148,6 +156,57 @@ function renderTicket() {
     els.ticketQrImage.removeAttribute('src');
     els.ticketQrImage.classList.add('hidden');
   }
+}
+
+/* 선물 개봉 연출(사장님 2026-12-15): 받는 분이 처음 열면 봉투 → 보내는 분 메시지 → 상품권 순서.
+   조건: 사용 가능 + 메시지나 받는 분 이름이 있음 + 이 기기에서 아직 안 봄 + 스튜디오 기기(키 저장·?studio) 아님.
+   메시지는 상품권 카드 아래(ticketGift)에도 그대로 남아 다시 볼 수 있다. */
+const GIFT_SEEN_PREFIX = 'sm_gift_seen_';
+
+function giftSeen(code) {
+  try { return globalThis.localStorage?.getItem(GIFT_SEEN_PREFIX + code) === '1'; } catch { return false; }
+}
+
+function markGiftSeen(code) {
+  try { globalThis.localStorage?.setItem(GIFT_SEEN_PREFIX + code, '1'); } catch { /* 사생활 모드 등 — 다음에 또 보일 뿐 */ }
+}
+
+function maybeShowGiftIntro() {
+  const ticket = state.ticket;
+  if (!ticket || state.error || ticket.displayState !== 'active') return;
+  const forName = String(ticket.recipientName || '').trim();
+  const message = String(ticket.message || '').trim();
+  if (!forName && !message) return;
+  const isStudio = !!getStudioKey() || new URLSearchParams(globalThis.location.search).has('studio');
+  if (isStudio || giftSeen(ticket.code)) return;
+
+  els.giftEnvFor.textContent = forName ? `Für ${forName}` : 'Für Sie';
+  els.giftIntroFor.textContent = forName ? `Für ${forName}` : '';
+  els.giftIntroFor.classList.toggle('hidden', !forName);
+  els.giftIntroMessage.textContent = message;
+  els.giftIntroMessage.classList.toggle('hidden', !message);
+  els.ticketPanel.classList.add('is-veiled');
+  els.giftIntro.classList.remove('hidden');
+  document.body.classList.add('gift-lock');
+  globalThis.requestAnimationFrame(() => els.giftIntro.classList.add('is-in'));
+  els.giftIntroOpen.focus({ preventScroll: true });
+
+  const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  els.giftIntroOpen.addEventListener('click', () => {
+    els.giftIntro.classList.add('is-open');            // 봉투 덮개가 열리고 편지가 올라온다
+    globalThis.setTimeout(() => {
+      els.giftIntro.classList.add('is-read');          // 봉투가 내려가고 메시지 카드가 펼쳐진다
+      els.giftIntroNext.focus({ preventScroll: true });
+    }, reduce ? 0 : 1300);
+  }, { once: true });
+  els.giftIntroNext.addEventListener('click', () => {
+    markGiftSeen(ticket.code);
+    els.giftIntro.classList.add('is-out');
+    els.ticketPanel.classList.remove('is-veiled');
+    els.ticketPanel.classList.add('is-revealed');      // 상품권 카드가 떠오른다
+    document.body.classList.remove('gift-lock');
+    globalThis.setTimeout(() => els.giftIntro.classList.add('hidden'), reduce ? 0 : 650);
+  }, { once: true });
 }
 
 async function loadTicket() {
@@ -194,6 +253,15 @@ function bindUi() {
   els.issuedLabel = document.querySelector('#issuedLabel');
   els.ticketValidUntil = document.querySelector('#ticketValidUntil');
   els.ticketIssuedAt = document.querySelector('#ticketIssuedAt');
+  els.ticketGift = document.querySelector('#ticketGift');
+  els.ticketGiftFor = document.querySelector('#ticketGiftFor');
+  els.ticketGiftMessage = document.querySelector('#ticketGiftMessage');
+  els.giftIntro = document.querySelector('#giftIntro');
+  els.giftEnvFor = document.querySelector('#giftEnvFor');
+  els.giftIntroFor = document.querySelector('#giftIntroFor');
+  els.giftIntroMessage = document.querySelector('#giftIntroMessage');
+  els.giftIntroOpen = document.querySelector('#giftIntroOpen');
+  els.giftIntroNext = document.querySelector('#giftIntroNext');
   els.guideTitle = document.querySelector('#guideTitle');
   els.guideCopy = document.querySelector('#guideCopy');
   els.guideNotes = document.querySelector('#guideNotes');
@@ -349,4 +417,4 @@ function bindStudioUi() {
 bindUi();
 bindStudioUi();
 renderStaticCopy();
-loadTicket().then(renderStudioPanel);
+loadTicket().then(() => { maybeShowGiftIntro(); renderStudioPanel(); });
