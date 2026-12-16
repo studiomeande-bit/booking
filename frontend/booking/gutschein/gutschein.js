@@ -149,6 +149,7 @@ function renderTicket() {
   els.ticketGiftMessage.textContent = giftMessage;
   els.ticketGiftMessage.classList.toggle('hidden', !giftMessage);
   els.ticketGift.classList.toggle('hidden', !giftFor && !giftMessage);
+  renderTicketB(ticket);
   if (ticket.qrDataUri) {
     els.ticketQrImage.src = ticket.qrDataUri;
     els.ticketQrImage.classList.remove('hidden');
@@ -156,6 +157,50 @@ function renderTicket() {
     els.ticketQrImage.removeAttribute('src');
     els.ticketQrImage.classList.add('hidden');
   }
+}
+
+/* 미니멀 B 디자인(사장님 2026-12-16): 전송용·출력용 PDF 와 같은 모습.
+   12/16 까지 발행된 상품권(이미 받은 분들 — Caro 등)은 받은 그대로의 옛 화면을 유지한다. ?new 로 미리보기. */
+function useDesignB(ticket) {
+  if (new URLSearchParams(globalThis.location.search).has('new')) return true;
+  return String(ticket.issuedAt || '').slice(0, 10) > '2026-12-16';
+}
+
+function renderTicketB(ticket) {
+  const on = useDesignB(ticket);
+  document.body.classList.toggle('design-b', on);
+  els.ticketB.classList.toggle('hidden', !on);
+  if (!on) return;
+  const isProduct = ticket.voucherType === 'product';
+  const [y, m, d] = String(ticket.validUntil || '').slice(0, 10).split('-');
+  els.vbValid.textContent = d ? `Gültig bis ${d}.${m}.${y}` : '';
+  els.vbValue.textContent = isProduct ? maskBlank(ticket.productSnapshot, 'Studio mean Gutschein') : formatMoney(ticket.amount);
+  els.vbComp.textContent = isProduct ? String(ticket.composition || '') : 'Wertgutschein';
+  const st = ticket.displayState;
+  els.vbState.textContent = st === 'active' ? '' : (COPY.states[st] || COPY.states.invalid).badge;
+  els.vbState.classList.toggle('hidden', st === 'active');
+  const forName = String(ticket.recipientName || '').trim();
+  const fromName = String(ticket.purchaserName || '').trim();
+  const message = String(ticket.message || '').trim();
+  els.vbFor.textContent = forName;
+  els.vbForBox.classList.toggle('hidden', !forName);
+  els.vbFrom.textContent = fromName;
+  els.vbFromBox.classList.toggle('hidden', !fromName);
+  els.vbMsg.textContent = message;
+  els.vbMsg.classList.toggle('hidden', !message);
+  els.vbCode.textContent = ticket.code || '-';
+  if (ticket.qrDataUri) els.vbQr.src = ticket.qrDataUri;
+  els.vbQr.classList.toggle('hidden', !ticket.qrDataUri);
+  /* PDF 약관과 같은 문구 */
+  const terms = [
+    'Gültig für Fotografie-Leistungen von Studio mean, erbracht in Deutschland.',
+    'Nur für private Nutzung, nicht für unternehmerische Zwecke.',
+    'Einlösung nur nach Terminvereinbarung. Keine Barauszahlung, nicht mit anderen Aktionen kombinierbar.'
+  ];
+  const sat = Number(ticket.saturdaySurcharge || 0);
+  if (sat > 0) terms.push(`Samstags Aufpreis ${sat} €, zahlbar vor Ort.`);
+  if (!isProduct) terms.push('Restguthaben wird bei Teileinlösung als neuer Gutscheincode übertragen.');
+  els.vbTerms.innerHTML = terms.map((t) => escapeHtml(t)).join('<br>');
 }
 
 /* 선물 개봉 연출(사장님 2026-12-15): 받는 분이 처음 열면 봉투 → 보내는 분 메시지 → 상품권 순서.
@@ -268,6 +313,9 @@ function bindUi() {
   els.contactLabel = document.querySelector('#contactLabel');
   els.contactBody = document.querySelector('#contactBody');
   els.toast = document.querySelector('#toast');
+  ['ticketB', 'vbValid', 'vbValue', 'vbComp', 'vbState', 'vbForBox', 'vbFor', 'vbMsg', 'vbFromBox', 'vbFrom', 'vbQr', 'vbCode', 'vbCopy', 'vbTerms']
+    .forEach((id) => { els[id] = document.querySelector(`#${id}`); });
+  els.vbCopy.addEventListener('click', copyCode);
   els.copyCodeBtn.addEventListener('click', copyCode);
 }
 

@@ -106,6 +106,27 @@
 
       </article>
 
+      <!-- 미니멀 B 디자인(2026-12-16~ 발행분) — 전송용·출력용 PDF 와 같은 모습 -->
+      <article id="ticketB" class="vb hidden">
+        <div class="vb-top"><span>Geschenkgutschein</span><span id="vbValid"></span></div>
+        <img class="vb-title" src="./gutschein-title.png" alt="Geschenkgutschein" width="900" height="318">
+        <div class="vb-val"><span id="vbValue"></span> <small id="vbComp"></small></div>
+        <div id="vbState" class="vb-state hidden"></div>
+        <div id="vbForBox" class="vb-block"><div class="vb-k">Für</div><div id="vbFor" class="vb-v"></div></div>
+        <p id="vbMsg" class="vb-msg"></p>
+        <div id="vbFromBox" class="vb-block"><div class="vb-k">Von</div><div id="vbFrom" class="vb-v"></div></div>
+        <div class="vb-qr">
+          <img id="vbQr" alt="QR-Code">
+          <div><div id="vbCode" class="vb-code"></div><button type="button" id="vbCopy" class="vb-copy">Code kopieren</button></div>
+        </div>
+        <p class="vb-hint">Bitte zeigen Sie im Studio den QR-Code oder den Code vor.</p>
+        <div id="vbTerms" class="vb-terms"></div>
+        <div class="vb-foot">
+          <div class="vb-addr">Holzwegpassage 3, 61440 Oberursel<br>+49 176 6093 9400 · studio.mean.de@gmail.com</div>
+          <img class="vb-logo" src="../studio-mean-logo.svg?v=20260415-logo3" alt="Studio mean" width="160" height="48">
+        </div>
+      </article>
+
       <section class="panel guide-panel">
         <div id="guideTitle" class="panel-title">Einlösung</div>
         <p id="guideCopy" class="panel-copy">Bitte zeigen Sie im Studio den QR-Code oder den Code vor. Unser Team prüft den Gutschein und verrechnet ihn bei der Buchung.</p>
