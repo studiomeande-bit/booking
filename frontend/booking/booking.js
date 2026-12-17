@@ -1,4 +1,4 @@
-import { buildGutscheinReleaseUrl, fetchCalendarBatch, fetchInitData, fetchQuote, fetchReturnEligibility, fetchSlots, fetchSlotsMonth, holdGutschein, joinWaitlist, lookupAddress, lookupContact, pingPartnerClick, pingSiteEvent, submitBooking } from '../shared/api-booking.js';
+import { buildGutscheinReleaseUrl, checkPrizeCode, fetchCalendarBatch, fetchInitData, fetchQuote, fetchReturnEligibility, fetchSlots, fetchSlotsMonth, holdGutschein, joinWaitlist, lookupAddress, lookupContact, pingPartnerClick, pingSiteEvent, submitBooking } from '../shared/api-booking.js';
 import { getProductDeliveryLines, getProductIncludedPrintQuota, productHasFixedDeliverySpec } from '../shared/product-delivery.js';
 import { groupPrintCatalogByGrade, printCatalogGradeLabel, printCatalogName } from '../shared/print-catalog.js';
 import { PRINT_METHOD_POINTS, PRINT_TIERS, getPrintMicrocopy, getPrintTier } from '../shared/print-tier-copy.js';
@@ -1648,7 +1648,8 @@ const state = {
   slotMonthFlights: new Map(),   // `${year}_${month}_${g}_${duration}` → { promise, at, done } — 월 단위 슬롯 일괄 조회(prefetchSlotsMonth)
   gutschein: null,
   gutscheinDraftId: '',
-  gutscheinTimer: null
+  gutscheinTimer: null,
+  prize: null
 };
 
 const els = {
@@ -2980,6 +2981,22 @@ function getContractPriceSnapshot() {
     : roundCurrency(Math.max(0, total - deposit));
   const typedLocation = String(els.locationInput?.value || '').trim();
   const location = needsBookingLocation(item) ? (typedLocation || DEFAULT_SHOOTING_LOCATION) : DEFAULT_SHOOTING_LOCATION;
+  const prize = quoteOnly ? null : getActivePrize();
+  if (prize) {
+    // 서버(processForm_)와 같은 셈: 상품 기본가만 빼고, 남은 금액이 €100 을 넘을 때만 계약금
+    const discountAmount = roundCurrency(Math.min(total, prize.baseAmount));
+    const discountedTotal = roundCurrency(Math.max(0, total - discountAmount));
+    const adjustedDeposit = discountedTotal > 100 ? deposit : 0;
+    return {
+      quoteOnly,
+      total: discountedTotal,
+      deposit: adjustedDeposit,
+      balance: roundCurrency(Math.max(0, discountedTotal - adjustedDeposit)),
+      location,
+      gutschein: null,
+      prize: { code: prize.code, discountAmount, originalTotal: total }
+    };
+  }
   const gs = quoteOnly ? null : getActiveGutschein();
   if (gs) {
     const discountedTotal = roundCurrency(Math.max(0, total - gs.discountAmount));
@@ -3021,6 +3038,17 @@ const GUTSCHEIN_MSG = {
     holdNote: '예약 제출 전까지 아래 시간 동안 코드가 확보됩니다.',
     holdExpired: '⏳ 적용 시간이 만료되었습니다. [적용]을 다시 눌러 주세요.',
     consumed: '✅ 상품권이 예약에 적용되었습니다. 감사합니다!',
+    PRIZE_NOT_FOUND: '당첨 코드를 찾을 수 없습니다. 다시 확인해 주세요.',
+    PRIZE_USED: '이미 사용된 당첨 코드입니다.',
+    PRIZE_CANCELLED: '사용할 수 없는 당첨 코드입니다. 스튜디오에 문의해 주세요.',
+    PRIZE_EXPIRED: '사용 기한이 지난 당첨 코드입니다.',
+    PRIZE_PRODUCT_MISMATCH: '이 상품에는 사용할 수 없는 당첨 코드입니다. 당첨된 상품을 골라 주세요.',
+    PRIZE_DATE_RANGE: '당첨 코드는 2027년 6월 30일까지의 촬영에만 쓸 수 있어요. 날짜를 다시 골라 주세요.',
+    PRIZE_WEEKDAY: '당첨 코드는 화~금요일 촬영에만 쓸 수 있어요. 날짜를 다시 골라 주세요.',
+    prizeApplied: (code) => `🎉 ${code} 이벤트 당첨 적용 — 상품 금액 €0`,
+    prizeNote: '화~금요일, 2027년 6월 30일까지 촬영할 수 있어요. 추가 인원·옵션은 기존 금액대로예요.',
+    prizeConsent: '이벤트 당첨 예약은 사진 소개 동의가 필요해요.',
+    prizeConsumed: '🎉 당첨 예약이 접수되었습니다. 감사합니다!',
     remove: '제거'
   },
   en: {
@@ -3040,6 +3068,17 @@ const GUTSCHEIN_MSG = {
     holdNote: 'The code is reserved for you for the time below until you submit.',
     holdExpired: '⏳ The reservation time expired. Please press [Apply] again.',
     consumed: '✅ Your voucher was applied to the booking. Thank you!',
+    PRIZE_NOT_FOUND: 'Prize code not found. Please check again.',
+    PRIZE_USED: 'This prize code has already been used.',
+    PRIZE_CANCELLED: 'This prize code is no longer valid. Please contact the studio.',
+    PRIZE_EXPIRED: 'This prize code has expired.',
+    PRIZE_PRODUCT_MISMATCH: 'This prize code is not valid for the selected service. Please choose the service you won.',
+    PRIZE_DATE_RANGE: 'The prize code is valid for shoots until 30 June 2027. Please choose another date.',
+    PRIZE_WEEKDAY: 'The prize code is valid Tuesday–Friday only. Please choose another date.',
+    prizeApplied: (code) => `🎉 ${code} prize applied — service price €0`,
+    prizeNote: 'Bookable Tuesday–Friday until 30 June 2027. Extra people and options are charged as usual.',
+    prizeConsent: 'Prize bookings require consent to feature the photos.',
+    prizeConsumed: '🎉 Your prize booking was received. Thank you!',
     remove: 'Remove'
   },
   de: {
@@ -3059,6 +3098,17 @@ const GUTSCHEIN_MSG = {
     holdNote: 'Der Code ist bis zum Absenden für die unten angezeigte Zeit reserviert.',
     holdExpired: '⏳ Die Reservierungszeit ist abgelaufen. Bitte erneut auf [Anwenden] klicken.',
     consumed: '✅ Ihr Gutschein wurde auf die Buchung angewendet. Vielen Dank!',
+    PRIZE_NOT_FOUND: 'Gewinncode nicht gefunden. Bitte erneut prüfen.',
+    PRIZE_USED: 'Dieser Gewinncode wurde bereits eingelöst.',
+    PRIZE_CANCELLED: 'Dieser Gewinncode ist nicht mehr gültig. Bitte kontaktieren Sie das Studio.',
+    PRIZE_EXPIRED: 'Dieser Gewinncode ist abgelaufen.',
+    PRIZE_PRODUCT_MISMATCH: 'Dieser Gewinncode gilt nicht für die gewählte Leistung. Bitte wählen Sie die gewonnene Leistung.',
+    PRIZE_DATE_RANGE: 'Der Gewinncode gilt für Shootings bis 30.06.2027. Bitte wählen Sie ein anderes Datum.',
+    PRIZE_WEEKDAY: 'Der Gewinncode gilt nur dienstags bis freitags. Bitte wählen Sie ein anderes Datum.',
+    prizeApplied: (code) => `🎉 ${code} Gewinn angewendet — Leistung €0`,
+    prizeNote: 'Buchbar dienstags bis freitags bis 30.06.2027. Zusätzliche Personen und Optionen werden wie üblich berechnet.',
+    prizeConsent: 'Für Gewinn-Buchungen ist die Einwilligung zur Fotoverwendung nötig.',
+    prizeConsumed: '🎉 Ihre Gewinn-Buchung ist eingegangen. Vielen Dank!',
     remove: 'Entfernen'
   }
 };
@@ -3079,6 +3129,96 @@ function getActiveGutschein() {
     return null;
   }
   return gs;
+}
+
+/* ===== 이벤트 당첨 코드(굿샤인 아님, 2026-12-17) — 상품권 입력칸을 같이 쓰고 접두어로 가른다.
+   ⚠ 접두어는 Code.gs PRIZE_CODE_PREFIX_ 와 같아야 한다(check-prize-code 게이트가 본다). */
+const PRIZE_CODE_PATTERN = /^NY27-[A-Z0-9]{6}$/;
+const PRIZE_VALID_WEEKDAYS = [2, 3, 4, 5];   // 화~금
+
+function getActivePrize() {
+  const pz = state.prize;
+  if (!pz) return null;
+  if (state.selectedProduct && state.selectedProduct.id !== pz.productId) {
+    clearPrize({ silentRender: true });
+    return null;
+  }
+  return pz;
+}
+
+function isPrizeDateBlocked(dateKey) {
+  const pz = state.prize;
+  if (!pz) return false;
+  if (pz.validUntil && dateKey > pz.validUntil) return true;
+  const dow = new Date(`${dateKey}T12:00:00Z`).getUTCDay();
+  return !PRIZE_VALID_WEEKDAYS.includes(dow);
+}
+
+function clearPrize(opts = {}) {
+  if (!state.prize) return;
+  state.prize = null;
+  if (!opts.keepResult) renderGutscheinResult('hidden');
+  if (!opts.silentRender) {
+    renderContractPriceSummary();
+    rerenderCalendarFromCache();
+    updateSubmitState();
+  }
+}
+
+function rerenderCalendarFromCache() {
+  if (!state.selectedProduct) return;
+  const cached = state.calendarCache.get(`${state.calendarYear}_${state.calendarMonth}_${state.selectedProduct.g}_${getCalendarDuration()}`);
+  if (cached) renderCalendar(cached);
+}
+
+function renderPrizeApplied() {
+  const box = document.getElementById('gutscheinResult');
+  const pz = state.prize;
+  if (!box || !pz) return;
+  const t = gutscheinMsg();
+  box.hidden = false;
+  box.className = 'gutschein-result is-applied';
+  box.innerHTML = `
+    <div class="gs-line gs-strong">${escapeHtml(t.prizeApplied(pz.code))}</div>
+    <div class="gs-line">${escapeHtml(t.prizeNote)}</div>
+    <div class="gs-line gs-timer"><button type="button" id="gutscheinRemoveBtn" class="gs-remove">${escapeHtml(t.remove)}</button></div>`;
+  document.getElementById('gutscheinRemoveBtn')?.addEventListener('click', () => clearPrize());
+}
+
+async function applyPrizeCode(code) {
+  const btn = document.getElementById('gutscheinApplyBtn');
+  const quote = state.quote || getPreviewQuote() || {};
+  if (btn) btn.disabled = true;
+  renderGutscheinResult('checking');
+  try {
+    const res = await checkPrizeCode({
+      code,
+      productId: state.selectedProduct.id,
+      date: state.selectedDate || '',
+      quoteTotal: roundCurrency(Number(quote.totalPrice ?? getEstimatedPrice()) || 0)
+    });
+    if (!res || !res.ok) {
+      clearPrize({ keepResult: true });
+      renderGutscheinResult('error', `PRIZE_${(res && res.reason) || 'NOT_FOUND'}`);
+      return;
+    }
+    if (state.gutschein) removeGutschein(true, { silentRender: true });
+    state.prize = {
+      code: res.code,
+      productId: res.productId,
+      validUntil: String(res.validUntil || ''),
+      baseAmount: roundCurrency(Number(res.baseAmount || res.discountAmount || 0))
+    };
+    renderPrizeApplied();
+    renderContractPriceSummary();
+    rerenderCalendarFromCache();
+    updateSubmitState();
+  } catch (error) {
+    console.error(error);
+    renderGutscheinResult('error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 function renderGutscheinResult(kind, extra) {
@@ -3168,6 +3308,8 @@ async function applyGutscheinCode() {
   if (!state.selectedProduct) { renderGutscheinResult('noProduct'); return; }
   const quote = state.quote || getPreviewQuote() || {};
   if (quote.isQuoteOnly || isQuoteOnlyProduct(state.selectedProduct)) { renderGutscheinResult('noPrice'); return; }
+  if (PRIZE_CODE_PATTERN.test(code)) { await applyPrizeCode(code); return; }
+  if (state.prize) clearPrize({ keepResult: true, silentRender: true });
   const quoteTotal = roundCurrency(Number(quote.totalPrice ?? getEstimatedPrice()) || 0);
   const depositAmount = roundCurrency(Number(quote.depositAmount || 0) || 0);
   if (!state.gutscheinDraftId) state.gutscheinDraftId = createRequestId('gsdraft');
@@ -3219,11 +3361,15 @@ function renderContractPriceSummary() {
   const quoteLabel = getContractQuoteLabel();
   const value = (amount) => snapshot.quoteOnly ? quoteLabel : formatContractBruttoAmount(amount);
   const L = state.lang === 'en'
-    ? { reg: 'Regular price', gut: 'Gift voucher', total: 'Total', dep: 'Deposit', bal: 'Balance' }
+    ? { reg: 'Regular price', prize: 'Prize', gut: 'Gift voucher', total: 'Total', dep: 'Deposit', bal: 'Balance' }
     : state.lang === 'de'
-      ? { reg: 'Regulär', gut: 'Gutschein', total: 'Gesamtbetrag', dep: 'Anzahlung', bal: 'Restbetrag' }
-      : { reg: '정상가 / Regulär', gut: '상품권 / Gutschein', total: '총 비용 / Gesamtbetrag', dep: '계약금 / Anzahlung', bal: '잔금 / Restbetrag' };
+      ? { reg: 'Regulär', prize: 'Gewinn', gut: 'Gutschein', total: 'Gesamtbetrag', dep: 'Anzahlung', bal: 'Restbetrag' }
+      : { reg: '정상가 / Regulär', prize: '이벤트 당첨 / Gewinn', gut: '상품권 / Gutschein', total: '총 비용 / Gesamtbetrag', dep: '계약금 / Anzahlung', bal: '잔금 / Restbetrag' };
   const rows = [];
+  if (snapshot.prize) {
+    rows.push([L.reg, formatContractBruttoAmount(snapshot.prize.originalTotal)]);
+    rows.push([`${L.prize} (${snapshot.prize.code})`, `-${formatContractBruttoAmount(snapshot.prize.discountAmount)}`]);
+  }
   if (snapshot.gutschein) {
     rows.push([L.reg, formatContractBruttoAmount(snapshot.gutschein.originalTotal)]);
     rows.push([`${L.gut} (${snapshot.gutschein.code})`, `-${formatContractBruttoAmount(snapshot.gutschein.discountAmount)}`]);
@@ -3292,6 +3438,13 @@ function syncConsentVisibility() {
     });
   };
   toggleRow(marketingRow, isPass);
+  const prizeNote = document.getElementById('prizeConsentNote');
+  if (prizeNote) {
+    const needed = !isPass && !!getActivePrize();
+    prizeNote.hidden = !needed;
+    prizeNote.textContent = needed ? gutscheinMsg().prizeConsent : '';
+    marketingRow?.classList.toggle('prize-required', needed);
+  }
   if (optionalConsentGroup) optionalConsentGroup.classList.toggle('hidden-field', isPass);
   if (isPass) {
     if (els.form.elements.marketing) els.form.elements.marketing.checked = false;
@@ -3943,6 +4096,8 @@ function renderStepWarnings() {
         : '재촬영 약관 동의가 필요합니다.';
   } else if (!earlyStartOk) {
     step5Message = getCopy().earlyStartMissing;
+  } else if (getActivePrize() && formData.get('marketing') !== 'on') {
+    step5Message = gutscheinMsg().prizeConsent;
   }
 
   if (els.stepWarnings.step1) els.stepWarnings.step1.textContent = step1Message;
@@ -6062,6 +6217,7 @@ async function handleQuoteInputChange() {
 }
 
 async function handleMarketingChange() {
+  refreshStepLocks();   // 당첨 코드 예약은 이 체크가 제출 조건 — 견적 응답을 기다리지 않고 버튼을 맞춘다
   await refreshQuote();
 }
 
@@ -6607,7 +6763,7 @@ function renderCalendar(data) {
   for (let day = 1; day <= daysInMonth; day += 1) {
     const dateKey = `${state.calendarYear}-${pad2(state.calendarMonth + 1)}-${pad2(day)}`;
     const isPast = dateKey < todayKey;
-    const isClosed = closed.has(dateKey) && !isPast;
+    const isClosed = (closed.has(dateKey) || isPrizeDateBlocked(dateKey)) && !isPast;   // 당첨 코드: 화~금·기한까지만
     const isFull = !isClosed && unavail.has(dateKey) && !isPast;
     const disabled = isPast || isClosed;
     const selected = state.selectedDate === dateKey;
@@ -7149,6 +7305,8 @@ function updateSubmitState() {
   const babyName = String(formData.get('babyName') || '').trim();
   const babyNameOk = !needsBabyNameForBooking(product) || !!babyName;
   const reshootingOk = !needsReshootingConsent(product) || !!els.reshootingConsent?.checked;
+  const marketingOk = !getActivePrize() || formData.get('marketing') === 'on';   // 당첨 예약 = 사진 소개 동의 필수(미리 체크하지 않음)
+  const prizeDateOk = !getActivePrize() || !isPrizeDateBlocked(state.selectedDate);
   const earlyStartOk = !needsEarlyStartConsent(product) || !!els.earlyStartConsent?.checked;
   const phoneDigitsOk = (String(formData.get('phone') || '').replace(/\D/g, '').length >= 6); // 숫자 없는 전화가 '+49'로 저장되던 문제
   const businessInvoice = getBusinessInvoiceFormData(formData);
@@ -7156,7 +7314,7 @@ function updateSubmitState() {
     || (businessInvoice.companyName
       && businessInvoice.companyAddress
       && (!businessInvoice.invoiceEmail || /\S+@\S+\.\S+/.test(businessInvoice.invoiceEmail)));
-  els.submitBtn.disabled = !(name && phone && phoneDigitsOk && emailOk && contractOk && gdprOk && passCountriesOk && otherCountryOk && locationOk && businessOk && babyNameOk && reshootingOk && earlyStartOk && businessInvoiceOk);
+  els.submitBtn.disabled = !(name && phone && phoneDigitsOk && emailOk && contractOk && gdprOk && passCountriesOk && otherCountryOk && locationOk && businessOk && babyNameOk && reshootingOk && earlyStartOk && businessInvoiceOk && marketingOk && prizeDateOk);
 }
 
 function clearCalendarSelection() {
@@ -7262,7 +7420,8 @@ async function onSubmit(event) {
     gutschein: (() => {
       const gs = getActiveGutschein();
       return gs ? { code: gs.code, holdToken: gs.holdToken } : null;
-    })()
+    })(),
+    prizeCode: getActivePrize()?.code || ''
   };
   if (!payload.name || !payload.phone || !payload.email) {
     setBanner(getCopy().invalidForm, 'error');
@@ -7371,6 +7530,11 @@ async function onSubmit(event) {
   els.submitBtn.textContent = getCopy().submitLoading;
   try {
     const result = await submitBooking(payload, payload.requestId);
+    if (state.prize) {
+      state.prize = null;
+      const box = document.getElementById('gutscheinResult');
+      if (box) { box.hidden = false; box.className = 'gutschein-result is-applied'; box.innerHTML = `<div class="gs-line">${escapeHtml(gutscheinMsg().prizeConsumed)}</div>`; }
+    }
     if (state.gutschein) {
       // 제출 성공 → 서버에서 최종 확정됨. hold 해제 호출 없이 정리만.
       stopGutscheinCountdown();

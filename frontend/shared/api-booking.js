@@ -110,6 +110,11 @@ export function validateGutschein(data) {
   return requestJson(buildPayloadUrl('gutschein-validate', data), READ);
 }
 
+/* 이벤트 당첨 코드(굿샤인 아님) — 조회 전용, hold 없음. 1회용은 예약 제출 때 서버가 굳힌다. */
+export function checkPrizeCode(data) {
+  return requestJson(buildPayloadUrl('prize-code-check', data), READ);
+}
+
 export function holdGutschein(data, requestId) {
   return requestJson(buildPayloadUrl('gutschein-hold', data, { requestId }));
 }

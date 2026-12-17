@@ -5009,3 +5009,12 @@ a.partner-cta {
 .tile-guide ul { margin: 8px 0 12px; padding-left: 18px; }
 .tile-guide li { margin: 2px 0; }
 #siblingCount { width: 100%; margin: 6px 0; border: 0; border-radius: 8px; background: rgba(255,255,255,.82); padding: 14px 15px; font: inherit; font-size: 16px; }
+
+/* 이벤트 당첨 코드 — 사진 소개 동의가 필수가 될 때 안내 (2026-12-17) */
+.prize-consent-note {
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #b45309;
+}
+.prize-consent-note[hidden] { display: none; }
