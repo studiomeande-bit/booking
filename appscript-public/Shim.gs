@@ -243,6 +243,9 @@ function doPost(e) {
     });
     return jsonOk_({ cleared: removed.length });
   }
+  if (api === 'chat') {   // 홈페이지 채팅봇(Chat.gs) — 쓰기 없음, 대화 내용 저장 없음
+    try { return chatRoute_(body); } catch (err) { return jsonError_('CHAT_ERROR', String((err && err.message) || err)); }
+  }
   if (api !== 'sync-props') return jsonError_('METHOD_NOT_ALLOWED', 'public-api 는 GET 조회 전용입니다.');
   if (!_checkSyncToken_(body.apiKey)) return jsonError_('UNAUTHORIZED', 'sync token invalid');
   const props = PropertiesService.getScriptProperties();
