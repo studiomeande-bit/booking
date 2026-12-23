@@ -9,7 +9,7 @@
   try { if (!ENABLED && !localStorage.getItem("sm-chat-preview")) return; } catch (e) { return; }
 
   const API = "https://script.google.com/macros/s/AKfycbyb1y964F-MAO4-043gq3LdIg9fPqXb-My_1iV1qcjQwQIiZnfMl17i0wAnRBn6tAj6/exec?api=chat";
-  const STORE = "sm-chat-v1";
+  const STORE = "sm-chat-v2";   // v2: 봇 답에 서버 서명(sig)이 붙는다
   const MAX_MESSAGES = 19;   // 서버 상한 20 — 사용자 메시지로 끝나는 홀수
   const MAX_CHARS = 1000;
   const WHATSAPP = "https://wa.me/4917660939400";
@@ -120,15 +120,17 @@
   panel.append(head, log, form, note);
   document.body.append(btn, panel);
 
-  // 봇 답: 글자 그대로(HTML 아님) + URL 만 링크로
+  // 링크는 우리 도메인·왓츠앱만 — 모델이 다른 주소를 말해도 글자로만 보인다(피싱 링크 방지, 2026-12-23 보안 검토)
+  const linkOk = (u) => { try { const x = new URL(u); return x.protocol === "https:" && (x.hostname === "studio-mean.com" || x.hostname.endsWith(".studio-mean.com") || x.hostname === "wa.me"); } catch (e) { return false; } };
+  // 봇 답: 글자 그대로(HTML 아님) + 허용된 URL 만 링크로
   function richText(node, text) {
     const re = /https?:\/\/[^\s<>"']+/g;
     let last = 0, m;
     while ((m = re.exec(text))) {
       let url = m[0].replace(/[.,;:!?)\]]+$/, "");
       node.appendChild(document.createTextNode(text.slice(last, m.index)));
-      const a = el("a", "", url); a.href = url; a.target = "_blank"; a.rel = "noopener";
-      node.appendChild(a);
+      if (linkOk(url)) { const a = el("a", "", url); a.href = url; a.target = "_blank"; a.rel = "noopener"; node.appendChild(a); }
+      else node.appendChild(document.createTextNode(url));
       last = m.index + url.length;
     }
     node.appendChild(document.createTextNode(text.slice(last)));
@@ -170,7 +172,7 @@
     const wait = bubble("assistant", t.thinking); wait.classList.add("smc-wait");
     log.scrollTop = log.scrollHeight;
     setBusy(true);
-    let reply = "", code = "";
+    let reply = "", sig = "", code = "";
     try {
       const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 60000);
       const res = await fetch(API, {
@@ -180,13 +182,13 @@
       });
       clearTimeout(timer);
       const json = await res.json();
-      if (json && json.ok && json.data && json.data.reply) reply = String(json.data.reply);
+      if (json && json.ok && json.data && json.data.reply) { reply = String(json.data.reply); sig = String(json.data.sig || ""); }
       else code = (json && json.error && json.error.code) || "ERROR";
     } catch (e) { code = "NETWORK"; }
     wait.remove();
     setBusy(false);
     if (reply) {
-      state.msgs.push({ role: "assistant", text: reply });
+      state.msgs.push({ role: "assistant", text: reply, sig });
       save(); render();
       if (window.gtag) window.gtag("event", "chat_message", { chat_turn: Math.ceil(state.msgs.length / 2) });
     } else {

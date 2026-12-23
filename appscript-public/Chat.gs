@@ -10,9 +10,11 @@
  * 필요한 스크립트 속성: ANTHROPIC_API_KEY (사장님이 이 셔틀 프로젝트의 '프로젝트 설정 → 스크립트 속성'에 직접 넣는다).
  * 비용 상한: 아래 시간당 상한 + Anthropic Console 의 월 지출 한도. */
 const CHAT_MODEL_ = 'claude-opus-5-5';
-const CHAT_HOURLY_CAP_ = 40;        // 사이트 전체 API 요청 수/시간 — 넘으면 문의 페이지 안내만. ponytail: CacheService 카운터라 동시 요청 몇 건은 새어 나갈 수 있다
+const CHAT_HOURLY_CAP_ = 40;        // 사이트 전체 Claude API 호출 수/시간(도구 단계 포함) — 넘으면 문의 페이지 안내만. ponytail: CacheService 카운터라 동시 요청 몇 건은 새어 나갈 수 있다
 const CHAT_MAX_MESSAGES_ = 20;      // 한 대화의 메시지 수(사용자+봇) — 넘으면 작가 문의로
-const CHAT_MAX_CHARS_ = 1000;       // 메시지 하나 길이
+const CHAT_MAX_CHARS_ = 1000;       // 사용자 메시지 하나 길이
+const CHAT_MAX_REPLY_CHARS_ = 4000; // 봇 답 하나 길이(서명된 실제 답만 받는다)
+const CHAT_MAX_TOTAL_CHARS_ = 16000; // 대화 전체 글자 수 — 긴 기록으로 입력 토큰을 부풀리는 것 차단
 const CHAT_MAX_LOOPS_ = 4;          // 한 턴의 API 호출(도구 사용 포함) 상한
 const CHAT_FAQ_PAGES_ = ['passport-photo', 'bewerbungsfoto', 'familienfotos', 'frankfurt-snap', 'germany-wedding'];   // 독일어판(가장 자세함)
 const CHAT_SITE_ = 'https://studio-mean.com';
@@ -24,20 +26,20 @@ function chatRoute_(body) {
   if (history.messages.length > CHAT_MAX_MESSAGES_) return jsonError_('CHAT_LIMIT', 'conversation too long');
   const key = String(PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY') || '').trim();
   if (!key) return jsonError_('CHAT_UNAVAILABLE', 'not configured');
-  if (!chatTakeQuota_()) return jsonError_('CHAT_BUSY', 'hourly cap');
 
   const catalog = chatCatalog_();
   const system = chatSystemPrompt_(catalog);
   const tools = chatTools_(catalog);
   const messages = history.messages;
   for (let loop = 0; loop < CHAT_MAX_LOOPS_; loop++) {
+    if (!chatTakeQuota_()) return jsonError_('CHAT_BUSY', 'hourly cap');   // 호출마다 센다 — 도구 단계로 상한을 우회하지 못하게
     const res = chatCallClaude_(key, system, tools, messages);
     if (!res.ok) return jsonError_('CHAT_UPSTREAM', res.error);
     const msg = res.data;
     if (msg.stop_reason !== 'tool_use') {
       const text = (msg.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('\n').trim();
       if (!text) return jsonError_('CHAT_UPSTREAM', 'empty reply (' + msg.stop_reason + ')');
-      return jsonOk_({ reply: text, lang: lang });
+      return jsonOk_({ reply: text, sig: chatSign_(text), lang: lang });
     }
     // 응답 content 를 그대로(thinking 블록 포함) 덧붙인다 — 같은 턴 안에서는 기록을 고치지 않는다(preserved thinking).
     messages.push({ role: 'assistant', content: msg.content });
@@ -51,20 +53,27 @@ function chatRoute_(body) {
   return jsonError_('CHAT_UPSTREAM', 'too many tool steps');
 }
 
-/* 위젯이 보내는 기록: [{role:'user'|'assistant', text}] — 사용자로 시작·끝, 번갈아. 텍스트만 받는다(이전 턴의 thinking 블록은 버린다 — 앞쪽 블록 전부 제거는 허용).
+/* 위젯이 보내는 기록: [{role:'user'|'assistant', text, sig}] — 사용자로 시작·끝, 번갈아. 텍스트만 받는다(이전 턴의 thinking 블록은 버린다 — 앞쪽 블록 전부 제거는 허용).
+   봇 답은 서버가 준 서명(sig)이 맞아야 받는다 — 방문자가 '봇이 이렇게 말했다'를 지어내 모델을 조종하지 못하게(2026-12-23 보안 검토).
    첫 사용자 메시지 앞에 방문 페이지를 붙인다(대화 내내 같은 값이라 기록이 바뀌지 않는다). */
+// ponytail: 서명은 답 글자에만 묶인다 — 진짜 봇 답을 다른 대화에 다시 끼우는 건 막지 않는다(전부 봇이 실제로 한 말이라 무해). 막아야 하면 앞 질문까지 시드에 넣는다.
+function chatSign_(text) { return bookingRowActionTokenFromSeed_('chatreply|' + String(text)); }
 function chatNormalizeHistory_(raw, page) {
   if (!Array.isArray(raw) || !raw.length) return { ok: false, error: 'messages required' };
   const out = [];
+  let total = 0;
   for (let i = 0; i < raw.length; i++) {
     const m = raw[i] || {};
     const role = m.role === 'assistant' ? 'assistant' : (m.role === 'user' ? 'user' : '');
     const text = String(m.text || '').replace(/\u0000/g, '').trim();
     if (!role || !text) return { ok: false, error: 'bad message ' + i };
-    if (role === 'user' && text.length > CHAT_MAX_CHARS_) return { ok: false, error: 'message too long' };
+    if (text.length > (role === 'user' ? CHAT_MAX_CHARS_ : CHAT_MAX_REPLY_CHARS_)) return { ok: false, error: 'message too long' };
     if (role !== (i % 2 === 0 ? 'user' : 'assistant')) return { ok: false, error: 'roles must alternate starting with user' };
-    out.push({ role: role, content: text.slice(0, 4000) });
+    if (role === 'assistant' && String(m.sig || '') !== chatSign_(text)) return { ok: false, error: 'unsigned assistant message ' + i };
+    total += text.length;
+    out.push({ role: role, content: text });
   }
+  if (total > CHAT_MAX_TOTAL_CHARS_) return { ok: false, error: 'conversation too long' };
   if (out[out.length - 1].role !== 'user') return { ok: false, error: 'last message must be from user' };
   const p = String(page || '').replace(/[^A-Za-z0-9/_-]/g, '').slice(0, 80);
   if (p) out[0].content = '[Seite: ' + p + ']\n' + out[0].content;

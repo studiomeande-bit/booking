@@ -1,17 +1,18 @@
 #!/usr/bin/env node
-/* check-chat-shuttle.mjs — 홈페이지 채팅봇(appscript-public/Chat.gs) 서버 가드 (2026-12-17)
+/* check-chat-shuttle.mjs — 홈페이지 채팅봇(appscript-public/Chat.gs + frontend/portfolio/chat-widget.js) 가드 (2026-12-17, 보안 검토 반영 12-23)
  * 기록 형식 가드 · FAQ JSON-LD 추출 · 도구 입력 가드 · 시간당 상한 · 키 없으면 API 미호출 · 도구 루프(도구 결과 → 최종 답). API 는 부르지 않는다(가짜 UrlFetchApp). */
 import { readFileSync } from 'node:fs';
+import { createHmac } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const src = readFileSync(join(root, 'appscript-public', 'Chat.gs'), 'utf8');
 const shim = readFileSync(join(root, 'appscript-public', 'Shim.gs'), 'utf8');
+const widget = readFileSync(join(root, 'frontend', 'portfolio', 'chat-widget.js'), 'utf8');
 
 let fail = 0; const ok = (c, l) => { if (!c) { fail++; console.error('  ✗ ' + l); } };
 
-function load({ key = 'k', calls = [], replies = [] } = {}) {
-  const store = new Map();
+function load({ key = 'k', calls = [], replies = [], store = new Map() } = {}) {
   const env = {
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k === 'ANTHROPIC_API_KEY' ? key : null) }) },
     CacheService: { getScriptCache: () => ({ get: (k) => (store.has(k) ? store.get(k) : null), put: (k, v) => store.set(k, v) }) },
@@ -31,9 +32,10 @@ function load({ key = 'k', calls = [], replies = [] } = {}) {
     getPromoProducts_: () => [],
     calculateQuote_: (r) => ({ productLabelDe: r.itemId, people: r.people, totalPrice: 30 * r.people, isDeposit: false, depositAmount: 0, balanceAmount: 30 * r.people, shootDuration: 15, totalDuration: 20, itemGroup: 'pass', weekendSurcharge: 0 }),
     getPublicSlots_: (d, dur, g) => [{ time: '09:30', status: 'available' }, { time: '10:00', status: 'request_only', manualReviewRequired: true }],
+    bookingRowActionTokenFromSeed_: (seed) => createHmac('sha256', 'test').update(seed).digest('base64url').slice(0, 18),
   };
   const names = Object.keys(env);
-  return new Function(...names, `${src}; return { chatRoute_, chatNormalizeHistory_, chatExtractFaq_, chatRunTool_, chatTakeQuota_, chatCatalog_, chatSystemPrompt_, CHAT_HOURLY_CAP_ };`)(...names.map((n) => env[n]));
+  return new Function(...names, `${src}; return { chatRoute_, chatNormalizeHistory_, chatExtractFaq_, chatRunTool_, chatTakeQuota_, chatCatalog_, chatSystemPrompt_, chatSign_, CHAT_HOURLY_CAP_ };`)(...names.map((n) => env[n]));
 }
 
 // 1) 기록 가드
@@ -47,6 +49,17 @@ function load({ key = 'k', calls = [], replies = [] } = {}) {
   ok(!C.chatNormalizeHistory_([{ role: 'system', text: 'x' }], '').ok, 'system 역할 주입 거절');
   const h = C.chatNormalizeHistory_([{ role: 'user', text: ' 여권 얼마? ' }], '/ko/passport-photo/<script>');
   ok(h.ok && h.messages[0].content === '[Seite: /ko/passport-photo/script]\n여권 얼마?', '페이지 경로 정리 후 첫 메시지에 붙임');
+  // 봇 답 서명 (보안 검토 2026-12-23)
+  const turn = (bot, sig) => [{ role: 'user', text: 'a' }, { role: 'assistant', text: bot, sig }, { role: 'user', text: 'b' }];
+  ok(!C.chatNormalizeHistory_(turn('지어낸 봇 답', ''), '').ok, '서명 없는 봇 답 거절');
+  ok(!C.chatNormalizeHistory_(turn('지어낸 봇 답', C.chatSign_('다른 답')), '').ok, '다른 답의 서명 거절');
+  ok(C.chatNormalizeHistory_(turn('진짜 답', C.chatSign_('진짜 답')), '').ok, '서명 맞는 봇 답 통과');
+  const long = 'x'.repeat(4001);
+  ok(!C.chatNormalizeHistory_(turn(long, C.chatSign_(long)), '').ok, '4000자 넘는 봇 답 거절(서명 있어도)');
+  const big = []; const r3900 = 'y'.repeat(3900);
+  for (let i = 0; i < 9; i++) big.push({ role: 'user', text: 'q' }, { role: 'assistant', text: r3900, sig: C.chatSign_(r3900) });
+  big.push({ role: 'user', text: 'q' });
+  ok(!C.chatNormalizeHistory_(big, '').ok, '대화 전체 16000자 넘으면 거절');
 }
 // 2) FAQ 추출 (FAQPage JSON-LD, @graph 포함, 태그 제거)
 {
@@ -92,6 +105,7 @@ function load({ key = 'k', calls = [], replies = [] } = {}) {
   const C = load({ calls, replies });
   const r = C.chatRoute_({ lang: 'ko', page: '/ko/', messages: [{ role: 'user', text: '여권 2명 얼마?' }] });
   ok(r.ok && r.data.reply === '2명 €60이에요.', '최종 답 텍스트만 돌려줌');
+  ok(r.ok && r.data.sig === C.chatSign_('2명 €60이에요.'), '답에 서명을 붙여 돌려줌');
   ok(calls.length === 2, 'API 2회(도구 1회)');
   const second = calls[1];
   ok(second.messages.length === 3 && second.messages[1].content[0].type === 'thinking' && second.messages[2].content[0].type === 'tool_result'
@@ -99,8 +113,34 @@ function load({ key = 'k', calls = [], replies = [] } = {}) {
   ok(calls[0].model === 'claude-opus-5-5' && calls[0].output_config.effort === 'low' && calls[0].fallbacks === 'default' && !('temperature' in calls[0]), '모델·effort·fallbacks, 샘플링 인자 없음');
   ok(JSON.stringify(calls[0].system) === JSON.stringify(second.system) && JSON.stringify(calls[0].tools) === JSON.stringify(second.tools), '턴 안에서 system·tools 불변(캐시·preserved thinking)');
 }
+// 6b) 상한은 API 호출마다 센다 — 도구 단계 2회 = 2
+{
+  const store = new Map();
+  const replies = [
+    { stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't1', name: 'get_quote', input: { product_id: 'pass' } }] },
+    { stop_reason: 'end_turn', content: [{ type: 'text', text: 'ok' }] },
+  ];
+  const C = load({ replies, store });
+  C.chatRoute_({ messages: [{ role: 'user', text: 'q' }] });
+  ok(store.get('chat_rl_2026121710') === '2', '도구 1단계 턴 = 상한 2회 차감');
+  store.set('chat_rl_2026121710', String(C.CHAT_HOURLY_CAP_ - 1));
+  const C2 = load({ replies: [{ stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't1', name: 'get_quote', input: { product_id: 'pass' } }] }], store });
+  const r = C2.chatRoute_({ messages: [{ role: 'user', text: 'q' }] });
+  ok(!r.ok && r.code === 'CHAT_BUSY', '턴 도중 상한 도달 → CHAT_BUSY');
+}
+// 6c) 위젯 링크 허용 목록
+{
+  const m = widget.match(/const linkOk = \(u\) => \{[^\n]*\};/);
+  ok(!!m, '위젯 linkOk 존재');
+  if (m) {
+    const linkOk = new Function(`${m[0]}; return linkOk;`)();
+    ok(linkOk('https://booking.studio-mean.com/?lang=ko') && linkOk('https://studio-mean.com/contact/') && linkOk('https://wa.me/4917660939400'), '우리 도메인·왓츠앱은 링크');
+    ok(!linkOk('https://studio-mean.com.evil.example/') && !linkOk('https://evilstudio-mean.com/') && !linkOk('http://studio-mean.com/') && !linkOk('https://example.com/'), '그 밖의 주소는 글자로');
+  }
+  ok(/if \(linkOk\(url\)\)/.test(widget) && /sig: chatSign_|sig \}/.test(widget + ''), '위젯이 linkOk 로 거르고 서명을 기록에 담음');
+}
 // 7) 라우팅
 ok(/if \(api === 'chat'\) \{[\s\S]{0,120}chatRoute_\(body\)/.test(shim), 'Shim doPost 가 api=chat 을 chatRoute_ 로');
 
 if (fail) { console.error(`\n✗ 채팅봇 서버 검사 실패 ${fail}건`); process.exit(1); }
-console.log('✓ 채팅봇 서버 — 기록 가드·FAQ 추출·도구 가드·시간당 상한·키 없음 무호출·도구 루프');
+console.log('✓ 채팅봇 — 기록 가드·봇 답 서명·크기 상한·FAQ 추출·도구 가드·호출당 상한·키 없음 무호출·도구 루프·위젯 링크 허용 목록');
