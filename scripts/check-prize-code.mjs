@@ -52,6 +52,22 @@ ok(reason({ ...rec, status: '취소' }, 'sb', '2027-01-05', '2027-01-02') === 'C
 ok(reason({ ...rec, validUntil: '' }, 'sb', '2027-07-01', '2027-01-02') === 'DATE_RANGE', '유효기한 빈칸 = 2027-06-30 기본값');
 ok(reason(rec, 'sb', '', '2027-01-02') === 'OK', '날짜 없이 확인(달력 고르기 전) OK');
 
+// 예약 취소·삭제 → 코드가 다시 풀린다 / 복구·행 어긋남 → 안 풀린다
+const isReleased = new Function(
+  constLine(gs, 'BOOKING_STATUS_CANCELLED').replace(/^$/, "const BOOKING_STATUS_CANCELLED='취소됨';") +
+  extract(gs, 'normalizeBookingStatus_') + extract(gs, 'isBookingCancelledStatus_') +
+  extract(gs, 'isPrizeBookingReleased_') + 'return isPrizeBookingReleased_;')();
+const C = 'NY27-ABC234', memo = `[이벤트당첨:${C}] 메모`;
+ok(isReleased(C, { status: '취소됨', memo }) === true, '예약 취소 → 코드 다시 사용 가능');
+ok(isReleased(C, { status: '자동취소', memo }) === true, '자동취소 → 코드 다시 사용 가능');
+ok(isReleased(C, null) === true, '예약행 삭제(연결 끊김) → 코드 다시 사용 가능');
+ok(isReleased(C, { status: '확정됨', memo }) === false, '확정(취소 뒤 복구 포함) → 계속 사용됨');
+ok(isReleased(C, { status: '대기중', memo }) === false, '대기중 → 계속 사용됨');
+ok(isReleased(C, { status: '취소됨', memo: '다른 고객' }) === false, '남의 취소 예약을 가리키면 풀지 않음');
+ok(isReleased(C, { status: '', memo: '' }) === false, '알 수 없는 행 → 풀지 않음');
+ok(/isPrizeBookingReleased_\(code,_prizeLinkedBooking_\(/.test(extract(gs, '_findPrizeCode_')), '_findPrizeCode_: 조회할 때 풀림 판정');
+ok(/safeFix\('prize'[^\n]*PRIZE_CODE_COL_\['연결예약행'\]/.test(extract(gs, 'repairRefsAfterBookingRowDelete_')), '예약행 삭제 때 이벤트코드 연결 보정');
+
 // 제출 경로 — 판정이 락 안에서 돌고, 동의 없으면 거절, 쓰면 '사용'으로 굳힌다
 const pf = extract(gs, 'processForm_');
 ok(/prizeCode[\s\S]*isPublicTruthy_\(data\.marketing\)[\s\S]*CONSENT/.test(pf), 'processForm_: 동의 없으면 거절');
