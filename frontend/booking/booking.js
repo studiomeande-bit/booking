@@ -1794,7 +1794,7 @@ function applyDeepLinkGroup() {
   deepLinkGroupDone = true;
   try {
     const key = String(new URLSearchParams(window.location.search).get('g') || '').trim().toLowerCase();
-    if (key && Object.prototype.hasOwnProperty.call(GROUP_META, key) && !state.selectedGroup) selectGroup(key);
+    if (key && Object.prototype.hasOwnProperty.call(GROUP_META, key) && !state.selectedGroup) selectGroup(key, { tapped: false });
   } catch (error) {
     console.error(error);   // 편의 기능 — 실패해도 1단계부터 그대로 진행된다
   }
@@ -3864,7 +3864,6 @@ function renderTileGuide() {
   el.innerHTML = html;
   el.querySelector('[data-tile-jump]')?.addEventListener('click', (event) => {
     selectGroup(event.currentTarget.dataset.tileJump);
-    try { els.productGrid.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch { /* noop */ }
   });
 }
 
@@ -5799,7 +5798,22 @@ function writeMonthStorage(year, month, itemGroup, duration, data) {
   }
 }
 
-function selectGroup(groupKey) {
+/* 타일을 두 번 연달아 누르면(더블탭·더블클릭) 두 번째 탭이 방금 열린 2단계에 떨어진다 — 화면이 바뀌면서 손가락
+   밑에 상품 카드·여권 국가 칩·이전 버튼·링크가 들어와, 고객이 고르지 않은 상품·국가가 골라지거나 1단계로 되돌아갔다.
+   타일을 누른 뒤 잠깐(GROUP_TAP_GUARD_MS) 동안의 탭은 버린다. 코드가 낸 클릭(isTrusted=false)은 그대로 둔다. */
+const GROUP_TAP_GUARD_MS = 700;
+let lastGroupTapAt = -Infinity;
+document.addEventListener('click', (event) => {
+  if (!event.isTrusted || performance.now() - lastGroupTapAt >= GROUP_TAP_GUARD_MS) return;
+  event.preventDefault();
+  event.stopPropagation();
+}, true);
+
+/* tapped: 고객이 타일(또는 2단계 안의 타일 바로가기 버튼)을 누른 경우 — 새 단계의 맨 위를 보여 주고, 뒤따르는 탭을 버린다.
+   예전엔 화면이 1단계에서 내려가 있던 자리 그대로 2단계가 열려, 목록 아래쪽 타일(야외스냅 등)은 상품이 하나도 안 보이고
+   회색 버튼만 보였다. 주소의 ?g= 로 들어온 첫 화면(applyDeepLinkGroup)은 고객이 누른 게 아니라서 둘 다 하지 않는다. */
+function selectGroup(groupKey, { tapped = true } = {}) {
+  if (tapped) lastGroupTapAt = performance.now();
   clearSubmitResult();
   // famevt/b2b는 UI 타일 — 실제 그룹은 biz. bizTrack으로 트랙만 구분 (백엔드 시맨틱 불변)
   const tileMeta = GROUP_META[groupKey] || {};
@@ -5812,7 +5826,8 @@ function selectGroup(groupKey) {
     : (state.init?.products || []).filter((item) => item.g === realGroupKey);
   if (groupProducts.length === 1 && !tileMeta.realGroup) {
     state.selectedGroup = realGroupKey;
-    selectProduct(groupProducts[0].id);
+    selectProduct(groupProducts[0].id);   // 첫 await 전에 2단계 패널을 이미 연다 — 바로 아래 스크롤이 그 패널을 잡는다
+    if (tapped) scrollToStepTop(state.activeStep);
     return;
   }
   state.selectedGroup = realGroupKey;
@@ -5857,6 +5872,7 @@ function selectGroup(groupKey) {
   clearCalendarSelection();
   refreshStepLocks();
   syncConsentVisibility();
+  if (tapped) scrollToStepTop(state.activeStep);
 }
 
 async function selectProduct(productId) {

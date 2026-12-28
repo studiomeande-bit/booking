@@ -1249,7 +1249,8 @@ h1 {
   color: #fff;
   border-color: #c96f39;
 }
-.calendar-cell.full.selected::after { color: #fff; }
+.calendar-cell.full.selected::after,
+.calendar-cell.closed.selected::after { color: #fff; }
 .calendar-cell.closed {
   color: #a8a29a;
   background: var(--sm-surface-sunken);
@@ -2589,6 +2590,15 @@ body {
   background: #efebe4;
 }
 
+/* 고른 카드는 마우스가 올라가 있어도 어두운 바탕을 유지한다 — 바로 위 hover 가 선택 규칙보다 뒤에 와서
+   배경만 베이지로 바뀌고 흰 글씨가 남아 상품명·가격이 사라졌다(2026-12-28 수리). */
+.group-card.selected:hover {
+  background: var(--sm-brand-ink);
+}
+.product-card.selected:hover {
+  background: var(--sm-text);
+}
+
 .detail-box,
 .slot-panel,
 .consent-box,
@@ -3400,9 +3410,17 @@ h1 {
 .chip-btn.selected,
 .chip-btn.toggle-chip.selected,
 .survey-chip.selected,
-.survey-chip.subtle-selected {
+.survey-chip.subtle-selected,
+.calendar-cell.selected,
+.slot-btn.selected {
   background: var(--sm-text) !important;
   color: #fff !important;
+}
+
+/* 고른 날짜·시간 — 위의 `.calendar-cell, .slot-btn { background … !important }` 가 선택 배경을 덮어
+   흰 글씨만 베이지 위에 남았다(대비 1.2:1, 2026-12-28 수리). 추천 배지도 어두운 바탕에서 읽히게 한다. */
+.slot-btn.slot-btn-card.selected .slot-badge {
+  color: rgba(255, 255, 255, 0.86);
 }
 
 .ghost-btn {
