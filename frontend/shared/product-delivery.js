@@ -359,7 +359,8 @@ export function getProductDeliveryLines(input, lang = 'ko', options = {}) {
         ? (spec.retouchCount === 1 ? '1 retuschiertes Foto' : `${spec.retouchCount} retuschierte Fotos`)
         : `보정본 ${spec.retouchCount}장`) + nextNote);
   }
-  if (spec.video) lines.push(localize(spec.video, lang));
+  // 프리웨딩 Premium 의 영상은 2026년 가격(€1,100)에만 들어 있다 — 2027년 예약(€950)은 사진만, 영상은 옵션 €300. 가격을 모르는 호출(셀렉)은 그대로.
+  if (spec.video && !(Number(input?.p) > 0 && Number(input.p) < 1100)) lines.push(localize(spec.video, lang));
   const printSummary = getProductIncludedPrintSummary(input, lang);
   if (printSummary) {
     lines.push((lang === 'en'

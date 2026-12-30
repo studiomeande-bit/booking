@@ -4931,9 +4931,9 @@ function getProductDetailEmptyCopy() {
 
 function getProductDescription(product) {
   if (!product) return '';
-  if (state.lang === 'en') return product.descEn || product.descKo || '';
-  if (state.lang === 'de') return product.descDe || product.descKo || '';
-  return product.descKo || product.descEn || '';
+  const text = (state.lang === 'en' ? product.descEn : state.lang === 'de' ? product.descDe : '') || product.descKo || product.descEn || '';
+  // 2027-01-01 부터 받는 예약은 추가 보정 1장 €15 — 시트 설명에는 2026년 값(€10)이 적혀 있다(서버 getRetouchInfo_ 와 같은 날짜)
+  return new Date().getFullYear() >= 2027 ? text.replace(/(추가 보정|Add-on retouch) €10(?!\d)/g, '$1 €15') : text;
 }
 
 function getShootDuration() {
