@@ -2762,9 +2762,10 @@ function openPrintPicker(index) {
 /* ===== 동그라미 편집기 ===== */
 let markEdit = { index: -1, active: -1, drag: null };
 /* ===== 보정 방향 설문(세션당 1회, 1~5 · 3=스튜디오 표준) — 2026-10-15 =====
-   축 skin·face·body·tone, keep = 지켜 달라는 것, note = 한마디(120자). 서버 normalizeSelectSurvey_ 와 같은 규칙.
+   축 skin·face·tone, keep = 지켜 달라는 것, note = 한마디(120자). 서버 normalizeSelectSurvey_ 와 같은 규칙.
+   체형(body)은 2026-12-30 에 뺐다 — 기본 보정 범위 밖이라 묻지 않는다(사장님). 원하는 손님은 사진별 요청란에 적는다.
    전부 3이고 keep·note 가 비면 '표준 보정' — 서버는 빈 칸으로 저장한다. */
-const SURVEY_AXES = ['skin', 'face', 'body', 'tone'];
+const SURVEY_AXES = ['skin', 'face', 'tone'];
 const SURVEY_KEEP = ['moles', 'scars', 'dimples', 'gray', 'glasses'];
 function normalizeSurvey(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};

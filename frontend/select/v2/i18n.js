@@ -322,7 +322,6 @@ export const COPY = {
     surveyAxes: {
       skin: { label: '피부', lo: '잡티만, 결 그대로', hi: '매끈하게' },
       face: { label: '얼굴형·눈', lo: '손대지 않음', hi: '또렷하게' },
-      body: { label: '체형', lo: '손대지 않음', hi: '슬림하게' },
       tone: { label: '톤·분위기', lo: '차분·중립', hi: '밝고 화사하게' }
     },
     surveyStd: '표준',
@@ -805,7 +804,6 @@ export const COPY = {
     surveyAxes: {
       skin: { label: 'Skin', lo: 'blemishes only, keep texture', hi: 'smooth' },
       face: { label: 'Face & eyes', lo: 'leave as is', hi: 'defined' },
-      body: { label: 'Body', lo: 'leave as is', hi: 'slimmer' },
       tone: { label: 'Tone & mood', lo: 'calm, neutral', hi: 'bright, airy' }
     },
     surveyStd: 'standard',
@@ -1282,7 +1280,6 @@ export const COPY = {
     surveyAxes: {
       skin: { label: 'Haut', lo: 'nur Unreinheiten, Struktur bleibt', hi: 'glatt' },
       face: { label: 'Gesicht & Augen', lo: 'unverändert', hi: 'konturiert' },
-      body: { label: 'Figur', lo: 'unverändert', hi: 'schlanker' },
       tone: { label: 'Ton & Stimmung', lo: 'ruhig, neutral', hi: 'hell, luftig' }
     },
     surveyStd: 'Standard',
