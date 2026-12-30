@@ -1,4 +1,5 @@
 import { fetchWalkinToken, submitWalkinIntake } from '../../shared/api-booking.js';
+import { isPersonName, NAME_RULE_TEXT } from '../../shared/utils.js';
 
 const LANG_KEY = 'studio-mean-walkin-lang';
 
@@ -752,6 +753,7 @@ function validatePayload(payload) {
   const copy = getCopy();
   if (!payload.serviceGroup) return copy.serviceError;
   if (!payload.name || !payload.phone) return copy.requiredError;
+  if (!isPersonName(payload.name)) return NAME_RULE_TEXT[state.lang] || NAME_RULE_TEXT.ko;
   if (payload.email && !payload.email.includes('@')) return copy.emailError;
   if (!payload.formToken) return copy.securityError;
   if (payload.serviceGroup === 'pass' && (!payload.passCountries || !payload.passPurpose)) return copy.passDetailError;

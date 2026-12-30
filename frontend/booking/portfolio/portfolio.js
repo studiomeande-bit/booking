@@ -7,7 +7,7 @@
  * 슬롯·달력·제출은 메인 예약과 같은 공개 API 를 쓴다(중복 예약 방지가 서버에서 동일하게 걸린다).
  */
 import { fetchCalendarBatch, fetchInitData, fetchSlots, submitBooking } from '../../shared/api-booking.js';
-import { createRequestId, escapeHtml, pad2 } from '../../shared/utils.js';
+import { createRequestId, escapeHtml, isPersonName, NAME_RULE_TEXT, pad2 } from '../../shared/utils.js';
 
 const ITEM_ID = 'tfp_portfolio';
 const ITEM_GROUP = 'tfp';
@@ -303,6 +303,7 @@ function validate() {
   const f = els.form.elements;
   if (!state.selectedDate || !state.selectedSlot) return c.warnPick;
   if (!String(f.name.value || '').trim()) return c.warnName;
+  if (!isPersonName(f.name.value)) return NAME_RULE_TEXT[state.lang] || NAME_RULE_TEXT.ko;
   const email = String(f.email.value || '').trim();
   if (!email || email.indexOf('@') < 1) return c.warnEmail;
   if (!String(f.phone.value || '').trim()) return c.warnPhone;

@@ -309,7 +309,8 @@
         </div>
         <label>
           <span id="nameLabel">이름</span>
-          <input name="name" autocomplete="name" required>
+          <input name="name" autocomplete="name" aria-describedby="nameWarn" required>
+          <small id="nameWarn" class="muted-copy" role="alert" style="display:none;margin-top:4px;color:#b45309;font-size:13px;font-weight:600;"></small>
         </label>
         <label>
           <span id="phoneLabel">연락처</span>
@@ -511,6 +512,6 @@
     </div>
   </footer>
   <script src="./widerruf/widerruf-text.js?v=988727a276"></script>
-  <script src="./booking.min.js?v=a99ebf8139"></script>
+  <script src="./booking.min.js?v=02966b6ed1"></script>
 </body>
 </html>

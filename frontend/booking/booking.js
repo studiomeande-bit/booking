@@ -2,7 +2,7 @@ import { buildGutscheinReleaseUrl, checkPrizeCode, fetchCalendarBatch, fetchInit
 import { getProductDeliveryLines, getProductIncludedPrintQuota, productHasFixedDeliverySpec } from '../shared/product-delivery.js';
 import { groupPrintCatalogByGrade, printCatalogGradeLabel, printCatalogName } from '../shared/print-catalog.js';
 import { PRINT_METHOD_POINTS, PRINT_TIERS, getPrintMicrocopy, getPrintTier } from '../shared/print-tier-copy.js';
-import { createRequestId, escapeHtml, formatMonthLabel, pad2 } from '../shared/utils.js';
+import { createRequestId, escapeHtml, formatMonthLabel, isPersonName, NAME_RULE_TEXT, pad2 } from '../shared/utils.js';
 
 const LANG_STORAGE_KEY = 'studio-mean-lang';
 const SUPPORTED_LANGS = new Set(['ko', 'en', 'de']);
@@ -2063,7 +2063,8 @@ function wireEvents() {
   els.form.elements.marketing?.addEventListener('change', handleMarketingChange);
   els.form.elements.contractTermsConsent?.addEventListener('change', () => { syncSelectAllRequired(); refreshStepLocks(); });
   els.form.elements.gdprConsent?.addEventListener('change', () => { syncSelectAllRequired(); refreshStepLocks(); });
-  els.form.elements.name?.addEventListener('input', () => { renderReturnNotice(); refreshStepLocks(); });
+  els.form.elements.name?.addEventListener('input', () => { renderReturnNotice(); refreshStepLocks(); syncNameWarn(false); });
+  els.form.elements.name?.addEventListener('change', () => syncNameWarn(true));
   els.form.elements.phone?.addEventListener('input', () => { renderReturnNotice(); refreshStepLocks(); scheduleContactLookup(); });
   els.form.elements.email?.addEventListener('input', () => { renderReturnNotice(); refreshStepLocks(); scheduleContactLookup(); });
   els.form.elements.email?.addEventListener('change', maybeLookupContact);
@@ -2640,6 +2641,7 @@ function applyCopy() {
   setText('surveyFieldLabel', copy.surveyFieldLabel);
   setText('bgFieldLabel', copy.bgFieldLabel);
   setText('nameLabel', copy.nameLabel);
+  syncNameWarn(true);
   setText('phoneLabel', copy.phoneLabel);
   setText('emailLabel', copy.emailLabel);
   const emailGmailHint = document.getElementById('emailGmailHint');
@@ -2988,7 +2990,7 @@ function getContractPriceSnapshot() {
     ? roundCurrency(quote.balanceAmount)
     : roundCurrency(Math.max(0, total - deposit));
   const typedLocation = String(els.locationInput?.value || '').trim();
-  const location = needsBookingLocation(item) ? (typedLocation || DEFAULT_SHOOTING_LOCATION) : DEFAULT_SHOOTING_LOCATION;
+  const location = needsBookingLocation(item) ? typedLocation : DEFAULT_SHOOTING_LOCATION;   // 출장 촬영에 스튜디오 주소를 채우지 않는다
   const prize = quoteOnly ? null : getActivePrize();
   if (prize) {
     // 서버(processForm_)와 같은 셈: 상품 기본가만 빼고, 남은 금액이 €100 을 넘을 때만 계약금
@@ -4080,6 +4082,8 @@ function renderStepWarnings() {
       : state.lang === 'de'
         ? 'Name, Telefonnummer und E-Mail müssen ausgefüllt sein.'
         : '이름, 연락처, 이메일을 모두 입력해야 예약 제출이 활성화됩니다.';
+  } else if (!isPersonName(formData.get('name'))) {
+    step5Message = NAME_RULE_TEXT[state.lang] || NAME_RULE_TEXT.ko;
   } else if (!emailOk) {
     step5Message = state.lang === 'en'
       ? 'Enter a valid email address.'
@@ -7054,8 +7058,8 @@ function bindWaitlistHandlers() {
     const name = String(box.querySelector('[data-role="wl-name"]').value || '').trim();
     const email = String(box.querySelector('[data-role="wl-email"]').value || '').trim();
     const phone = String(box.querySelector('[data-role="wl-phone"]').value || '').trim();
-    if (!name || !/\S+@\S+\.\S+/.test(email)) {
-      msg.textContent = c.requireFields;
+    if (!isPersonName(name) || !/\S+@\S+\.\S+/.test(email)) {
+      msg.textContent = name && !isPersonName(name) ? (NAME_RULE_TEXT[state.lang] || NAME_RULE_TEXT.ko) : c.requireFields;
       msg.style.color = '#dc2626';
       return;
     }
@@ -7155,6 +7159,7 @@ function applyContactSuggestion(contact) {
       ['name', 'phone', 'address'].forEach((k) => {
         try { form[k]?.dispatchEvent(new Event('input', { bubbles: true })); } catch {}
       });
+      syncNameWarn(true);
     }
     _contactLookupApplied = true;
     const c = getContactLookupCopy();
@@ -7377,7 +7382,7 @@ function updateSubmitState() {
     || (businessInvoice.companyName
       && businessInvoice.companyAddress
       && (!businessInvoice.invoiceEmail || /\S+@\S+\.\S+/.test(businessInvoice.invoiceEmail)));
-  els.submitBtn.disabled = !(name && phone && phoneDigitsOk && emailOk && contractOk && gdprOk && passCountriesOk && otherCountryOk && locationOk && businessOk && babyNameOk && reshootingOk && earlyStartOk && businessInvoiceOk && marketingOk && prizeDateOk);
+  els.submitBtn.disabled = !(isPersonName(name) && phone && phoneDigitsOk && emailOk && contractOk && gdprOk && passCountriesOk && otherCountryOk && locationOk && businessOk && babyNameOk && reshootingOk && earlyStartOk && businessInvoiceOk && marketingOk && prizeDateOk);
 }
 
 function clearCalendarSelection() {
@@ -7488,6 +7493,10 @@ async function onSubmit(event) {
   };
   if (!payload.name || !payload.phone || !payload.email) {
     setBanner(getCopy().invalidForm, 'error');
+    return;
+  }
+  if (!isPersonName(payload.name)) {
+    setBanner(NAME_RULE_TEXT[state.lang] || NAME_RULE_TEXT.ko, 'error');
     return;
   }
   if (state.selectedProduct.g === 'pass' && !hasPassportCountrySelections()) {
@@ -7646,6 +7655,18 @@ function isEmailFieldValid(email) {
   return /\S+@\S+\.\S+/.test(email) && els.form?.elements?.email?.validity?.valid !== false;
 }
 
+/* 이름 칸 바로 아래 안내 — 칸을 떠날 때(left) 켜고, 고치면 바로 끈다. */
+function syncNameWarn(left) {
+  const input = els.form?.elements?.name;
+  const warn = document.getElementById('nameWarn');
+  if (!input || !warn) return;
+  const bad = !!input.value.trim() && !isPersonName(input.value);
+  if (!left && bad) return;
+  warn.textContent = bad ? (NAME_RULE_TEXT[state.lang] || NAME_RULE_TEXT.ko) : '';
+  warn.style.display = bad ? 'block' : 'none';
+  input.setAttribute('aria-invalid', String(bad));
+}
+
 function setBanner(message, variant) {
   els.banner.textContent = message;
   els.banner.className = `banner ${variant}`;
@@ -7796,6 +7817,21 @@ function buildDolTableGuideHtml(product, lang, hasBabyBirthday) {
   `;
 }
 
+/* 출장 촬영(야외·홈스냅·웨딩·행사)의 완료 화면 — 스튜디오 주소·주차 대신 적어 준 장소를 보여 준다(사장님 2026-12-30). 스튜디오 촬영이면 빈 값. */
+function buildMeetingPlaceHtml(product, location) {
+  if (!needsBookingLocation(product)) return '';
+  const [title, label] = state.lang === 'de' ? ['Treffpunkt', 'Ihr Wunschort'] : state.lang === 'en' ? ['Meeting point', 'Your preferred location'] : ['만나는 장소', '희망 촬영 장소'];
+  return `
+    <section class="result-guide-box">
+      <h4 class="result-guide-title">${title}</h4>
+      <div class="result-guide-body">
+        ${location ? `<p><b>${label}:</b> ${escapeHtml(location)}</p>` : ''}
+        <p>${getVisitGuideList(product)[0]}</p>
+      </div>
+    </section>
+  `;
+}
+
 function buildGermanSuccessGuideHtml(product) {
   const g = String(product?.g || '');
   const bullets = [];
@@ -7812,7 +7848,7 @@ function buildGermanSuccessGuideHtml(product) {
     bullets.push('Ablauf, Ort und Ergebnisse (Fotos/Video) stimmen wir vor dem Termin gemeinsam ab.');
     bullets.push('Bei Fragen antworten Sie einfach auf die Bestätigungs-E-Mail.');
   } else {
-    bullets.push('Sie erhalten in Kürze unsere Bestätigungs-E-Mail mit allen Details (Adresse, Anfahrt, ggf. Anzahlung).');
+    bullets.push('Sie erhalten in Kürze unsere Bestätigungs-E-Mail mit allen Details (' + (g === 'snap' ? 'Treffpunkt' : 'Adresse, Anfahrt') + ', ggf. Anzahlung).');
     bullets.push('Outfit-Tipps und Hinweise zur Vorbereitung finden Sie ebenfalls in der Bestätigung — bei Kindern planen wir gern rund um Schlaf- und Essenszeiten.');
     bullets.push('Originale innerhalb ca. 1 Woche, finale retuschierte Bilder 2–3 Wochen nach Ihrer Auswahl.');
   }
@@ -7985,6 +8021,7 @@ document.addEventListener('click', (event) => {
 function getSuccessGuideHtml(payload) {
   const deBaby = payload.surveyKeys?.includes('baby') || payload.babyType === 'baekil' || payload.babyType === 'dol';
   if (state.lang === 'de') return buildGermanSuccessGuideHtml(state.selectedProduct)
+    + buildMeetingPlaceHtml(state.selectedProduct, payload.location)
     + buildDolTableGuideHtml(state.selectedProduct, 'de', deBaby)
     + buildPartnerSectionHtml(payload);
   const product = state.selectedProduct;
@@ -8174,7 +8211,7 @@ function getSuccessGuideHtml(payload) {
     `);
   }
 
-  sections.push(`
+  sections.push(buildMeetingPlaceHtml(product, payload.location) || `
     <section class="result-guide-box">
       <h4 class="result-guide-title">${isKo ? '오시는 길 / 주차 안내' : 'Arrival & Parking'}</h4>
       <div class="result-guide-body">

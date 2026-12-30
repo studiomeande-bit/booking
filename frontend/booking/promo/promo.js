@@ -1,5 +1,5 @@
 import { fetchCalendarBatch, fetchInitData, fetchQuote, fetchSlots, submitBooking } from '../../shared/api-booking.js';
-import { createRequestId, escapeHtml, formatMonthLabel, pad2 } from '../../shared/utils.js';
+import { createRequestId, escapeHtml, formatMonthLabel, isPersonName, NAME_RULE_TEXT, pad2 } from '../../shared/utils.js';
 
 const LANG_STORAGE_KEY = 'studio-mean-lang';
 const SUPPORTED_LANGS = new Set(['ko', 'en', 'de']);
@@ -1307,6 +1307,7 @@ function validateStep(step) {
       !!els.form.elements.gdprConsent.checked &&
       !!els.form.elements.aiConsent?.checked;
     if (!ok) return c.formRequired;
+    if (!isPersonName(els.form.elements.name.value)) return NAME_RULE_TEXT[state.lang] || NAME_RULE_TEXT.ko;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return c.invalidEmail;
     return '';
   }

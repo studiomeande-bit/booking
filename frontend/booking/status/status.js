@@ -394,7 +394,10 @@
     $('directionsBox').classList.toggle('hidden', !dir);
     var mapBtn = $('mapBtn');
     mapBtn.textContent = '📍 ' + t.map;
-    mapBtn.href = data.mapUrl || '#';
+    /* 출장 촬영(야외·홈스냅·웨딩·행사)은 스튜디오 지도가 아니라 그 장소로 — 장소가 아직 없으면 버튼을 숨긴다(사장님 2026-12-30) */
+    var outside = ['snap', 'wed', 'biz', '마이리얼트립'].indexOf(String(data.itemGroup || '')) > -1;
+    mapBtn.href = outside ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(data.location || '') : (data.mapUrl || '#');
+    mapBtn.classList.toggle('hidden', outside && !data.location);
     $('mailBtn').textContent = '✉ ' + t.mail;
     $('mailBtn').href = 'mailto:' + (data.adminEmail || 'studio.mean.de@gmail.com');
     $('igBtn').href = data.instagramUrl || 'https://instagram.com/studio_mean';
