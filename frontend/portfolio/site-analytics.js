@@ -1,4 +1,6 @@
 (() => {
+  // Until the year ends in Berlin the pages show the prices of 2026 (.n26), after that those of 2027 (.n27). Dead after 2027-01-01: take it out with the .n26 parts.
+  if (Date.now() < Date.UTC(2026, 11, 31, 23)) document.documentElement.classList.add("y26");
   const GOOGLE_ANALYTICS_ID = "G-YHP3VVZ6GN";
   const CONSENT_KEY = "studio-mean-analytics-consent";
   const MAP_CONSENT_KEY = "studio-mean-google-map-consent";
@@ -78,39 +80,16 @@
     style.id = "studio-mean-consent-style";
     style.textContent = `
       .studio-consent-banner {
-        position: fixed;
-        right: max(16px, env(safe-area-inset-right));
-        bottom: max(16px, env(safe-area-inset-bottom));
-        z-index: 9999;
-        width: min(420px, calc(100vw - 32px));
-        padding: 16px;
-        background: rgba(17, 17, 15, 0.94);
-        color: #f7f2ea;
-        border: 1px solid rgba(247, 242, 234, 0.18);
-        box-shadow: 0 22px 70px rgba(0, 0, 0, 0.28);
-        font: 500 13px/1.55 Inter, "Helvetica Neue", Arial, sans-serif;
-        backdrop-filter: blur(18px);
+        position: fixed; z-index: 30; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom));
+        width: min(400px, calc(100vw - 32px)); padding: 16px 18px 12px; background: #fff; color: #15151a; border-radius: 3px;
+        box-shadow: 0 0 0 1px #dcdce2, 0 20px 44px -14px rgba(26, 26, 46, .4); font: 400 15px/1.45 "Schibsted Grotesk", "Noto Sans KR", system-ui, sans-serif;
       }
-      .studio-consent-banner p { margin: 0 0 14px; color: rgba(247, 242, 234, 0.82); }
-      .studio-consent-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-      .studio-consent-actions button,
-      .studio-consent-actions a {
-        border: 1px solid rgba(247, 242, 234, 0.24);
-        padding: 9px 12px;
-        color: inherit;
-        background: transparent;
-        font: 700 11px/1 Inter, "Helvetica Neue", Arial, sans-serif;
-        text-transform: uppercase;
-        letter-spacing: 0;
-        text-decoration: none;
-        cursor: pointer;
-      }
-      .studio-consent-actions [data-consent-accept] { background: #f7f2ea; color: #11110f; }
-      .studio-consent-actions a { margin-left: auto; color: rgba(247, 242, 234, 0.7); }
-      @media (max-width: 640px) {
-        .studio-consent-banner { left: 12px; right: 12px; bottom: 12px; width: auto; }
-        .studio-consent-actions a { margin-left: 0; }
-      }
+      .studio-consent-banner p { margin: 0 0 10px; }
+      .studio-consent-actions { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+      .studio-consent-actions button { min-height: 44px; padding: 0 16px; border: 1px solid #15151a; border-radius: 3px; background: #fff; color: inherit; font: inherit; font-weight: 500; cursor: pointer; }
+      .studio-consent-actions button:hover { background: #f5f5f7; }
+      .studio-consent-actions a { display: inline-flex; align-items: center; min-height: 44px; margin-left: auto; color: #55555e; text-underline-offset: 4px; }
+      @media (max-width: 899px) { .studio-consent-banner { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); width: auto; padding: 12px 14px 8px; font-size: 14px; } }
     `;
     document.head.appendChild(style);
   }
@@ -120,6 +99,10 @@
     window.gtag("consent", "update", {
       analytics_storage: "granted"
     });
+    const tag = document.createElement("script"); // Google's script is asked for only now, as /datenschutz/ says
+    tag.async = true;
+    tag.src = "https://www.googletagmanager.com/gtag/js?id=" + GOOGLE_ANALYTICS_ID;
+    document.head.appendChild(tag);
   }
 
   function sendAnalyticsPageView() {

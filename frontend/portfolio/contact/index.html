@@ -3,14 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="../assets/font/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <title>Kontakt Fotostudio Oberursel / Frankfurt | Studio mean</title>
   <meta name="description" content="Kontakt zu Studio mean für Portraits, Bewerbungsbilder, Familienfotos, Hochzeiten, Business Events, Brand Content und Filmproduktion in Oberursel und Frankfurt.">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <meta name="author" content="Studio mean">
-  <meta name="theme-color" content="#faf6f0">
+  <meta name="theme-color" content="#ffffff">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Kontakt Fotostudio Oberursel / Frankfurt | Studio mean">
   <meta name="twitter:description" content="Anfragen für Portraits, Bewerbungsbilder, Familien, Hochzeiten, Business Events, Brand Content und Filmproduktion in Oberursel und Frankfurt.">
@@ -34,247 +32,77 @@
   <meta property="og:locale:alternate" content="en_GB">
   <meta property="og:locale:alternate" content="ko_KR">
   <link rel="icon" href="../studio-mean-logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../portfolio.min.css?v=07d410c214">
-  <script src="/site-analytics.js?v=3778d0f531"></script>
+  <link rel="stylesheet" href="../portfolio.min.css?v=70d7104081">
+  <script src="/site-analytics.js?v=3f2b21d5fc"></script>
   <script src="/chat-widget.js?v=0ff35cb92e" defer></script>
   <script defer src="/contact-lead.js?v=77ee3d5d3a"></script>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHP3VVZ6GN"></script>
 </head>
 <body>
-  <div class="site-shell">
-    <header class="site-header">
-      <a class="brand" href="../" aria-label="Studio mean portfolio home">
-        <img src="../studio-mean-logo.svg" alt="Studio mean" class="brand-logo" width="160" height="48">
-      </a>
-      <nav class="site-nav" aria-label="Primary">
-        <a href="../#gallery">Portfolio</a>
-        <a href="../about/">Studio</a>
-        <a href="./">Kontakt</a>
-        <a href="https://www.instagram.com/studio_mean/" target="_blank" rel="noopener">Instagram</a>
-        <a href="https://booking.studio-mean.com/?lang=de" target="_blank" rel="noopener">Buchen</a>
-        <span class="nav-langs">
-          <a href="./" aria-current="page">DE</a>
-          <a href="../en/contact/">EN</a>
-          <a href="../ko/contact/">KO</a>
-        </span>
-      </nav>
-    </header>
+<header class="top">
+  <a class="logo" href="../" aria-label="Studio mean, zur Startseite"><img src="../studio-mean-logo.svg" alt="Studio mean, make meaningful moment" width="122" height="40"></a>
+  <nav id="nav" popover aria-label="Hauptmenü"><a href="../#gallery">Galerie</a><a href="../#prices">Preise</a><a href="../#when">Ablauf</a><a href="../about/">Studio</a><a href="./" aria-current="page">Kontakt</a></nav>
+  <div class="langs" role="group" aria-label="Sprache"><a href="./" lang="de" title="Deutsch" aria-current="true">DE</a><a href="../en/contact/" lang="en" title="English">EN</a><a href="../ko/contact/" lang="ko" title="한국어">KO</a></div>
+  <button type="button" class="menu" popovertarget="nav">Menü</button>
+  <a class="btn small" href="https://booking.studio-mean.com/?lang=de">Termin buchen</a>
+</header>
 
-    <main class="page-main">
-      <section class="page-header">
-        <div>
-          <p class="eyebrow">Studio mean · Kontakt</p>
-          <h1>Erzählen Sie uns, was entstehen soll.</h1>
-          <p>
-            Für Portraits, Familienbilder, Hochzeiten, Business Events und Filmprojekte. Ihre Anfrage geht direkt an das Studio und wird persönlich beantwortet.
-          </p>
+<main class="page">
+  <h1>Schreiben Sie uns</h1>
+  <p class="lead">Für Fragen, Firmenaufträge und Termine, die wir vorher absprechen sollten. Wir antworten innerhalb von 1 bis 2 Werktagen. <a href="https://booking.studio-mean.com/?lang=de">Shootings mit festem Preis können Sie direkt buchen.</a></p>
+  <div class="split">
+    <form class="contact-form" name="portfolio-contact" method="POST" action="/contact/submit.php">
+      <input type="hidden" name="form-name" value="portfolio-contact">
+      <input type="hidden" name="site_language" value="de">
+      <p class="bot-field"><label>Nicht ausfüllen: <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+      <div class="form-grid">
+        <div class="field"><label for="contact-name">Name</label><input id="contact-name" name="name" type="text" autocomplete="name" required maxlength="80" pattern="(?=.*\p{L})[\p{L}\p{M}\p{Pd}\s.’‘´\x27\x60]+" title="Bitte tragen Sie nur Ihren Namen ein, ohne Zahlen und Sonderzeichen."><span class="err">Bitte tragen Sie nur Ihren Namen ein, ohne Zahlen und Sonderzeichen.</span></div>
+        <div class="field"><label for="contact-email">E-Mail</label><input id="contact-email" name="email" type="email" autocomplete="email" required><span class="err">Bitte geben Sie eine gültige E-Mail-Adresse ein.</span></div>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label for="contact-type">Worum geht es?</label><select id="contact-type" name="project_type" required><option value="">Bitte wählen</option><option value="Portrait">Porträt</option><option value="Bewerbungsfoto / Passbild">Bewerbungsfoto oder Passbild</option><option>Familie</option><option value="Studio">Shooting im Studio</option><option>Kinder</option><option>Babybauch</option><option>Hochzeit</option><option value="Snap">Outdoor-Shooting</option><option value="Film / Video">Film oder Video</option><option value="Business / Event">Firma oder Veranstaltung</option><option value="Sonstiges">Etwas anderes</option></select></div>
+        <div class="field"><label for="contact-phone">Telefon (freiwillig)</label><input id="contact-phone" name="phone" type="tel" autocomplete="tel"></div>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label for="contact-date">Wunschtermin (freiwillig)</label><input id="contact-date" name="preferred_date" type="text" aria-describedby="contact-date-hint"><small id="contact-date-hint">Zum Beispiel: im Mai oder am 14. Juni</small></div>
+        <div class="field"><label for="contact-location">Ort (freiwillig)</label><input id="contact-location" name="location" type="text" aria-describedby="contact-location-hint"><small id="contact-location-hint">Studio, Frankfurt oder Ihr Wunschort</small></div>
+      </div>
+      <div class="field"><label for="contact-message">Nachricht</label><textarea id="contact-message" name="message" required aria-describedby="contact-message-hint"></textarea><small id="contact-message-hint">Anlass, Zahl der Personen und wofür Sie die Bilder brauchen</small></div>
+      <!-- 상담 유형 추가 문항: 웨딩·기업·영상에서만 펼쳐진다(contact-consult.js). -->
+      <div id="consult-extra" hidden data-consult-triggers="Hochzeit|Film / Video|Business / Event" data-consult-company="Business / Event">
+        <p><b>Für ein genaues Angebot</b>Was Sie noch nicht wissen, lassen Sie einfach offen.</p>
+        <div class="form-grid">
+          <div class="field"><label for="contact-budget">Budget</label><select id="contact-budget" name="budget"><option>Noch offen</option><option value="bis 500€">bis 500 €</option><option value="500–1.000€">500 bis 1.000 €</option><option value="1.000–2.000€">1.000 bis 2.000 €</option><option value="2.000€ oder mehr">2.000 € oder mehr</option></select></div>
+          <div class="field"><label for="contact-deliverables">Was Sie brauchen</label><select id="contact-deliverables" name="deliverables"><option>Noch offen</option><option value="Nur Foto">Fotos</option><option value="Nur Video">Video</option><option value="Foto + Video">Fotos und Video</option></select></div>
         </div>
-        <div class="hero-meta">
-          <div class="meta-card">
-            <span class="meta-label">Antwort</span>
-            <strong>In der Regel innerhalb von 1 Werktag</strong>
-          </div>
-          <div class="meta-card">
-            <span class="meta-label">Region</span>
-            <strong>Oberursel · Frankfurt · Rhein-Main</strong>
-          </div>
-          <div class="meta-card">
-            <span class="meta-label">Instagram</span>
-            <strong><a href="https://www.instagram.com/studio_mean/" target="_blank" rel="noopener">@studio_mean</a></strong>
-          </div>
-          <div class="meta-card">
-            <span class="meta-label">Sprachen</span>
-            <strong>Deutsch · Englisch · Koreanisch</strong>
-          </div>
-        </div>
-      </section>
-
-      <section class="page-grid">
-        <section class="page-panel">
-          <p class="eyebrow">Kontaktformular</p>
-          <h2>Anfrage senden</h2>
-          <p>Nutzen Sie das Formular für freie Anfragen, größere Produktionen oder Termine, die vorab abgestimmt werden sollen. Feste Studio-Termine können weiterhin direkt gebucht werden.</p>
-
-          <div class="booking-cta">
-            <div>
-              <p class="eyebrow">Direkt buchen</p>
-              <h3>Sie möchten direkt einen Termin reservieren?</h3>
-              <p>Für feste Studio-Sessions können Sie verfügbare Zeiten direkt auf der Buchungsseite prüfen.</p>
-            </div>
-            <a class="button-dark" href="https://booking.studio-mean.com/?lang=de" target="_blank" rel="noopener">Zur Buchung</a>
-          </div>
-
-          <form
-            class="contact-form"
-            name="portfolio-contact"
-            method="POST"
-            action="/contact/submit.php"
-          >
-            <input type="hidden" name="form-name" value="portfolio-contact">
-            <input type="hidden" name="site_language" value="de">
-            <p class="bot-field">
-              <label>Nicht ausfüllen: <input name="bot-field"></label>
-            </p>
-
-            <div class="form-grid">
-              <div class="field">
-                <label for="contact-name">Name</label>
-                <input id="contact-name" name="name" type="text" autocomplete="name" required>
-              </div>
-              <div class="field">
-                <label for="contact-email">E-Mail</label>
-                <input id="contact-email" name="email" type="email" autocomplete="email" required>
-              </div>
-            </div>
-
-            <div class="form-grid">
-              <div class="field">
-                <label for="contact-phone">Telefon</label>
-                <input id="contact-phone" name="phone" type="tel" autocomplete="tel">
-              </div>
-              <div class="field">
-                <label for="contact-type">Projektart</label>
-                <select id="contact-type" name="project_type" required>
-                  <option value="">Bitte wählen</option>
-                  <option>Portrait</option>
-                  <option>Bewerbungsfoto / Passbild</option>
-                  <option>Familie</option>
-                  <option>Studio</option>
-                  <option>Kinder</option>
-                  <option>Babybauch</option>
-                  <option>Hochzeit</option>
-                  <option>Snap</option>
-                  <option>Film / Video</option>
-                  <option>Business / Event</option>
-                  <option>Sonstiges</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="form-grid">
-              <div class="field">
-                <label for="contact-date">Wunschtermin</label>
-                <input id="contact-date" name="preferred_date" type="text" placeholder="z. B. im Mai oder am 14. Juni">
-              </div>
-              <div class="field">
-                <label for="contact-location">Ort / Bereich</label>
-                <input id="contact-location" name="location" type="text" placeholder="Oberursel, Frankfurt oder gewünschter Ort">
-              </div>
-            </div>
-
-            <div class="field">
-              <label for="contact-message">Nachricht</label>
-              <textarea id="contact-message" name="message" placeholder="Kurz zum Anlass, zur Personenzahl, zum gewünschten Look oder zur späteren Nutzung." required></textarea>
-            </div>
-
-            <!-- 상담 유형 추가 문항 — 웨딩·기업·영상에서만 펼쳐진다 (2026-08-26 문의·상담 페이지 통합).
-                 짧은 문의(여권·프로필)에 긴 설문을 강요하면 전환만 떨어지므로 유형별로 깊이를 나눈다. -->
-            <div class="field" id="consult-extra" hidden
-                 data-consult-triggers="Hochzeit|Film / Video|Business / Event" data-consult-company="Business / Event">
-              <div style="border:1px solid #d8d2c6;border-radius:12px;padding:16px 18px;background:#faf7f1;">
-                <div style="font-weight:600;margin-bottom:4px;">Dieses Projekt besprechen wir am besten vorab</div>
-                <p style="font-size:14px;line-height:1.6;color:#6b6154;margin:0 0 14px;">Bei Hochzeiten, Firmen- und Videoprojekten helfen uns diese Angaben für ein genaues Angebot und eine schnellere Antwort. Felder können leer bleiben.</p>
-                <div class="form-grid">
-                  <div class="field">
-                    <label for="contact-budget">Budgetrahmen</label>
-                    <select id="contact-budget" name="budget">
-                  <option>Noch offen</option>
-                  <option>bis 500€</option>
-                  <option>500–1.000€</option>
-                  <option>1.000–2.000€</option>
-                  <option>2.000€ oder mehr</option>
-                    </select>
-                  </div>
-                  <div class="field">
-                    <label for="contact-deliverables">Gewünschte Ergebnisse</label>
-                    <select id="contact-deliverables" name="deliverables">
-                  <option>Noch offen</option>
-                  <option>Nur Foto</option>
-                  <option>Nur Video</option>
-                  <option>Foto + Video</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="field">
-                  <label for="contact-scope">Umfang & Dauer</label>
-                  <input id="contact-scope" name="scope" type="text" placeholder="z. B. 6 Std. Trauung / halbtägiges Event / 2 Std. Pre-Wedding">
-                </div>
-                <div class="field" id="consult-company-field">
-                  <label for="contact-company">Firma oder Organisation</label>
-                  <input id="contact-company" name="company" type="text" placeholder="Bei Firmenanfragen">
-                </div>
-              </div>
-            </div>
-
-            <label class="checkbox-line" for="contact-consent">
-              <input id="contact-consent" name="privacy_consent" type="checkbox" required>
-              <span>Ich habe die <a href="../datenschutz/">Datenschutzhinweise</a> gelesen und bin mit der Verarbeitung meiner Angaben zur Beantwortung meiner Anfrage einverstanden.</span>
-            </label>
-
-            <div class="button-row">
-              <button type="submit" class="button-dark">Anfrage absenden</button>
-              <a class="button-ghost" href="mailto:studio.mean.de@gmail.com">Direkt per E-Mail</a>
-              <a class="button-ghost" href="https://wa.me/4917660939400" target="_blank" rel="noopener">WhatsApp</a>
-            </div>
-          </form>
-          <script src="/contact-consult.js?v=4d2c01e550"></script>
-        </section>
-
-        <aside class="contact-rail">
-          <section class="page-panel">
-            <p class="eyebrow">Direkter Kontakt</p>
-            <div class="info-list">
-              <div class="info-item">
-                <strong>E-Mail</strong>
-                <a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a>
-              </div>
-              <div class="info-item">
-                <strong>Telefon</strong>
-                <a href="tel:+4917660939400">+49 176 6093 9400</a>
-              </div>
-              <div class="info-item">
-                <strong>Instagram</strong>
-                <a href="https://www.instagram.com/studio_mean/" target="_blank" rel="noopener">@studio_mean</a>
-              </div>
-            </div>
-          </section>
-
-          <section class="page-panel">
-            <p class="eyebrow">Studio</p>
-            <div class="info-list">
-              <div class="info-item">
-                <strong>Adresse</strong>
-                <span>Holzweg-Passage 3<br>61440 Oberursel (Taunus)<br>Deutschland</span>
-              </div>
-              <div class="info-item">
-                <strong>Leistungen</strong>
-                <span>Portrait · Familie · Kinder · Babybauch · Hochzeit · Snap · Film · Business Event</span>
-              </div>
-            </div>
-            <div
-              class="studio-map"
-              data-google-map-src="https://www.google.com/maps?q=Studio%20mean%2C%20Holzweg-Passage%203%2C%2061440%20Oberursel%20%28Taunus%29&amp;output=embed"
-              data-google-map-title="Studio mean auf Google Maps"
-            >
-              <div class="studio-map-placeholder">
-                <span>Google Maps</span>
-                <strong>Studio mean · Holzweg-Passage 3</strong>
-                <button type="button" class="button-ghost" data-google-map-load>Karte anzeigen</button>
-                <a href="https://maps.app.goo.gl/pVtCh1R4WWGUMfD67?g_st=com.google.maps.preview.copy" target="_blank" rel="noopener">In Google Maps öffnen</a>
-              </div>
-            </div>
-          </section>
-        </aside>
-      </section>
-
-      <nav class="page-actions" aria-label="Weiterführende Links">
-        <a href="../">Portfolio</a>
-        <a href="../about/">Studio</a>
-        <a href="../impressum/">Impressum</a>
-        <a href="../datenschutz/">Datenschutz</a>
-        <a href="https://booking.studio-mean.com/?lang=de" target="_blank" rel="noopener">Buchen</a>
-      </nav>
-    </main>
+        <div class="field"><label for="contact-scope">Umfang und Dauer</label><input id="contact-scope" name="scope" type="text" aria-describedby="contact-scope-hint"><small id="contact-scope-hint">Zum Beispiel: Trauung und Feier, 6 Stunden, oder ein halber Konferenztag</small></div>
+        <div id="consult-company-field"><div class="field"><label for="contact-company">Firma oder Organisation</label><input id="contact-company" name="company" type="text" autocomplete="organization"></div></div>
+      </div>
+      <label class="checkbox-line" for="contact-consent"><input id="contact-consent" name="privacy_consent" type="checkbox" required><span>Ich habe die <a href="../datenschutz/">Datenschutzhinweise</a> gelesen und bin damit einverstanden, dass Studio mean meine Angaben zur Beantwortung meiner Anfrage verarbeitet.</span></label>
+      <button type="submit" class="btn">Nachricht senden</button>
+    </form>
+    <aside>
+      <dl class="reach">
+        <div><dt>E-Mail</dt><dd><a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a></dd></div>
+        <div><dt>Telefon</dt><dd><a href="tel:+4917660939400">+49 176 6093 9400</a>, <a href="https://wa.me/4917660939400" target="_blank" rel="noopener">WhatsApp</a></dd></div>
+        <div><dt>Instagram</dt><dd><a href="https://www.instagram.com/studio_mean/" target="_blank" rel="noopener">@studio_mean</a></dd></div>
+        <div><dt>Adresse</dt><dd>Holzweg-Passage 3, 61440 Oberursel (Taunus). Der Eingang ist unter dem Schild ALIN / Das Boots. Von dort geht es eine Treppe hoch in den 1. Stock.</dd></div>
+        <div><dt>Anfahrt</dt><dd>7 Minuten zu Fuß von der U3-Haltestelle Oberursel Stadtmitte, 11 Minuten vom Bahnhof Oberursel (S5, U3).</dd></div>
+        <div><dt>Parken</dt><dd>Wir haben keine eigenen Parkplätze. Parkhäuser gibt es in der Nähe: City Parkhaus, Parkhaus Altstadt, Rathausparkplatz.</dd></div>
+        <div><dt>Öffnungszeiten</dt><dd>Dienstag bis Freitag 9:30–13:00 und 15:30–18:00 Uhr, Samstag 9:00–16:00 Uhr, nur mit Termin. Outdoor-Shootings, Hochzeiten und Feiern sind nach Absprache auch außerhalb dieser Zeiten möglich.</dd></div>
+      </dl>
+      <div class="studio-map" data-google-map-src="https://www.google.com/maps?q=Studio%20mean%2C%20Holzweg-Passage%203%2C%2061440%20Oberursel%20%28Taunus%29&amp;output=embed" data-google-map-title="Studio mean auf Google Maps">
+        <div class="studio-map-placeholder"><button type="button" class="button-ghost" data-google-map-load>Karte anzeigen</button><span>Beim Laden der Karte werden Daten an Google übertragen.</span><a class="lk" href="https://maps.app.goo.gl/pVtCh1R4WWGUMfD67" target="_blank" rel="noopener">In Google Maps öffnen</a></div>
+      </div>
+    </aside>
   </div>
+</main>
+
+<footer class="foot">
+  <div><img src="../studio-mean-logo.svg" alt="Studio mean" width="150" height="49" loading="lazy"><p>Holzweg-Passage 3<br>61440 Oberursel (Taunus)</p></div>
+  <nav aria-label="Leistungen"><a href="../passport-photo/">Passbilder</a><a href="../bewerbungsfoto/">Bewerbungsfotos</a><a href="../familienfotos/">Familienfotos</a><a href="../frankfurt-snap/">Outdoor-Shootings</a><a href="../germany-wedding/">Hochzeitsfotos</a></nav>
+  <nav aria-label="Studio mean"><a href="../about/">Studio</a><a href="./">Kontakt und Anfahrt</a><a href="https://www.instagram.com/studio_mean/" target="_blank" rel="noopener">Instagram</a><a href="https://wa.me/4917660939400" target="_blank" rel="noopener">WhatsApp</a></nav>
+  <nav aria-label="Rechtliches"><a href="../impressum/" lang="de">Impressum</a><a href="../datenschutz/" lang="de">Datenschutz</a><a href="https://booking.studio-mean.com/widerruf/?lang=de">Vertrag widerrufen</a></nav>
+</footer>
+<script src="../contact-consult.js?v=4d2c01e550"></script>
 </body>
 </html>

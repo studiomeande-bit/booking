@@ -122,11 +122,11 @@ for (const [, selector, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
   }
 }
 
-// theme-color 메타가 크림인지 (모바일 브라우저 크롬 색)
+// theme-color 메타가 페이지 배경색(--bg)과 같은지 (모바일 브라우저 크롬 색)
 const themeBad = [];
 for (const file of htmlFiles) {
   const m = readFileSync(file, 'utf8').match(/name="theme-color"\s+content="([^"]+)"/);
-  if (!m || m[1].toLowerCase() !== '#faf6f0') {
+  if (!m || m[1].toLowerCase() !== tokens.bg) {
     themeBad.push(`${relative(ROOT, file)} → ${m ? m[1] : '<없음>'}`);
   }
 }
@@ -151,4 +151,4 @@ if (themeBad.length) {
 }
 
 if (failed) process.exit(1);
-console.log(`✓ 포트폴리오 대비 OK — CSS 규칙 + 인라인 ${htmlFiles.length}페이지, theme-color 전부 #faf6f0`);
+console.log(`✓ 포트폴리오 대비 OK — CSS 규칙 + 인라인 ${htmlFiles.length}페이지, theme-color 전부 ${tokens.bg}`);

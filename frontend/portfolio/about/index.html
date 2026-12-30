@@ -3,14 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="../assets/font/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <title>Fotostudio, Filmproduktion & Business Events | Studio mean</title>
   <meta name="description" content="Über Studio mean in Oberursel bei Frankfurt: Portraits, Familien, Hochzeiten, Business Events, Brand Content und Filmproduktion für private und internationale Kund:innen.">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <meta name="author" content="Studio mean">
-  <meta name="theme-color" content="#faf6f0">
+  <meta name="theme-color" content="#ffffff">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Fotostudio, Filmproduktion & Business Events | Studio mean">
   <meta name="twitter:description" content="Studio mean in Oberursel bei Frankfurt arbeitet für Portraits, Familien, Hochzeiten, Business Events, Brand Content und Filmproduktion.">
@@ -34,84 +32,38 @@
   <meta property="og:locale:alternate" content="en_GB">
   <meta property="og:locale:alternate" content="ko_KR">
   <link rel="icon" href="../studio-mean-logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../portfolio.min.css?v=07d410c214">
-  <script src="/site-analytics.js?v=3778d0f531"></script>
+  <link rel="stylesheet" href="../portfolio.min.css?v=70d7104081">
+  <script src="/site-analytics.js?v=3f2b21d5fc"></script>
   <script src="/chat-widget.js?v=0ff35cb92e" defer></script>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHP3VVZ6GN"></script>
 </head>
-<body>
-  <div class="site-shell">
-    <header class="site-header">
-      <a class="brand" href="../" aria-label="Studio mean portfolio home">
-        <img src="../studio-mean-logo.svg" alt="Studio mean" class="brand-logo" width="160" height="48">
-      </a>
-      <nav class="site-nav" aria-label="Primary">
-        <a href="../#gallery">Portfolio</a>
-        <a href="./">Studio</a>
-        <a href="../contact/">Kontakt</a>
-        <a href="https://www.instagram.com/studio_mean/" target="_blank" rel="noopener">Instagram</a>
-        <a href="https://booking.studio-mean.com/?lang=de" target="_blank" rel="noopener">Buchen</a>
-        <span class="nav-langs">
-          <a href="./" aria-current="page">DE</a>
-          <a href="../en/about/">EN</a>
-          <a href="../ko/about/">KO</a>
-        </span>
-      </nav>
-    </header>
+<body class="wait">
+<header class="top">
+  <a class="logo" href="../" aria-label="Studio mean, zur Startseite"><img src="../studio-mean-logo.svg" alt="Studio mean, make meaningful moment" width="122" height="40"></a>
+  <nav id="nav" popover aria-label="Hauptmenü"><a href="../#gallery">Galerie</a><a href="../#prices">Preise</a><a href="../#when">Ablauf</a><a href="./" aria-current="page">Studio</a><a href="../contact/">Kontakt</a></nav>
+  <div class="langs" role="group" aria-label="Sprache"><a href="./" lang="de" title="Deutsch" aria-current="true">DE</a><a href="../en/about/" lang="en" title="English">EN</a><a href="../ko/about/" lang="ko" title="한국어">KO</a></div>
+  <button type="button" class="menu" popovertarget="nav">Menü</button>
+  <a class="btn small" href="https://booking.studio-mean.com/?lang=de">Termin buchen</a>
+</header>
 
-    <main class="page-main">
-      <section class="page-header">
-        <div>
-          <p class="eyebrow">Studio mean · Studio</p>
-          <h1>Ruhige Bildsprache, verlässliche Produktion, klare Kommunikation.</h1>
-          <p>Studio mean arbeitet in Oberursel bei Frankfurt und verbindet reduzierte Portraitfotografie mit Familien-Sessions, Hochzeiten, Business Events und Filmprojekten für lokale und internationale Kund:innen.</p>
-        </div>
-        <div class="hero-meta">
-          <div class="meta-card">
-            <span class="meta-label">Region</span>
-            <strong>Oberursel · Frankfurt · Rhein-Main · Deutschland</strong>
-          </div>
-          <div class="meta-card">
-            <span class="meta-label">Sprachen</span>
-            <strong>Deutsch · Englisch · Koreanisch</strong>
-          </div>
-          <div class="meta-card">
-            <span class="meta-label">Kontakt</span>
-            <strong><a href="../contact/">Anfrage senden</a></strong>
-          </div>
-        </div>
-      </section>
+<main class="lp">
+  <section class="lp-hero">
+    <div><h1>Ein Fotostudio in Oberursel bei Frankfurt</h1><p class="sub">Wir fotografieren und filmen für Familien, Paare und Unternehmen, im Studio und überall dort, wo Sie uns brauchen.</p><div class="acts"><a class="btn" href="https://booking.studio-mean.com/?lang=de">Termin buchen</a><a class="lk" href="../contact/">Schreiben Sie uns</a></div></div>
+    <div class="lp-hero-visual" data-stop="Bildwechsel anhalten" data-play="Bildwechsel fortsetzen"><img fetchpriority="high" src="../assets/gallery/1440/sm_250130_7d5d56_01.jpg" srcset="../assets/gallery/640/sm_250130_7d5d56_01.jpg 427w, ../assets/gallery/1440/sm_250130_7d5d56_01.jpg 960w" sizes="(max-width: 899px) 62vw, 440px" width="960" height="1440" alt="Paarporträt, Studio"></div>
+  </section>
+  <section class="lp-section"><h2>Wer fotografiert?</h2><p class="lead">Mit etwa dreizehn Jahren habe ich angefangen zu fotografieren, einfach aus Freude. Irgendwann wurde die Fotografie Teil meines Lebens, und ich wollte die Menschen, die mir wichtig sind, wirklich gut festhalten. Also habe ich das Handwerk gelernt.</p><p class="lead">Heute lerne ich bei der Arbeit viele Menschen kennen. Ich möchte sie so zeigen, wie sie in diesem Moment sind, ungekünstelt und ehrlich.</p><p class="lead">Taewoong Min</p></section>
+  <section class="railsec"><div class="lp-gallery" tabindex="0" role="region" aria-label="Zuletzt fotografiert" data-prev="Zurück" data-next="Weiter"><figure><img loading="lazy" src="../assets/gallery/640/sm_260905_da32cf_03.jpg" srcset="../assets/gallery/640/sm_260905_da32cf_03.jpg 427w, ../assets/gallery/1440/sm_260905_da32cf_03.jpg 960w" sizes="300px" width="960" height="1440" alt="Paar mit Hund, Studio"><figcaption><b>Paar mit Hund</b><span>Studio</span></figcaption></figure><figure><img loading="lazy" src="../assets/gallery/640/sm_261014_b2f07f_02.jpg" srcset="../assets/gallery/640/sm_261014_b2f07f_02.jpg 427w, ../assets/gallery/1440/sm_261014_b2f07f_02.jpg 960w" sizes="300px" width="960" height="1440" alt="Businessporträt, Studio"><figcaption><b>Businessporträt</b><span>Studio</span></figcaption></figure><figure><img loading="lazy" src="../assets/gallery/640/sm_260711_eca744_04.jpg" srcset="../assets/gallery/640/sm_260711_eca744_04.jpg 427w, ../assets/gallery/1440/sm_260711_eca744_04.jpg 960w" sizes="300px" width="960" height="1440" alt="Erster Geburtstag, Studio"><figcaption><b>Erster Geburtstag</b><span>Studio</span></figcaption></figure><figure><img loading="lazy" src="../assets/gallery/640/sm_260923_45f98c_03.jpg" srcset="../assets/gallery/640/sm_260923_45f98c_03.jpg 427w, ../assets/gallery/1440/sm_260923_45f98c_03.jpg 960w" sizes="300px" width="960" height="1440" alt="Paarshooting, Altstadt, Frankfurt"><figcaption><b>Paarshooting</b><span>Altstadt, Frankfurt</span></figcaption></figure><figure><img loading="lazy" src="../assets/gallery/640/sm_250521_71ca44_01.jpg" srcset="../assets/gallery/640/sm_250521_71ca44_01.jpg 427w, ../assets/gallery/1440/sm_250521_71ca44_01.jpg 960w" sizes="300px" width="960" height="1440" alt="Porträt, Studio"><figcaption><b>Porträt</b><span>Studio</span></figcaption></figure><figure><img loading="lazy" src="../assets/gallery/640/sm_260530_0b9a01_03.jpg" srcset="../assets/gallery/640/sm_260530_0b9a01_03.jpg 427w, ../assets/gallery/1440/sm_260530_0b9a01_03.jpg 960w" sizes="300px" width="960" height="1440" alt="Geschwister, Studio"><figcaption><b>Geschwister</b><span>Studio</span></figcaption></figure></div></section>
+  <section class="lp-section"><h2>Für wen wir arbeiten</h2><div class="lp-grid"><div class="lp-card"><h3>Familien und Paare</h3><p>Familienfotos, Babybauch, erster Geburtstag, Paarshooting und Hochzeit.</p></div><div class="lp-card"><h3>Bewerbung und Beruf</h3><p>Bewerbungsfotos, Businessporträts und Passbilder. Passbilder sind oft noch am selben Tag möglich.</p></div><div class="lp-card"><h3>Unternehmen und Agenturen</h3><p>Teamporträts, Konferenzen, Messen, Interviews und kurze Imagefilme. Den Ablauf stimmen wir vorher mit Ihnen ab.</p></div><div class="lp-card"><h3>Teams aus dem Ausland</h3><p>Sie planen eine Foto- oder Filmproduktion in Deutschland? Wir übernehmen Planung und Umsetzung vor Ort, auf Deutsch, Englisch oder Koreanisch.</p></div></div></section>
+  <section class="lp-section"><h2>Anfahrt und Öffnungszeiten</h2><h3 class="grp">Adresse</h3><p class="lead">Holzweg-Passage 3, 61440 Oberursel (Taunus). Der Eingang ist unter dem Schild ALIN / Das Boots. Von dort geht es eine Treppe hoch in den 1. Stock.</p><h3 class="grp">Anfahrt</h3><p class="lead">7 Minuten zu Fuß von der U3-Haltestelle Oberursel Stadtmitte, 11 Minuten vom Bahnhof Oberursel (S5, U3).</p><h3 class="grp">Parken</h3><p class="lead">Wir haben keine eigenen Parkplätze. Parkhäuser gibt es in der Nähe: City Parkhaus, Parkhaus Altstadt, Rathausparkplatz.</p><h3 class="grp">Öffnungszeiten</h3><p class="lead">Dienstag bis Freitag 9:30–13:00 und 15:30–18:00 Uhr, Samstag 9:00–16:00 Uhr, nur mit Termin. Outdoor-Shootings, Hochzeiten und Feiern sind nach Absprache auch außerhalb dieser Zeiten möglich.</p><p><a class="lk" href="https://maps.app.goo.gl/pVtCh1R4WWGUMfD67" target="_blank" rel="noopener">In Google Maps öffnen</a></p></section>
+  <section class="lp-cta"><h2>Planen Sie ein Shooting?</h2><p>Schreiben Sie uns, worum es geht. Wir antworten innerhalb von 1 bis 2 Werktagen.</p><div class="acts"><a class="btn" href="../contact/">Schreiben Sie uns</a><a class="lk" href="https://booking.studio-mean.com/?lang=de">Termin buchen</a></div></section>
+</main>
 
-      <section class="legal-grid two-col">
-        <article class="page-panel">
-          <p class="eyebrow">Privatkunden</p>
-          <h2>Portrait, Familie und persönliche Serien</h2>
-          <p>Für Familien, Paare und Portraitkund:innen bleibt der Stil ruhig und klar. Im Mittelpunkt stehen Licht, Ausdruck und eine Bildauswahl, die nicht laut sein muss, um stark zu wirken.</p>
-        </article>
-        <article class="page-panel">
-          <p class="eyebrow">B2B</p>
-          <h2>Business Events und Brand Content</h2>
-          <p>Für Unternehmen, Agenturen und Teams in Deutschland umfasst die Arbeit Business-Portraits, Executive Headshots, Event Coverage, Konferenzen, Teamtage, Interviews und Brand Content. Die Produktion bleibt planbar, auch wenn vor Ort viel gleichzeitig passiert.</p>
-        </article>
-        <article class="page-panel">
-          <p class="eyebrow">Internationale Produktion</p>
-          <h2>Lokale Umsetzung für Teams in Deutschland</h2>
-          <p>Studio mean unterstützt Unternehmen, Agenturen und Besuchsteams, die in Deutschland Foto- oder Filmproduktion benötigen. Briefing, Ablauf und Produktion vor Ort bleiben klar strukturiert und können auf Deutsch, Englisch oder Koreanisch geführt werden.</p>
-        </article>
-        <article class="page-panel">
-          <p class="eyebrow">Produktion</p>
-          <h2>Fotografie und Film aus einem Ablauf</h2>
-          <p>Neben Fotografie sind kurze Filmformate, Interview-Setups, Brand Clips und Event-Dokumentationen möglich. So bleibt der Look konsistent, auch wenn aus einem Termin mehrere Formate entstehen.</p>
-        </article>
-      </section>
-
-      <nav class="page-actions" aria-label="Weiterführende Links">
-        <a href="../">Portfolio</a>
-        <a href="../contact/">Kontakt</a>
-        <a href="../impressum/">Impressum</a>
-        <a href="../datenschutz/">Datenschutz</a>
-      </nav>
-    </main>
-  </div>
+<footer class="foot">
+  <div><img src="../studio-mean-logo.svg" alt="Studio mean" width="150" height="49" loading="lazy"><p>Holzweg-Passage 3<br>61440 Oberursel (Taunus)</p></div>
+  <nav aria-label="Leistungen"><a href="../passport-photo/">Passbilder</a><a href="../bewerbungsfoto/">Bewerbungsfotos</a><a href="../familienfotos/">Familienfotos</a><a href="../frankfurt-snap/">Outdoor-Shootings</a><a href="../germany-wedding/">Hochzeitsfotos</a></nav>
+  <nav aria-label="Studio mean"><a href="./">Studio</a><a href="../contact/">Kontakt und Anfahrt</a><a href="https://www.instagram.com/studio_mean/" target="_blank" rel="noopener">Instagram</a><a href="https://wa.me/4917660939400" target="_blank" rel="noopener">WhatsApp</a></nav>
+  <nav aria-label="Rechtliches"><a href="../impressum/" lang="de">Impressum</a><a href="../datenschutz/" lang="de">Datenschutz</a><a href="https://booking.studio-mean.com/widerruf/?lang=de">Vertrag widerrufen</a></nav>
+</footer>
+<a class="call" href="https://booking.studio-mean.com/?lang=de"><span>Dienstag bis Samstag<b>Nur mit Termin</b></span><i class="btn">Termin buchen</i></a>
+<script src="../page.js?v=beea411e5a" defer></script>
 </body>
 </html>

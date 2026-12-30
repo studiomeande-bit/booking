@@ -1,16 +1,14 @@
 <!DOCTYPE html>
-<html lang="de" data-data-url="./portfolio-data.json">
+<html lang="de">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="./assets/font/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <title>Fotostudio & Filmstudio Oberursel / Frankfurt | Studio mean</title>
   <meta name="description" content="Studio mean ist ein Foto- und Filmstudio in Oberursel bei Frankfurt für Portraits, Bewerbungsbilder, Familien, Hochzeiten, Business Events, Brand Content und Film.">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <meta name="author" content="Studio mean">
-  <meta name="theme-color" content="#faf6f0">
+  <meta name="theme-color" content="#ffffff">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Fotostudio & Filmstudio Oberursel / Frankfurt | Studio mean">
   <meta name="twitter:description" content="Portraits, Bewerbungsbilder, Familien, Hochzeiten, Business Events, Brand Content und Filmproduktion im Rhein-Main-Gebiet.">
@@ -35,7 +33,7 @@
   <meta property="og:locale:alternate" content="ko_KR">
   <link rel="icon" href="./studio-mean-logo.svg" type="image/svg+xml">
   <!-- Google Search Console / Naver Search Advisor verification meta tags can be inserted here after domain registration. -->
-  <link rel="stylesheet" href="./portfolio.min.css?v=07d410c214">
+  <link rel="stylesheet" href="./portfolio.min.css?v=70d7104081">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -157,211 +155,137 @@
     ]
   }
   </script>
-  <script src="/site-analytics.js?v=3778d0f531"></script>
+  <script src="/site-analytics.js?v=3f2b21d5fc"></script>
   <script src="/chat-widget.js?v=0ff35cb92e" defer></script>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHP3VVZ6GN"></script>
 </head>
-<body>
-  <div class="site-shell">
-    <header class="site-header">
-      <a class="brand" href="#top" aria-label="Studio mean home">
-        <img src="./studio-mean-logo.svg" alt="Studio mean" class="brand-logo" width="160" height="48">
-      </a>
-      <nav class="site-nav" aria-label="Primary">
-        <a href="#gallery">Portfolio</a>
-        <a href="./about/">Studio</a>
-        <a href="#services">Leistungen</a>
-        <a href="./contact/">Kontakt</a>
-        <a href="https://www.instagram.com/studio_mean/" target="_blank" rel="noopener">Instagram</a>
-        <a href="https://booking.studio-mean.com/?lang=de" target="_blank" rel="noopener">Buchen</a>
-        <span class="nav-langs">
-          <a href="./" aria-current="page">DE</a>
-          <a href="./en/">EN</a>
-          <a href="./ko/">KO</a>
-        </span>
-      </nav>
-    </header>
+<body class="home">
+<header class="top">
+  <a class="logo" href="./" aria-label="Studio mean, zur Startseite"><img src="./studio-mean-logo.svg" alt="Studio mean, make meaningful moment" width="122" height="40"></a>
+  <nav id="nav" popover aria-label="Hauptmenü"><a href="#gallery">Galerie</a><a href="#prices">Preise</a><a href="#when">Ablauf</a><a href="./about/">Studio</a><a href="./contact/">Kontakt</a></nav>
+  <div class="langs" role="group" aria-label="Sprache"><a href="./" lang="de" title="Deutsch" aria-current="true">DE</a><a href="./en/" lang="en" title="English">EN</a><a href="./ko/" lang="ko" title="한국어">KO</a></div>
+  <button type="button" class="menu" popovertarget="nav">Menü</button>
+  <a class="btn small" href="https://booking.studio-mean.com/?lang=de">Termin buchen</a>
+</header>
 
-    <main id="top">
-      <section class="hero">
-        <div class="hero-copy">
-          <p class="eyebrow">Oberursel · Frankfurt am Main</p>
-          <h1>Bilder mit Atmosphäre,<br>ein ruhiger Blick.</h1>
-          <p class="hero-text">
-            Studio mean ist ein Foto- und Filmstudio in Oberursel bei Frankfurt für Portraits, Familien, Hochzeiten, Events und Brand Content. Wir planen präzise, führen ruhig durch den Termin und liefern Bilder, die auch nach dem ersten Blick Bestand haben.
-          </p>
-          <div class="hero-actions" aria-label="Primary actions">
-            <a class="button-dark" href="./contact/">Anfrage senden</a>
-            <a class="button-ghost" href="#gallery">Portfolio ansehen</a>
-          </div>
-        </div>
-        <div id="heroVisual" class="hero-visual" aria-label="Ausgewählte Portfolio Vorschau">
-          <div class="hero-visual-placeholder">Portfolio lädt…</div>
-        </div>
-        <div class="hero-meta">
-          <div class="meta-card">
-            <span class="meta-label">Studio</span>
-            <strong>Oberursel bei Frankfurt</strong>
-          </div>
-          <div class="meta-card">
-            <span class="meta-label">Privat</span>
-            <strong>Portrait · Familie · Kinder · Babybauch</strong>
-          </div>
-          <div class="meta-card">
-            <span class="meta-label">Momente</span>
-            <strong>Hochzeit · Paar · Snap</strong>
-          </div>
-          <div class="meta-card">
-            <span class="meta-label">B2B</span>
-            <strong>Events · Team-Portraits · Brand-Filme</strong>
-          </div>
-          <div class="meta-card">
-            <span class="meta-label">Sprachen</span>
-            <strong>Deutsch · Englisch · Koreanisch</strong>
-          </div>
-        </div>
-      </section>
-
-      <section id="services" class="services-section">
-        <div class="services-intro">
-          <p class="eyebrow">Leistungen</p>
-          <h2>Für Menschen nahbar. Für Marken präzise.</h2>
-          <p>Vom Portraittermin bis zur Eventdokumentation klären wir Ziel, Ablauf und Nutzung vorab, damit der Termin vor Ort leicht und konzentriert bleibt.</p>
-        </div>
-        <div class="services-grid">
-          <article class="service-card">
-            <p class="eyebrow">Portrait</p>
-            <h3>Portrait</h3>
-            <p>Business-Portraits, Bewerbungsbilder, Passbilder und persönliche Sessions mit klarer Lichtführung, ruhiger Anleitung und einem Ergebnis, das zum Zweck passt.</p>
-          </article>
-          <article class="service-card">
-            <p class="eyebrow">Familie</p>
-            <h3>Familie</h3>
-            <p>Familien, Kinder und Babybauch fotografieren wir in einem natürlichen Tempo, mit Raum für Nähe, Bewegung und echte Reaktionen.</p>
-          </article>
-          <article class="service-card">
-            <p class="eyebrow">Hochzeit</p>
-            <h3>Hochzeit & Paare</h3>
-            <p>Paare, Standesamt und Hochzeiten begleiten wir unaufdringlich, mit Blick für Atmosphäre, Ablauf und die kleinen Übergänge des Tages.</p>
-          </article>
-          <article class="service-card">
-            <p class="eyebrow">Business</p>
-            <h3>Business & Brand</h3>
-            <p>Events, Interviews, Team-Portraits, Brand Content und kurze Filme werden passend zu Anlass, Plattform und gewünschter Nutzung geplant.</p>
-          </article>
-        </div>
-        <nav class="services-links" aria-label="Leistungen im Detail" style="display:flex;flex-wrap:wrap;align-items:center;gap:.7rem 1.5rem;margin-top:2.2rem;padding-top:1.6rem;border-top:1px solid var(--line);">
-          <span style="color:var(--muted);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;">Mehr</span>
-          <a href="./bewerbungsfoto/" style="color:var(--text);font-size:.98rem;text-decoration:none;border-bottom:1px solid var(--copper);padding-bottom:3px;transition:border-color .2s;">Bewerbungsfotos &amp; Business-Portraits →</a>
-          <a href="./familienfotos/" style="color:var(--text);font-size:.98rem;text-decoration:none;border-bottom:1px solid var(--copper);padding-bottom:3px;transition:border-color .2s;">Familien- &amp; Kinderfotos →</a>
-          <a href="./frankfurt-snap/" style="color:var(--text);font-size:.98rem;text-decoration:none;border-bottom:1px solid var(--copper);padding-bottom:3px;transition:border-color .2s;">Fotoshooting Frankfurt →</a>
-          <a href="./germany-wedding/" style="color:var(--text);font-size:.98rem;text-decoration:none;border-bottom:1px solid var(--copper);padding-bottom:3px;transition:border-color .2s;">Hochzeit &amp; Pre-Wedding →</a>
-          <a href="./passport-photo/" style="color:var(--text);font-size:.98rem;text-decoration:none;border-bottom:1px solid var(--copper);padding-bottom:3px;transition:border-color .2s;">Passbilder &amp; Visabilder →</a>
-        </nav>
-      </section>
-
-      <section class="seo-section">
-        <div class="seo-copy">
-          <p class="eyebrow">Internationale Produktion</p>
-          <h2>Foto- und Filmproduktion im Rhein-Main-Gebiet.</h2>
-          <p>Für Kund:innen in Frankfurt und internationale Teams in Deutschland ist Studio mean ein direkter lokaler Partner mit klarer Vorbereitung, kurzen Kommunikationswegen und einer ruhigen Bildsprache.</p>
-          <p>Portrait, Familie, Hochzeit, Business Event oder Film: aus der Anfrage entsteht ein planbarer Ablauf, abgestimmt auf Deutsch, Englisch oder Koreanisch.</p>
-        </div>
-        <div class="seo-points">
-          <div class="note-card">
-            <span class="meta-label">Für Unternehmen</span>
-            <strong>Konferenzen · Firmenevents · Interviews · Brand-Filme</strong>
-          </div>
-          <div class="note-card">
-            <span class="meta-label">Region</span>
-            <strong>Oberursel · Frankfurt am Main · Rhein-Main · Deutschland · Europa</strong>
-          </div>
-          <div class="note-card">
-            <span class="meta-label">Kommunikation</span>
-            <strong>Deutsch · Englisch · Koreanisch</strong>
-          </div>
-        </div>
-      </section>
-
-      <section id="gallery" class="gallery-section">
-        <div id="featuredStage" class="featured-stage" aria-live="polite"></div>
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">Ausgewählte Arbeiten</p>
-            <h2>Portfolio</h2>
-          </div>
-          <div class="gallery-controls">
-            <button type="button" class="control-btn active" data-filter="all">Alle</button>
-            <button type="button" class="control-btn" data-filter="portrait">Portrait</button>
-            <button type="button" class="control-btn" data-filter="family">Familie</button>
-            <button type="button" class="control-btn" data-filter="kids">Kinder</button>
-            <button type="button" class="control-btn" data-filter="maternity">Babybauch</button>
-            <button type="button" class="control-btn" data-filter="wedding">Hochzeit</button>
-            <button type="button" class="control-btn" data-filter="snap">Snap</button>
-          </div>
-        </div>
-
-        <div id="portfolioStatus" class="portfolio-status">Bilder werden geladen…</div>
-        <div id="portfolioGrid" class="portfolio-grid" aria-live="polite"></div>
-      </section>
-
-      <section id="about" class="about-section">
-        <div class="about-copy">
-          <p class="eyebrow">Studio mean</p>
-          <h2>Ruhiger Ton. Verlässlicher Ablauf.</h2>
-          <p>
-            Die Bildsprache von Studio mean bleibt bewusst reduziert: Licht, Haltung, Nähe und Timing stehen im Vordergrund. Der Ablauf ist ebenso wichtig. Vor dem Termin klären wir Ziel, Ort, Nutzung und Lieferung, damit am Set Raum für Konzentration bleibt.
-          </p>
-          <p class="eyebrow" style="margin-top:2.2rem">Der Fotograf</p>
-          <p>
-            Mit etwa dreizehn Jahren fing ich an, aus Freude zu fotografieren. Irgendwann wurde die Fotografie ein Teil von mir – und der Wunsch, die Menschen, die mir wichtig sind, wirklich festzuhalten, führte mich dazu, sie ernsthaft zu erlernen. Auch heute möchte ich in jeder Begegnung dasselbe: den ehrlichen Ausdruck dieses einen Moments bewahren, so wie er ist.
-          </p>
-        </div>
-        <div class="about-notes">
-          <div class="note-card">
-            <span class="meta-label">Portfolio</span>
-            <strong>Portrait · Familie · Studio · Hochzeit · Business Event · Film</strong>
-          </div>
-          <div class="note-card">
-            <span class="meta-label">Anfragen</span>
-            <strong>Kontaktformular · E-Mail · Instagram · direkte Business-Anfragen</strong>
-          </div>
-          <div class="note-card">
-            <span class="meta-label">Mehr</span>
-            <strong><a href="./about/">Zur Studio-Vorstellung</a></strong>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <footer class="site-footer">
-      <div class="footer-brand">
-        <img src="./studio-mean-logo.svg" alt="Studio mean" class="footer-logo" width="160" height="48">
-        <p>Fotografie & Film · Oberursel / Frankfurt am Main</p>
+<main>
+  <section class="wall" id="gallery">
+    <div class="track" id="track" tabindex="0" role="region" aria-label="Zuletzt fotografiert">
+      <div class="panel">
+        <h1>Fotos, auf denen Sie sich wiedererkennen.</h1>
+        <p>Familienfotos, Porträts und Passbilder, im Studio in Oberursel oder draußen in Frankfurt, auf Deutsch, Englisch oder Koreanisch.</p>
+        <div class="acts"><a class="btn" href="https://booking.studio-mean.com/?lang=de">Termin buchen</a><a class="lk" href="#prices">Preise ansehen</a></div>
       </div>
-      <div class="footer-links">
-        <a href="./about/">Studio</a>
-        <a href="./contact/">Kontakt</a>
-        <a href="./impressum/">Impressum</a>
-        <a href="./datenschutz/">Datenschutz</a>
-        <a href="https://www.instagram.com/studio_mean/" target="_blank" rel="noopener">Instagram</a>
-        <a href="https://booking.studio-mean.com/?lang=de" target="_blank" rel="noopener">Buchen</a>
-        <a href="./en/">English</a>
-        <a href="./ko/">한국어</a>
-      </div>
-    </footer>
-  </div>
+      <ul class="hangs" id="hangs">
+          <li class="hang" data-s="260923_45f98c" data-f="pair out all" style="--r:0.6667;--h:71;--y:7;--g:7;--m:1.00;--n:0"><button type="button" class="print"><img fetchpriority="high" src="./assets/gallery/1440/sm_260923_45f98c_01.jpg" srcset="./assets/gallery/640/sm_260923_45f98c_01.jpg 427w, ./assets/gallery/1440/sm_260923_45f98c_01.jpg 960w" sizes="(max-width: 899px) 60vw, 350px" width="960" height="1440" alt="Paarshooting, Römer, Frankfurt, September 2026" draggable="false"></button><p class="label" aria-hidden="true"><b>Paarshooting</b><span>Römer, Frankfurt, September 2026</span></p></li>
+          <li class="hang" data-s="261014_b2f07f" data-f="face all" style="--r:0.6667;--h:50;--y:21;--g:6;--m:1.19;--n:1"><button type="button" class="print"><img src="./assets/gallery/1440/sm_261014_b2f07f_01.jpg" srcset="./assets/gallery/640/sm_261014_b2f07f_01.jpg 427w, ./assets/gallery/1440/sm_261014_b2f07f_01.jpg 960w" sizes="(max-width: 899px) 60vw, 247px" width="960" height="1440" alt="Businessporträt, Studio, Oktober 2026" draggable="false"></button><p class="label" aria-hidden="true"><b>Businessporträt</b><span>Studio, Oktober 2026</span></p></li>
+          <li class="hang" data-s="260905_da32cf" data-f="fam pair all" style="--r:0.6667;--h:60;--y:6;--g:8;--m:.88;--n:2"><button type="button" class="print"><img src="./assets/gallery/1440/sm_260905_da32cf_02.jpg" srcset="./assets/gallery/640/sm_260905_da32cf_02.jpg 427w, ./assets/gallery/1440/sm_260905_da32cf_02.jpg 960w" sizes="(max-width: 899px) 60vw, 296px" width="960" height="1440" alt="Paar mit Hund, Studio, September 2026" draggable="false"></button><p class="label" aria-hidden="true"><b>Paar mit Hund</b><span>Studio, September 2026</span></p></li>
+      </ul>
+    </div>
+    <div class="floor">
+      <h2>Zuletzt fotografiert</h2>
+      <div class="filters" id="filters" role="radiogroup" aria-label="Zuletzt fotografiert"><button type="button" role="radio" aria-checked="true" tabindex="0" data-f="all">Alle<svg class="ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M13 64C3 32 34 5 61 7c31 2 40 29 32 54-8 26-47 37-71 25C2 77 1 46 17 27 24 18 35 12 49 10"/></svg></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-f="face">Porträts</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-f="fam">Familien</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-f="baby">Babys und Kinder</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-f="pair">Paare</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-f="out">Draußen</button></div>
+      <p class="tap">Tippen Sie ein Bild an, um mehr aus dem Shooting zu sehen.</p>
+      <div class="arrows"><button type="button" id="wStop" aria-label="Bildwechsel anhalten" title="Bildwechsel anhalten" data-stop="Bildwechsel anhalten" data-play="Bildwechsel fortsetzen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ps" d="M9 6v12M15 6v12"/><path class="pl" d="M8.500 6 18 12l-9.500 6z"/></svg></button><button type="button" id="wPrev" aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5 8 12l6.500 7"/></svg></button><button type="button" id="wNext" aria-label="Weiter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 5 16 12l-6.500 7"/></svg></button></div>
+    </div>
+  </section>
 
-  <div id="lightbox" class="lightbox" aria-hidden="true">
-    <button id="lightboxClose" class="lightbox-close" type="button" aria-label="Close">Close</button>
-    <button id="lightboxPrev" class="lightbox-nav lightbox-prev" type="button" aria-label="Previous">‹</button>
-    <figure class="lightbox-figure">
-      <img id="lightboxImage" src="" alt="" class="lightbox-image">
-      <figcaption id="lightboxCaption" class="lightbox-caption"></figcaption>
-    </figure>
-    <button id="lightboxNext" class="lightbox-nav lightbox-next" type="button" aria-label="Next">›</button>
-  </div>
+  <section class="sec two" id="prices">
+    <div>
+      <h2>Was kostet ein Shooting?</h2>
+      <ul class="kinds">
+        <li><a href="./passport-photo/" data-kind="pass"><span class="tn mmt" aria-hidden="true">35 × 45<br>mm</span><span class="n">Pass- und Visumfotos</span><span class="f">15 Minuten, Foto gleich fertig</span><span class="p">30 €</span></a></li>
+        <li><a href="./bewerbungsfoto/" data-kind="cp"><span class="tn chips" aria-hidden="true"></span><span class="n">Farbporträt</span><span class="f">30 Minuten, ein bearbeitetes Bild und Abzüge zum Mitnehmen<span class="n26">, buchbar ab 1. Januar 2027</span></span><span class="p">49 €</span></a></li>
+        <li><a href="./bewerbungsfoto/" data-kind="prof"><span class="tn" aria-hidden="true"><img loading="lazy" src="./assets/gallery/640/sm_250108_35304f_01.jpg" srcset="./assets/gallery/640/sm_250108_35304f_01.jpg 427w, ./assets/gallery/1440/sm_250108_35304f_01.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span class="n">Bewerbungsfotos und Businessporträts</span><span class="f">15 bis 60 Minuten, 2 bis 4 bearbeitete Bilder</span><span class="p"><span class="n27">ab 65 €</span><span class="n26">ab 55 €</span></span></a></li>
+        <li><a href="./familienfotos/" data-kind="baby"><span class="tn" aria-hidden="true"><img loading="lazy" src="./assets/gallery/640/sm_260625_8e2d87_04.jpg" srcset="./assets/gallery/640/sm_260625_8e2d87_04.jpg 427w, ./assets/gallery/1440/sm_260625_8e2d87_04.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span class="n">Babyfotos zum 100. Tag und zum ersten Geburtstag</span><span class="f">45 bis 60 Minuten, inklusive Tischdekoration und Hanbok<span class="n26">, buchbar ab 1. Januar 2027</span></span><span class="p">ab 150 €</span></a></li>
+        <li><a href="./familienfotos/" data-kind="fam"><span class="tn" aria-hidden="true"><img loading="lazy" src="./assets/gallery/640/sm_260724_1a5419_02.jpg" srcset="./assets/gallery/640/sm_260724_1a5419_02.jpg 427w, ./assets/gallery/1440/sm_260724_1a5419_02.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span class="n">Familien- und Paarfotos im Studio</span><span class="f">30 bis 90 Minuten, 3 bis 7 bearbeitete Bilder</span><span class="p">ab 170 €</span></a></li>
+        <li><a href="./familienfotos/" data-kind="sib"><span class="tn" aria-hidden="true"><img loading="lazy" src="./assets/gallery/640/sm_260530_0b9a01_02.jpg" srcset="./assets/gallery/640/sm_260530_0b9a01_02.jpg 427w, ./assets/gallery/1440/sm_260530_0b9a01_02.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span class="n">Geschwister</span><span class="f">45 Minuten, für Kinder von 2 bis 13 Jahren</span><span class="p">180 €</span></a></li>
+        <li><a href="./frankfurt-snap/" data-kind="snap"><span class="tn" aria-hidden="true"><img loading="lazy" src="./assets/gallery/640/sm_260830_288406_04.jpg" srcset="./assets/gallery/640/sm_260830_288406_04.jpg 427w, ./assets/gallery/1440/sm_260830_288406_04.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span class="n">Draußen oder bei Ihnen zu Hause</span><span class="f">30 Minuten bis 2 Stunden, 7 bis 20 bearbeitete Bilder</span><span class="p">ab 150 €</span></a></li>
+        <li><a href="./germany-wedding/" data-kind="pre"><span class="tn" aria-hidden="true"><img loading="lazy" src="./assets/gallery/640/sm_260923_45f98c_02.jpg" srcset="./assets/gallery/640/sm_260923_45f98c_02.jpg 427w, ./assets/gallery/1440/sm_260923_45f98c_02.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span class="n">Paarshooting vor der Hochzeit</span><span class="f">4 bis 6 Stunden, 30 bis 40 bearbeitete Bilder</span><span class="p">ab 650 €</span></a></li>
+        <li><a href="./germany-wedding/" data-kind="civil"><span class="tn" aria-hidden="true"><img loading="lazy" src="./assets/gallery/640/sm_250502_a22cee_02.jpg" srcset="./assets/gallery/640/sm_250502_a22cee_02.jpg 427w, ./assets/gallery/1440/sm_250502_a22cee_02.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span class="n">Standesamt und Familienfeiern</span><span class="f">90 Minuten oder 2 Stunden, 15 bearbeitete Bilder</span><span class="p">ab 350 €</span></a></li>
+        <li><a href="./contact/" data-kind="team"><span class="tn" aria-hidden="true"><img loading="lazy" src="./assets/gallery/640/sm_261014_b2f07f_01.jpg" srcset="./assets/gallery/640/sm_261014_b2f07f_01.jpg 427w, ./assets/gallery/1440/sm_261014_b2f07f_01.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span class="n">Firmen und Teams</span><span class="f">Sie erhalten innerhalb von 1 bis 2 Werktagen ein Angebot</span><span class="p">auf Anfrage</span></a></li>
+      </ul>
+      <p class="fine">Alle Preise inklusive Mehrwertsteuer. Für Outdoor-Shootings am Samstag kommen 20 bis 40 € dazu. Anfahrt (einfache Strecke): bis 30 km kostenlos, bis 60 km 30 €, bis 100 km 70 €.</p>
+    </div>
+    <div class="side" id="side" data-k="prof" aria-hidden="true"><div class="hang fix"><div class="print"><img loading="lazy" src="./assets/gallery/640/sm_250108_35304f_01.jpg" srcset="./assets/gallery/640/sm_250108_35304f_01.jpg 427w, ./assets/gallery/1440/sm_250108_35304f_01.jpg 960w" sizes="440px" width="960" height="1440" alt=""></div><p class="label"><b>Bewerbungsfotos und Businessporträts</b></p></div></div>
+  </section>
 
-  <script src="./portfolio.min.js?v=1c58ac6355" defer></script>
+  <section class="sec when" id="when">
+    <h2>Wann bekomme ich meine Bilder?</h2>
+    <p class="lead">Alle Aufnahmen bekommen Sie innerhalb von 7 Tagen, die fertigen Bilder 2 bis 3 Wochen nach Ihrer Auswahl. Wählen Sie einen Shootingtag und sehen Sie, wann Ihre Bilder da sind.</p>
+    <div class="days" id="days" role="radiogroup" aria-label="Shooting"></div>
+    <ol class="cols">
+      <li><h3>Shooting</h3><p class="d" id="d0"></p><div class="vis one"><img loading="lazy" src="./assets/gallery/640/sm_260923_45f98c_01.jpg" srcset="./assets/gallery/640/sm_260923_45f98c_01.jpg 427w, ./assets/gallery/1440/sm_260923_45f98c_01.jpg 960w" sizes="98px" width="960" height="1440" alt=""></div></li>
+      <li><h3>Alle Aufnahmen</h3><p class="d" id="d1">innerhalb von 7 Tagen</p><p class="s">Sie bekommen den Download-Link per E-Mail.</p><div class="vis sheet"><span><img loading="lazy" src="./assets/gallery/640/sm_260923_45f98c_01.jpg" srcset="./assets/gallery/640/sm_260923_45f98c_01.jpg 427w, ./assets/gallery/1440/sm_260923_45f98c_01.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span><img loading="lazy" src="./assets/gallery/640/sm_260923_45f98c_02.jpg" srcset="./assets/gallery/640/sm_260923_45f98c_02.jpg 427w, ./assets/gallery/1440/sm_260923_45f98c_02.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span><img loading="lazy" src="./assets/gallery/640/sm_260923_45f98c_03.jpg" srcset="./assets/gallery/640/sm_260923_45f98c_03.jpg 427w, ./assets/gallery/1440/sm_260923_45f98c_03.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span><img loading="lazy" src="./assets/gallery/640/sm_260923_45f98c_04.jpg" srcset="./assets/gallery/640/sm_260923_45f98c_04.jpg 427w, ./assets/gallery/1440/sm_260923_45f98c_04.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span></div></li>
+      <li class="you"><h3>Ihre Auswahl</h3><p class="d" id="d2">wann es Ihnen passt</p><p class="s">Sie suchen die Bilder aus, die wir bearbeiten sollen.</p><div class="vis sheet"><span><img loading="lazy" src="./assets/gallery/640/sm_260923_45f98c_01.jpg" srcset="./assets/gallery/640/sm_260923_45f98c_01.jpg 427w, ./assets/gallery/1440/sm_260923_45f98c_01.jpg 960w" sizes="56px" width="960" height="1440" alt=""><svg class="ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M13 64C3 32 34 5 61 7c31 2 40 29 32 54-8 26-47 37-71 25C2 77 1 46 17 27 24 18 35 12 49 10"/></svg></span><span><img loading="lazy" src="./assets/gallery/640/sm_260923_45f98c_02.jpg" srcset="./assets/gallery/640/sm_260923_45f98c_02.jpg 427w, ./assets/gallery/1440/sm_260923_45f98c_02.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span><img loading="lazy" src="./assets/gallery/640/sm_260923_45f98c_03.jpg" srcset="./assets/gallery/640/sm_260923_45f98c_03.jpg 427w, ./assets/gallery/1440/sm_260923_45f98c_03.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span><img loading="lazy" src="./assets/gallery/640/sm_260923_45f98c_04.jpg" srcset="./assets/gallery/640/sm_260923_45f98c_04.jpg 427w, ./assets/gallery/1440/sm_260923_45f98c_04.jpg 960w" sizes="56px" width="960" height="1440" alt=""><svg class="ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M13 64C3 32 34 5 61 7c31 2 40 29 32 54-8 26-47 37-71 25C2 77 1 46 17 27 24 18 35 12 49 10"/></svg></span></div></li>
+      <li><h3>Fertige Bilder</h3><p class="d" id="d3">2 bis 3 Wochen später</p><div class="vis last"><span><img loading="lazy" src="./assets/gallery/640/sm_260923_45f98c_01.jpg" srcset="./assets/gallery/640/sm_260923_45f98c_01.jpg 427w, ./assets/gallery/1440/sm_260923_45f98c_01.jpg 960w" sizes="98px" width="960" height="1440" alt=""></span><span><img loading="lazy" src="./assets/gallery/640/sm_260923_45f98c_04.jpg" srcset="./assets/gallery/640/sm_260923_45f98c_04.jpg 427w, ./assets/gallery/1440/sm_260923_45f98c_04.jpg 960w" sizes="98px" width="960" height="1440" alt=""></span></div></li>
+    </ol>
+    <div class="scale"><svg class="leads" id="leads" aria-hidden="true"></svg>
+    <div class="axis" id="axis"><div id="marks" aria-hidden="true"></div><input type="range" id="wait" min="0" max="21" step="1" value="3" aria-label="Ihre Auswahl"></div>
+    <p class="s drag">Schieben Sie den blauen Kreis, wenn Sie sich mehr Zeit für die Auswahl nehmen möchten.</p></div>
+    <label class="fast"><input type="checkbox" id="fast"><span><b>Express</b> Alle Aufnahmen innerhalb von 3 Tagen, fertige Bilder innerhalb von 3 Tagen nach Ihrer Auswahl. Aufpreis: 20 % des Paketpreises.</span></label>
+    <p class="fine">Fällt ein Termin auf Sonntag, Montag oder einen Feiertag, gilt der nächste Öffnungstag. Passbilder bekommen Sie gleich im Studio.</p>
+  </section>
+
+  <section class="sec two bgs">
+    <div>
+      <h2>Welcher Hintergrund passt zu Ihnen?</h2>
+      <p class="lead">Im Studio hängen Papierrollen in mehreren Farben. Ziehen Sie eine herunter.</p>
+      <div class="rolls" id="rolls" role="radiogroup" aria-label="Welcher Hintergrund passt zu Ihnen?"><button type="button" role="radio" aria-checked="true" tabindex="0" data-p="sm_261014_b2f07f_01"><i style="--c:#757471"></i>Grau<svg class="ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M13 64C3 32 34 5 61 7c31 2 40 29 32 54-8 26-47 37-71 25C2 77 1 46 17 27 24 18 35 12 49 10"/></svg></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-p="sm_260905_da32cf_03"><i style="--c:#e6b9ca"></i>Rosa</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-p="sm_261127_b1efaa_01"><i style="--c:#c4b29c"></i>Beige</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-p="sm_260714_7c1861_02"><i style="--c:#e7e7e9"></i>Weiß</button></div>
+      <p class="fine">Die Farbe wählen Sie nach der Buchung in einem kurzen Fragebogen aus.</p>
+    </div>
+    <div class="stage" id="stage" style="--c:#757471"><div class="paper" style="background:#757471"><img loading="lazy" src="./assets/gallery/640/sm_261014_b2f07f_01.jpg" srcset="./assets/gallery/640/sm_261014_b2f07f_01.jpg 427w, ./assets/gallery/1440/sm_261014_b2f07f_01.jpg 960w" sizes="(max-width: 899px) 82vw, 440px" width="960" height="1440" alt=""></div></div>
+  </section>
+
+  <section class="sec two firm" id="firm">
+    <div>
+      <h2>Fotos und Filme für Firmen</h2>
+      <p class="lead">Teamporträts, Konferenzen, Messen, Interviews und kurze Imagefilme, im Studio, bei Ihnen im Büro oder am Veranstaltungsort.</p>
+      <a class="btn" href="./contact/">Angebot anfordern</a>
+    </div>
+    <dl class="sheetp"><div><dt>Angebot</dt><dd>innerhalb von 1 bis 2 Werktagen</dd></div><div><dt>Foto und Film</dt><dd>beides aus einer Hand</dd></div><div><dt>Einsatzgebiet</dt><dd>Frankfurt und Rhein-Main, ganz Deutschland, auf Anfrage auch Europa</dd></div><div><dt>Sprachen</dt><dd>Deutsch, Englisch und Koreanisch</dd></div></dl>
+  </section>
+
+  <section class="sec two who">
+    <h2>Wer fotografiert?</h2>
+    <div><p>Mit etwa dreizehn Jahren habe ich angefangen zu fotografieren, einfach aus Freude. Irgendwann wurde die Fotografie Teil meines Lebens, und ich wollte die Menschen, die mir wichtig sind, wirklich gut festhalten. Also habe ich das Handwerk gelernt.</p><p>Heute lerne ich bei der Arbeit viele Menschen kennen. Ich möchte sie so zeigen, wie sie in diesem Moment sind, ungekünstelt und ehrlich.</p><p>Taewoong Min</p><a class="lk" href="./about/">Mehr über das Studio</a></div>
+  </section>
+
+  <section class="sec visit" id="visit">
+    <h2>Wo finde ich das Studio?</h2>
+    <div class="way" id="way"><svg viewBox="0 0 1120 330" role="img" aria-label="U3 Oberursel Stadtmitte, 7 Minuten zu Fuß, Eingang, Studio, 1. Stock"><path class="gr" d="M0 292H1120"/>
+      <g><rect x="60" y="204" width="54" height="54" rx="4"/><text x="87" y="238" text-anchor="middle" class="u">U3</text><path d="M87 258v34"/><text x="40" y="184">U3 Oberursel Stadtmitte</text></g>
+      <text x="372" y="272" class="q lg">7 Minuten zu Fuß</text><text x="606" y="250" class="q sm">7 Minuten zu Fuß</text>
+      <g><path d="M720 292V34h340v258"/><path d="M720 164h232M1012 164h48"/><rect x="742" y="182" width="176" height="34"/><text x="830" y="205" text-anchor="middle">ALIN / Das Boots</text><path d="M770 292v-58h42v58"/><text x="826" y="252" class="q">Eingang</text><path d="M880 292h14v-16h14v-16h14v-16h14v-16h14v-16h14v-16h14v-16h14v-16"/><text x="742" y="60">Studio, 1. Stock</text></g>
+      <g class="fr"><path d="M786 74v14M834 74v8M886 74v18M720 74h232"/><rect x="772" y="88" width="28" height="42"/><rect x="818" y="82" width="32" height="48"/><rect x="872" y="92" width="28" height="38"/></g>
+      <path id="wayPath" class="pa" d="M100 292H791V288H884L1000 156H912"/><circle class="me" r="7" cx="912" cy="154"/></svg></div>
+    <button type="button" class="lk" id="again">Weg noch einmal zeigen</button>
+    <dl class="facts"><div><dt>Adresse</dt><dd>Holzweg-Passage 3, 61440 Oberursel (Taunus). Der Eingang ist unter dem Schild ALIN / Das Boots. Von dort geht es eine Treppe hoch in den 1. Stock.</dd></div><div><dt>Anfahrt</dt><dd>7 Minuten zu Fuß von der U3-Haltestelle Oberursel Stadtmitte, 11 Minuten vom Bahnhof Oberursel (S5, U3).</dd></div><div><dt>Parken</dt><dd>Wir haben keine eigenen Parkplätze. Parkhäuser gibt es in der Nähe: City Parkhaus, Parkhaus Altstadt, Rathausparkplatz.</dd></div><div><dt>Öffnungszeiten</dt><dd>Dienstag bis Freitag 9:30–13:00 und 15:30–18:00 Uhr, Samstag 9:00–16:00 Uhr, nur mit Termin. Outdoor-Shootings, Hochzeiten und Feiern sind nach Absprache auch außerhalb dieser Zeiten möglich.</dd></div><div><dt>Kontakt</dt><dd><a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a>, <a href="tel:+4917660939400">+49 176 6093 9400</a>, auch per <a href="https://wa.me/4917660939400" target="_blank" rel="noopener">WhatsApp</a>.</dd></div><div><dt>Karte</dt><dd><a href="https://maps.app.goo.gl/pVtCh1R4WWGUMfD67" target="_blank" rel="noopener">In Google Maps öffnen</a></dd></div></dl>
+  </section>
+
+  <section class="sec two faq">
+    <h2>Häufige Fragen</h2>
+    <div><details open><summary>Machen Sie auch Passbilder für deutsche Behörden?</summary><p>Ja. Ihr Foto wird sicher digital hinterlegt, und Sie bekommen einen Ausdruck mit QR-Code. Mit dem QR-Code kann die Behörde Ihr Bild abrufen.</p></details><details><summary>Wie bezahle ich?</summary><p>Bis 100 € zahlen Sie am Tag des Shootings, bar oder mit Karte. Bei höheren Beträgen überweisen Sie 50 € Anzahlung und zahlen den Rest am Tag des Shootings. Beim Paarshooting vor der Hochzeit beträgt die Anzahlung 20 %.</p></details><details><summary>Was passiert, wenn ich absagen muss?</summary><p>Bei Stornierung bis 30 Tage vor dem Termin erstatten wir die Anzahlung vollständig, bis 8 Tage vorher zur Hälfte, bis 2 Tage vorher zu einem Viertel. Für Paarshootings vor der Hochzeit gelten eigene Fristen.</p></details><details><summary>Kann ich mehr Bilder bearbeiten lassen?</summary><p>Ja. Jedes weitere Bild kostet <span class="n27">15 €</span><span class="n26">10 €</span>. Sie wählen es einfach bei der Bildauswahl mit aus.</p></details></div>
+  </section>
+</main>
+
+<dialog id="shot" aria-labelledby="shotName">
+  <div class="big"><img id="shotImg" alt=""></div>
+  <div class="info">
+    <h2 id="shotName"></h2><p id="shotWhere"></p>
+    <div id="shotMore"><h3>Weitere Bilder aus diesem Shooting</h3><div class="thumbs" id="thumbs"></div></div>
+    <div class="cost" id="shotCost"></div>
+    <a class="btn" id="shotBook" href="https://booking.studio-mean.com/?lang=de">Ähnliches Shooting buchen</a>
+    <button type="button" class="lk" id="shotClose">Zurück zur Galerie</button>
+  </div>
+</dialog>
+
+<footer class="foot">
+  <div><img src="./studio-mean-logo.svg" alt="Studio mean" width="150" height="49" loading="lazy"><p>Holzweg-Passage 3<br>61440 Oberursel (Taunus)</p></div>
+  <nav aria-label="Leistungen"><a href="./passport-photo/">Passbilder</a><a href="./bewerbungsfoto/">Bewerbungsfotos</a><a href="./familienfotos/">Familienfotos</a><a href="./frankfurt-snap/">Outdoor-Shootings</a><a href="./germany-wedding/">Hochzeitsfotos</a></nav>
+  <nav aria-label="Studio mean"><a href="./about/">Studio</a><a href="./contact/">Kontakt und Anfahrt</a><a href="https://www.instagram.com/studio_mean/" target="_blank" rel="noopener">Instagram</a><a href="https://wa.me/4917660939400" target="_blank" rel="noopener">WhatsApp</a></nav>
+  <nav aria-label="Rechtliches"><a href="./impressum/" lang="de">Impressum</a><a href="./datenschutz/" lang="de">Datenschutz</a><a href="https://booking.studio-mean.com/widerruf/?lang=de">Vertrag widerrufen</a></nav>
+</footer>
+<a class="call" href="https://booking.studio-mean.com/?lang=de"><span>Dienstag bis Samstag<b>Nur mit Termin</b></span><i class="btn">Termin buchen</i></a>
+<script src="./portfolio.min.js?v=99bdb2fba4" defer></script>
 </body>
 </html>

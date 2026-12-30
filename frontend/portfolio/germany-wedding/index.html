@@ -3,16 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="../assets/font/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 
   <title>Hochzeit & Pre-Wedding Shooting Frankfurt | Paarfotografie — Studio mean</title>
   <meta name="description" content="Pre-Wedding und Hochzeitsfotografie in Frankfurt. Natürliche Paarbilder am Römerberg und in der Altstadt. Pre-Wedding ab €650. Studio mean in Oberursel bei Frankfurt.">
   <meta name="keywords" content="Hochzeitsfotograf Frankfurt, Pre-Wedding Shooting Frankfurt, Paarshooting Frankfurt, Hochzeitsfotografie Frankfurt, Verlobungsshooting, Paarfotograf Frankfurt">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <meta name="author" content="Studio mean">
-  <meta name="theme-color" content="#faf6f0">
+  <meta name="theme-color" content="#ffffff">
   <link rel="canonical" href="https://studio-mean.com/germany-wedding/">
   <link rel="alternate" hreflang="de" href="https://studio-mean.com/germany-wedding/">
   <link rel="alternate" hreflang="en" href="https://studio-mean.com/en/germany-wedding/">
@@ -33,275 +31,167 @@
   <meta property="og:image:height" content="1440">
   <meta property="og:locale" content="de_DE">
   <link rel="icon" href="../studio-mean-logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../portfolio.min.css?v=07d410c214">
-
+  <link rel="stylesheet" href="../portfolio.min.css?v=70d7104081">
   <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "Service",
-    "serviceType": "Hochzeits- & Pre-Wedding Fotografie",
-    "name": "Hochzeit & Pre-Wedding Shooting in Frankfurt",
-    "url": "https://studio-mean.com/germany-wedding/",
-    "areaServed": {
-      "@type": "City",
-      "name": "Frankfurt am Main"
+{
+  "@context": "https://schema.org",
+  "@type": "Service",
+  "serviceType": "Hochzeits- & Pre-Wedding Fotografie",
+  "name": "Hochzeit & Pre-Wedding Shooting in Frankfurt",
+  "url": "https://studio-mean.com/germany-wedding/",
+  "areaServed": {
+    "@type": "City",
+    "name": "Frankfurt am Main"
+  },
+  "provider": {
+    "@type": "LocalBusiness",
+    "name": "Studio mean",
+    "image": "https://studio-mean.com/assets/og/og-de.jpg",
+    "email": "studio.mean.de@gmail.com",
+    "telephone": "+49-176-60939400",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Holzweg-Passage 3",
+      "postalCode": "61440",
+      "addressLocality": "Oberursel (Taunus)",
+      "addressCountry": "DE"
     },
-    "provider": {
-      "@type": "LocalBusiness",
-      "name": "Studio mean",
-      "image": "https://studio-mean.com/assets/og/og-de.jpg",
-      "email": "studio.mean.de@gmail.com",
-      "telephone": "+49-176-60939400",
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "Holzweg-Passage 3",
-        "postalCode": "61440",
-        "addressLocality": "Oberursel (Taunus)",
-        "addressCountry": "DE"
+    "sameAs": [
+      "https://www.instagram.com/studio_mean/"
+    ]
+  },
+  "hasOfferCatalog": {
+    "@type": "OfferCatalog",
+    "name": "Hochzeitsfotos und Paarshooting vor der Hochzeit",
+    "itemListElement": [
+      {
+        "@type": "Offer",
+        "sku": "wp",
+        "priceCurrency": "EUR",
+        "price": "650",
+        "name": "Pre-Wedding Plus",
+        "description": "4 Stunden, 30 bearbeitete Bilder, 6 Abzüge: 1 in A3, 2 in A4, 3 in 10 × 15 cm",
+        "url": "https://booking.studio-mean.com/?lang=de"
       },
-      "sameAs": [
-        "https://www.instagram.com/studio_mean/"
-      ]
-    },
-    "offers": {
-      "@type": "Offer",
-      "priceCurrency": "EUR",
-      "price": "650",
-      "description": "Pre-Wedding Plus ab €650 (inkl. 19% MwSt.)",
-      "url": "https://booking.studio-mean.com/?lang=de"
-    }
-  }
-  </script>
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    "mainEntity": [
-      { "@type": "Question", "name": "Wie lange dauert ein Pre-Wedding Shooting?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Je nach Umfang, meist mit Ortswechsel. Route und Zeit stimmen wir bei der Buchung ab." } },
-      { "@type": "Question", "name": "Was ist mit Kleid und Outfit?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Eigenes Kleid, Anzug oder Casual sind alle möglich. Passende Outfit-Tipps geben wir vorab." } },
-      { "@type": "Question", "name": "Fotografiert ihr auch am Hochzeitstag?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Ja, Hochzeitstag und Empfang sind auf Anfrage möglich. Nach Klärung von Ablauf und Umfang erstellen wir ein Angebot." } },
-      { "@type": "Question", "name": "Was passiert bei Regen?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Bei Regen bieten wir Terminverschiebung oder eine Indoor-Alternative an. Wir melden uns je nach Wetter rechtzeitig." } },
-      { "@type": "Question", "name": "In welcher Sprache läuft die Kommunikation?",
-        "acceptedAnswer": { "@type": "Answer", "text": "Auf Deutsch, Englisch und Koreanisch — von der Buchung bis zur Übergabe." } }
+      {
+        "@type": "Offer",
+        "sku": "wprm",
+        "priceCurrency": "EUR",
+        "price": "950",
+        "name": "Pre-Wedding Premium",
+        "description": "6 Stunden, 40 bearbeitete Bilder, 6 Abzüge: 1 in A3, 2 in A4, 3 in 10 × 15 cm",
+        "url": "https://booking.studio-mean.com/?lang=de"
+      },
+      {
+        "@type": "Offer",
+        "sku": "amtp",
+        "priceCurrency": "EUR",
+        "price": "350",
+        "name": "Trauung im Standesamt",
+        "description": "90 Minuten, 15 bearbeitete Bilder, 15 Abzüge, 10 × 15 cm, Samstags 400 €",
+        "url": "https://booking.studio-mean.com/?lang=de"
+      }
     ]
   }
+}
   </script>
-
-  <style>
-    .lp { max-width: 1120px; margin: 0 auto; padding: 0 clamp(1.1rem, 5vw, 2.5rem); }
-    .lp-hero { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: clamp(1.5rem, 4vw, 3.5rem);
-      align-items: center; padding: clamp(2.5rem, 6vw, 5rem) 0 clamp(2rem, 4vw, 3.5rem); }
-    .lp-hero .eyebrow { color: var(--copper); font-size: .74rem; letter-spacing: .22em; text-transform: uppercase; font-weight: 600; margin: 0 0 1rem; }
-    .lp-hero h1 { font-family: var(--font-display); font-weight: 500; font-size: clamp(2.3rem, 6vw, 3.9rem);
-      line-height: 1.08; letter-spacing: -.01em; margin: 0 0 1.1rem; text-wrap: balance; }
-    .lp-hero h1 em { font-style: italic; color: var(--sage); }
-    .lp-hero p.sub { color: var(--muted); font-size: 1.04rem; line-height: 1.7; max-width: 46ch; margin: 0 0 1.8rem; }
-    .lp-actions { display: flex; flex-wrap: wrap; gap: .8rem; }
-    .lp-btn { display: inline-flex; align-items: center; gap: .5rem; padding: .85rem 1.5rem; border-radius: var(--radius);
-      font-size: .92rem; font-weight: 600; letter-spacing: .01em; transition: transform .15s ease, background .2s ease; }
-    .lp-btn.primary { background: var(--text); color: var(--on-dark); }
-    .lp-btn.primary:hover { transform: translateY(-2px); background: #fff; }
-    .lp-btn.ghost { border: 1px solid var(--line); color: var(--text); }
-    .lp-btn.ghost:hover { border-color: var(--accent); }
-    .lp-hero-visual { border-radius: 12px; overflow: hidden; aspect-ratio: 4/5; box-shadow: var(--shadow); }
-    .lp-hero-visual img { width: 100%; height: 100%; object-fit: cover; }
-
-    .lp-section { padding: clamp(2.5rem, 6vw, 4.5rem) 0; border-top: 1px solid var(--line); }
-    .lp-section > .eyebrow { color: var(--copper); font-size: .72rem; letter-spacing: .2em; text-transform: uppercase; font-weight: 600; margin: 0 0 .6rem; }
-    .lp-section h2 { font-family: var(--font-display); font-weight: 500; font-size: clamp(1.7rem, 4vw, 2.5rem);
-      line-height: 1.15; margin: 0 0 1.2rem; text-wrap: balance; }
-    .lp-section p.lead { color: var(--muted); font-size: 1.02rem; line-height: 1.75; max-width: 62ch; margin: 0; }
-
-    .lp-gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 2rem; }
-    .lp-gallery figure { margin: 0; border-radius: 10px; overflow: hidden; aspect-ratio: 3/4; background: var(--panel); }
-    .lp-gallery img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
-    .lp-gallery figure:hover img { transform: scale(1.04); }
-    .lp-gallery figure:nth-child(4), .lp-gallery figure:nth-child(5), .lp-gallery figure:nth-child(6) { aspect-ratio: 4/5; }
-
-    .lp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 2rem; }
-    .lp-card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1.3rem 1.4rem; }
-    .lp-card .num { font-family: var(--font-display); font-style: italic; font-size: 1.4rem; color: var(--copper); }
-    .lp-card h3 { font-size: 1.05rem; font-weight: 600; margin: .5rem 0 .4rem; }
-    .lp-card p { color: var(--muted); font-size: .9rem; line-height: 1.6; margin: 0; }
-    .lp-locations { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.8rem; }
-    .lp-loc { border: 1px solid var(--line); border-radius: 999px; padding: .5rem 1rem; font-size: .9rem; color: var(--text); background: var(--panel); }
-    .lp-loc span { color: var(--muted); font-size: .82rem; }
-
-    .lp-price { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1.2rem 2.4rem; margin-top: 1.6rem;
-      padding: 1.6rem 1.8rem; background: var(--panel-strong); border-radius: 14px; border: 1px solid var(--line); }
-    .lp-price .amt { font-family: var(--font-display); font-size: clamp(2.2rem, 5vw, 3rem); line-height: 1; }
-    .lp-price .amt span { font-size: 1rem; color: var(--muted); font-family: var(--font-sans); }
-    .lp-price ul { margin: 0; padding-left: 1.1rem; color: var(--muted); font-size: .92rem; line-height: 1.9; }
-
-    .lp-faq { margin-top: 1.8rem; border-top: 1px solid var(--line); }
-    .lp-faq details { border-bottom: 1px solid var(--line); }
-    .lp-faq summary { cursor: pointer; padding: 1.1rem 0; font-size: 1.02rem; font-weight: 500; list-style: none;
-      display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-    .lp-faq summary::-webkit-details-marker { display: none; }
-    .lp-faq summary::after { content: "+"; color: var(--copper); font-size: 1.3rem; transition: transform .2s ease; }
-    .lp-faq details[open] summary::after { transform: rotate(45deg); }
-    .lp-faq p { color: var(--muted); font-size: .95rem; line-height: 1.75; margin: 0 0 1.1rem; max-width: 64ch; }
-
-    .lp-cta { text-align: center; padding: clamp(3rem, 7vw, 5rem) 0; border-top: 1px solid var(--line); }
-    .lp-cta h2 { font-family: var(--font-display); font-weight: 500; font-size: clamp(1.9rem, 5vw, 2.8rem); margin: 0 0 .8rem; text-wrap: balance; }
-    .lp-cta p { color: var(--muted); margin: 0 0 1.8rem; }
-    .lp-review { margin-top: 1.6rem; padding: 1.4rem 1.6rem; border-left: 2px solid var(--copper); background: var(--panel); border-radius: 0 10px 10px 0; }
-    .lp-review p { font-family: var(--font-display); font-style: italic; font-size: 1.15rem; color: var(--text); margin: 0 0 .5rem; line-height: 1.5; }
-    .lp-review cite { color: var(--muted); font-size: .85rem; font-style: normal; }
-
-    @media (max-width: 780px) {
-      .lp-hero { grid-template-columns: 1fr; }
-      .lp-hero-visual { order: -1; aspect-ratio: 4/3; }
-      .lp-gallery { grid-template-columns: repeat(2, 1fr); }
-    }
-    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-  </style>
-  <script src="/site-analytics.js?v=3778d0f531"></script>
+  <script src="/site-analytics.js?v=3f2b21d5fc"></script>
   <script src="/chat-widget.js?v=0ff35cb92e" defer></script>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHP3VVZ6GN"></script>
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Wie lange dauert ein Shooting vor der Hochzeit?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "4 oder 6 Stunden. In dieser Zeit sind mehrere Orte und Outfits möglich."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Was ziehen wir an?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Brautkleid und Anzug, Abendkleid oder Alltagskleidung, alles ist möglich. Vor dem Termin geben wir Ihnen Tipps, was zu den Orten passt."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Fotografieren Sie auch am Hochzeitstag?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Ja. Die Trauung im Standesamt können Sie direkt buchen. Für Empfang und Feier machen wir Ihnen nach einem kurzen Gespräch ein Angebot."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Filmen Sie auch?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Ja. Zum Paarshooting vor der Hochzeit können Sie ein dreiminütiges Highlight-Video für 300 € dazubuchen. Für ein Video von der Trauung machen wir Ihnen ein Angebot."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Was passiert bei Regen?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Wir verschieben den Termin oder fotografieren drinnen. Wir melden uns rechtzeitig bei Ihnen."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Wie hoch ist die Anzahlung?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Beim Paarshooting vor der Hochzeit 20 % des Paketpreises. Für Stornierungen gelten besondere Fristen: 60, 30, 14 und 7 Tage vor dem Termin."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "In welcher Sprache sprechen Sie?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Auf Deutsch, Englisch oder Koreanisch, wie es Ihnen am liebsten ist."
+      }
+    }
+  ]
+}
+  </script>
 </head>
-<body>
-  <div class="site-shell">
-    <header class="site-header">
-      <a class="brand" href="../" aria-label="Studio mean home">
-        <img src="../studio-mean-logo.svg" alt="Studio mean" class="brand-logo" width="160" height="48">
-      </a>
-      <nav class="site-nav" aria-label="Primary">
-        <a href="../#gallery">Portfolio</a>
-        <a href="../about/">Studio</a>
-        <a href="../contact/">Kontakt</a>
-        <a href="https://www.instagram.com/studio_mean/" target="_blank" rel="noopener">Instagram</a>
-        <a href="https://booking.studio-mean.com/?lang=de" target="_blank" rel="noopener">Buchen</a>
-        <span class="nav-langs">
-          <span aria-current="page" style="display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;color:var(--text);">DE</span>
-          <a href="../en/germany-wedding/">EN</a>
-          <a href="../ko/germany-wedding/">KO</a>
-        </span>
-      </nav>
-    </header>
+<body class="wait">
+<header class="top">
+  <a class="logo" href="../" aria-label="Studio mean, zur Startseite"><img src="../studio-mean-logo.svg" alt="Studio mean, make meaningful moment" width="122" height="40"></a>
+  <nav id="nav" popover aria-label="Hauptmenü"><a href="../#gallery">Galerie</a><a href="../#prices">Preise</a><a href="../#when">Ablauf</a><a href="../about/">Studio</a><a href="../contact/">Kontakt</a></nav>
+  <div class="langs" role="group" aria-label="Sprache"><a href="./" lang="de" title="Deutsch" aria-current="true">DE</a><a href="../en/germany-wedding/" lang="en" title="English">EN</a><a href="../ko/germany-wedding/" lang="ko" title="한국어">KO</a></div>
+  <button type="button" class="menu" popovertarget="nav">Menü</button>
+  <a class="btn small" href="https://booking.studio-mean.com/?lang=de">Termin buchen</a>
+</header>
 
-    <main class="lp">
-      <section class="lp-hero">
-        <div>
-          <p class="eyebrow">Frankfurt · Hochzeit · Pre-Wedding</p>
-          <h1>Eure Geschichte,<br><em>im Licht Europas</em>.</h1>
-          <p class="sub">Pre-Wedding und Hochzeit in Deutschland. Ohne übertriebene Inszenierung halten wir eure Stimmung und Bewegung in natürlichem Licht fest — in Frankfurts Gassen, am Mainufer und in der Altstadt.</p>
-          <div class="lp-actions">
-            <a class="lp-btn primary" href="https://booking.studio-mean.com/?lang=de" target="_blank" rel="noopener">Termin buchen</a>
-            <a class="lp-btn ghost" href="#faq">Häufige Fragen</a>
-          </div>
-        </div>
-        <div class="lp-hero-visual">
-          <img src="../assets/gallery/1440/sm_000000_c17800_01.jpg" alt="Pre-Wedding Paarshooting in Frankfurt" loading="eager" width="900" height="1125">
-        </div>
-      </section>
+<main class="lp">
+  <section class="lp-hero">
+    <div><h1>Hochzeitsfotos und Paarshooting vor der Hochzeit</h1><p class="sub">In Frankfurt, in Heidelberg oder an Ihrem Wunschort. Wir fotografieren Sie vor der Hochzeit, im Standesamt und bei der Feier.</p><div class="acts"><a class="btn" href="https://booking.studio-mean.com/?lang=de">Termin buchen</a><a class="lk" href="#preise">Preise ansehen</a></div></div>
+    <div class="lp-hero-visual" data-stop="Bildwechsel anhalten" data-play="Bildwechsel fortsetzen"><img fetchpriority="high" src="../assets/gallery/1440/sm_260923_45f98c_02.jpg" srcset="../assets/gallery/640/sm_260923_45f98c_02.jpg 427w, ../assets/gallery/1440/sm_260923_45f98c_02.jpg 960w" sizes="(max-width: 899px) 62vw, 440px" width="960" height="1440" alt="Paarshooting, Eiserner Steg, Frankfurt"></div>
+  </section>
+  <section class="railsec"><div class="lp-gallery" tabindex="0" role="region" aria-label="Zuletzt fotografiert" data-prev="Zurück" data-next="Weiter"><figure><img loading="lazy" src="../assets/gallery/640/sm_260830_288406_01.jpg" srcset="../assets/gallery/640/sm_260830_288406_01.jpg 427w, ../assets/gallery/1440/sm_260830_288406_01.jpg 960w" sizes="300px" width="960" height="1440" alt="Paarshooting, Heidelberg"><figcaption><b>Paarshooting</b><span>Heidelberg</span></figcaption></figure><figure><img loading="lazy" src="../assets/gallery/640/sm_000000_162586_01.jpg" srcset="../assets/gallery/640/sm_000000_162586_01.jpg 427w, ../assets/gallery/1440/sm_000000_162586_01.jpg 960w" sizes="300px" width="960" height="1440" alt="Paarshooting, Römer, Frankfurt"><figcaption><b>Paarshooting</b><span>Römer, Frankfurt</span></figcaption></figure><figure><img loading="lazy" src="../assets/gallery/640/sm_250502_a22cee_01.jpg" srcset="../assets/gallery/640/sm_250502_a22cee_01.jpg 427w, ../assets/gallery/1440/sm_250502_a22cee_01.jpg 960w" sizes="300px" width="960" height="1440" alt="Hochzeitsporträt, Studio"><figcaption><b>Hochzeitsporträt</b><span>Studio</span></figcaption></figure><figure><img loading="lazy" src="../assets/gallery/640/sm_260923_45f98c_01.jpg" srcset="../assets/gallery/640/sm_260923_45f98c_01.jpg 427w, ../assets/gallery/1440/sm_260923_45f98c_01.jpg 960w" sizes="300px" width="960" height="1440" alt="Paarshooting, Römer, Frankfurt"><figcaption><b>Paarshooting</b><span>Römer, Frankfurt</span></figcaption></figure><figure><img loading="lazy" src="../assets/gallery/640/sm_250425_b72092_01.jpg" srcset="../assets/gallery/640/sm_250425_b72092_01.jpg 427w, ../assets/gallery/1440/sm_250425_b72092_01.jpg 960w" sizes="300px" width="960" height="1440" alt="Hochzeitsporträt, Studio"><figcaption><b>Hochzeitsporträt</b><span>Studio</span></figcaption></figure><figure><img loading="lazy" src="../assets/gallery/640/sm_260830_288406_03.jpg" srcset="../assets/gallery/640/sm_260830_288406_03.jpg 427w, ../assets/gallery/1440/sm_260830_288406_03.jpg 960w" sizes="300px" width="960" height="1440" alt="Paarshooting, Heidelberg"><figcaption><b>Paarshooting</b><span>Heidelberg</span></figcaption></figure><figure><img loading="lazy" src="../assets/gallery/640/sm_000000_4d28f4_02.jpg" srcset="../assets/gallery/640/sm_000000_4d28f4_02.jpg 427w, ../assets/gallery/1440/sm_000000_4d28f4_02.jpg 960w" sizes="300px" width="960" height="1440" alt="Paarshooting, Altstadt, Frankfurt"><figcaption><b>Paarshooting</b><span>Altstadt, Frankfurt</span></figcaption></figure><figure><img loading="lazy" src="../assets/gallery/640/sm_000000_91549c_02.jpg" srcset="../assets/gallery/640/sm_000000_91549c_02.jpg 427w, ../assets/gallery/1440/sm_000000_91549c_02.jpg 960w" sizes="300px" width="960" height="1440" alt="Paarshooting"><figcaption><b>Paarshooting</b></figcaption></figure></div></section>
+  <section class="lp-section" id="preise"><h2>Was kosten Hochzeitsfotos?</h2><p class="lead">Alle Aufnahmen bekommen Sie farbkorrigiert zum Download, dazu die bearbeiteten Bilder Ihrer Wahl und Abzüge.</p><h3 class="grp">Vor der Hochzeit</h3><p class="lead">Mehrere Orte und Outfits an einem Tag.</p><div class="lp-grid packs"><div class="lp-card"><span class="num">650 €</span><h3>Pre-Wedding Plus</h3><ul><li>4 Stunden</li><li>30 bearbeitete Bilder</li><li>6 Abzüge: 1 in A3, 2 in A4, 3 in 10 × 15 cm</li></ul></div><div class="lp-card"><span class="num"><span class="n27">950 €</span><span class="n26">1.100 €</span></span><h3>Pre-Wedding Premium</h3><ul><li class="n26">Highlight-Video inklusive, 3 Minuten</li><li>6 Stunden</li><li>40 bearbeitete Bilder</li><li>6 Abzüge: 1 in A3, 2 in A4, 3 in 10 × 15 cm</li></ul></div></div><h3 class="grp">Standesamt</h3><p class="lead">90 Minuten rund um Ihre Trauung.</p><div class="lp-grid packs"><div class="lp-card"><span class="num">350 €</span><h3>Trauung im Standesamt</h3><ul><li>90 Minuten</li><li>15 bearbeitete Bilder</li><li>15 Abzüge, 10 × 15 cm</li><li>Samstags 400 €</li></ul></div></div><dl class="adds"><div><dt>Highlight-Video, 3 Minuten (vor der Hochzeit)</dt><dd>300 €</dd></div><div><dt>Weiteres bearbeitetes Bild (vor der Hochzeit)</dt><dd>20 €</dd></div><div><dt>Trauung mit Empfang oder Feier</dt><dd><a href="../contact/">Angebot anfordern</a></dd></div><div><dt>Video von der Trauung</dt><dd><a href="../contact/">Angebot anfordern</a></dd></div></dl><p class="fine">Alle Preise inklusive 19 % Mehrwertsteuer.</p></section>
+  <section class="lp-section"><h2>Zeit für Sie beide</h2><p class="lead">Wir geben Ihnen kurze Hinweise und lassen Ihnen dann Zeit füreinander. So wirken die Bilder nicht gestellt.</p></section>
+  <section class="lp-section"><h2>Orte, die wir gern vorschlagen</h2><p class="lead">Nennen Sie uns Ihren Wunschort. Wir sagen Ihnen, zu welcher Tageszeit das Licht dort am schönsten ist.</p><div class="lp-locations"><div class="lp-loc">Römerberg<span>Rathaus und Fachwerkhäuser</span></div><div class="lp-loc">Eiserner Steg<span>Fußgängerbrücke über den Main</span></div><div class="lp-loc">Mainufer<span>Wasser und Skyline</span></div><div class="lp-loc">Heidelberg<span>Alte Brücke und Altstadt</span></div><div class="lp-loc">Palmengarten<span>Gewächshäuser und Gärten</span></div><div class="lp-loc">Studio<span>bei jedem Wetter</span></div></div></section>
+  <section class="lp-section"><h2>So läuft es ab</h2><ol class="lp-steps"><li><h3>Buchen oder anfragen</h3><p>Wählen Sie Ihr Paket online oder schreiben Sie uns, was Sie planen.</p></li><li><h3>Planen</h3><p>Wir besprechen Route, Uhrzeit und Outfits und erklären Ihnen den Ablauf.</p></li><li><h3>Fotografieren</h3><p>Paarshooting vor der Hochzeit: 4 oder 6 Stunden. Standesamt: 90 Minuten.</p></li><li><h3>Auswählen</h3><p>Innerhalb von 7 Tagen bekommen Sie alle Aufnahmen per Download-Link und suchen Ihre Favoriten aus. Die fertigen Bilder folgen 2 bis 3 Wochen nach Ihrer Auswahl.</p></li></ol></section>
+  <section class="lp-section" id="faq"><h2>Häufige Fragen</h2><div class="lp-faq"><details><summary>Wie lange dauert ein Shooting vor der Hochzeit?</summary><p>4 oder 6 Stunden. In dieser Zeit sind mehrere Orte und Outfits möglich.</p></details><details><summary>Was ziehen wir an?</summary><p>Brautkleid und Anzug, Abendkleid oder Alltagskleidung, alles ist möglich. Vor dem Termin geben wir Ihnen Tipps, was zu den Orten passt.</p></details><details><summary>Fotografieren Sie auch am Hochzeitstag?</summary><p>Ja. Die Trauung im Standesamt können Sie direkt buchen. Für Empfang und Feier machen wir Ihnen nach einem kurzen Gespräch ein Angebot.</p></details><details><summary>Filmen Sie auch?</summary><p>Ja. Zum Paarshooting vor der Hochzeit können Sie ein dreiminütiges Highlight-Video für 300 € dazubuchen. Für ein Video von der Trauung machen wir Ihnen ein Angebot.</p></details><details><summary>Was passiert bei Regen?</summary><p>Wir verschieben den Termin oder fotografieren drinnen. Wir melden uns rechtzeitig bei Ihnen.</p></details><details><summary>Wie hoch ist die Anzahlung?</summary><p>Beim Paarshooting vor der Hochzeit 20 % des Paketpreises. Für Stornierungen gelten besondere Fristen: 60, 30, 14 und 7 Tage vor dem Termin.</p></details><details><summary>In welcher Sprache sprechen Sie?</summary><p>Auf Deutsch, Englisch oder Koreanisch, wie es Ihnen am liebsten ist.</p></details></div></section>
+  <section class="lp-cta"><h2>Erzählen Sie uns von Ihrer Hochzeit</h2><p>Buchen Sie Ihr Shooting online oder schreiben Sie uns, wenn Sie den ganzen Tag planen.</p><div class="acts"><a class="btn" href="https://booking.studio-mean.com/?lang=de">Termin buchen</a><a class="lk" href="../contact/">Schreiben Sie uns</a></div><nav class="more" aria-label="Leistungen"><a class="lk" href="../passport-photo/">Passbilder</a><a class="lk" href="../bewerbungsfoto/">Bewerbungsfotos</a><a class="lk" href="../familienfotos/">Familienfotos</a><a class="lk" href="../frankfurt-snap/">Outdoor-Shootings</a></nav></section>
+</main>
 
-      <section class="lp-section">
-        <p class="eyebrow">Was ein Hochzeitsshooting ist</p>
-        <h2>Weniger Inszenierung,<br>mehr eure Stimmung.</h2>
-        <p class="lead">Studio mean fotografiert Pre-Wedding und Hochzeiten in Oberursel bei Frankfurt. Manchmal treten wir einen Schritt zurück und lassen euch euren Moment — so entstehen natürliche, schöne Aufnahmen. Von der Buchung bis zur Übergabe begleiten wir euch auf Deutsch, Englisch oder Koreanisch.</p>
-        <div class="lp-gallery" aria-label="Hochzeit & Pre-Wedding Portfolio">
-          <figure><img src="../assets/gallery/1440/sm_000000_4d28f4_01.jpg" alt="Pre-Wedding Paar in Frankfurt" loading="lazy"></figure>
-          <figure><img src="../assets/gallery/1440/sm_000000_4d28f4_02.jpg" alt="Hochzeitsshooting in Europa" loading="lazy"></figure>
-          <figure><img src="../assets/gallery/1440/sm_000000_91549c_01.jpg" alt="Paar-Fotoshooting Frankfurt" loading="lazy"></figure>
-          <figure><img src="../assets/gallery/1440/sm_000000_91549c_02.jpg" alt="Hochzeitsfotografie Deutschland" loading="lazy"></figure>
-          <figure><img src="../assets/gallery/1440/sm_250502_a22cee_01.jpg" alt="Outdoor Paarshooting" loading="lazy"></figure>
-          <figure><img src="../assets/gallery/1440/sm_000000_162586_01.jpg" alt="Hochzeitsshooting Frankfurt" loading="lazy"></figure>
-        </div>
-      </section>
-
-      <section class="lp-section">
-        <p class="eyebrow">Orte</p>
-        <h2>Vor europäischer Kulisse.</h2>
-        <p class="lead">Wir fotografieren entlang eurer Wunschroute an den schönsten Orten. Je nach Jahreszeit empfehlen wir das beste Licht.</p>
-        <div class="lp-locations">
-          <span class="lp-loc">Römerberg <span>Altstadt</span></span>
-          <span class="lp-loc">Eiserner Steg <span>Mainbrücke</span></span>
-          <span class="lp-loc">Mainufer <span>Museumsufer</span></span>
-          <span class="lp-loc">Frankfurter Dom <span>Kaiserdom</span></span>
-          <span class="lp-loc">Altstadt <span>Neue Altstadt</span></span>
-          <span class="lp-loc">Palmengarten <span>Botanischer Garten</span></span>
-        </div>
-      </section>
-
-      <section class="lp-section">
-        <p class="eyebrow">Ablauf</p>
-        <h2>Von der Buchung bis zur Übergabe — klar.</h2>
-        <div class="lp-grid">
-          <div class="lp-card"><span class="num">01</span><h3>Anfrage · Buchung</h3><p>Wählt auf der Buchungsseite Datum, Wunschorte und Konzept. Wir bestätigen alles verständlich.</p></div>
-          <div class="lp-card"><span class="num">02</span><h3>Beratung · Abstimmung</h3><p>Route, Uhrzeit und Outfit-Konzept klären wir gemeinsam und erklären den Ablauf vorab.</p></div>
-          <div class="lp-card"><span class="num">03</span><h3>Shooting</h3><p>Bei natürlichem Licht halten wir eure Stimmung und Bewegung ruhig fest.</p></div>
-          <div class="lp-card"><span class="num">04</span><h3>Übergabe</h3><p>Alle Originale über Google Cloud, ausgewählte Aufnahmen farbkorrigiert.</p></div>
-        </div>
-      </section>
-
-      <section class="lp-section">
-        <p class="eyebrow">Preis</p>
-        <h2>Pre-Wedding · Hochzeit.</h2>
-        <div class="lp-price">
-          <div class="amt">€650~ <span>ab Plus · inkl. 19% MwSt.</span></div>
-          <ul>
-            <li>Pre-Wedding · Paar · Hochzeit</li>
-            <li>Alle Originale über Google Cloud</li>
-            <li>Individuell nach Ort, Zeit und Konzept</li>
-          </ul>
-        </div>
-        <p class="lead" style="margin-top:1.2rem;">Genaue Pakete und Optionen findet ihr auf der Buchungsseite. Auch Hochzeitstag und Feier beraten wir gerne.</p>
-        <div class="lp-review">
-          <p>„Wir möchten, dass eure Geschichte in den Bildern sichtbar wird.“</p>
-          <cite>Hochzeit & Pre-Wedding · @studio_mean</cite>
-        </div>
-      </section>
-
-      <section class="lp-section" id="faq">
-        <p class="eyebrow">Häufige Fragen</p>
-        <h2>Das Wichtigste vorab.</h2>
-        <div class="lp-faq">
-          <details open><summary>Wie lange dauert ein Pre-Wedding Shooting?</summary><p>Je nach Umfang, meist mit Ortswechsel. Route und Zeit stimmen wir bei der Buchung ab.</p></details>
-          <details><summary>Was ist mit Kleid und Outfit?</summary><p>Eigenes Kleid, Anzug oder Casual sind alle möglich. Passende Outfit-Tipps geben wir vorab.</p></details>
-          <details><summary>Fotografiert ihr auch am Hochzeitstag?</summary><p>Ja, Hochzeitstag und Empfang sind auf Anfrage möglich. Nach Klärung von Ablauf und Umfang erstellen wir ein Angebot.</p></details>
-          <details><summary>Was passiert bei Regen?</summary><p>Bei Regen bieten wir Terminverschiebung oder eine Indoor-Alternative an. Wir melden uns je nach Wetter rechtzeitig.</p></details>
-          <details><summary>In welcher Sprache läuft die Kommunikation?</summary><p>Auf Deutsch, Englisch und Koreanisch — von der Buchung bis zur Übergabe.</p></details>
-        </div>
-      </section>
-
-      <section class="lp-cta">
-        <h2>Euer Versprechen in Deutschland —<br>in Bildern, die bleiben.</h2>
-        <p>Bucht euren Termin ganz unkompliziert.</p>
-        <div class="lp-actions" style="justify-content:center;">
-          <a class="lp-btn primary" href="https://booking.studio-mean.com/?lang=de" target="_blank" rel="noopener">Termin buchen</a>
-          <a class="lp-btn ghost" href="https://www.instagram.com/studio_mean/" target="_blank" rel="noopener">Instagram @studio_mean</a>
-        </div>
-      </section>
-      <section class="lp-section" aria-label="Weitere Leistungen" style="text-align:center;">
-        <p class="eyebrow" style="color:var(--copper);">Weitere Leistungen</p>
-        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:.7rem 1.5rem;margin-top:1rem;">
-          <a href="../frankfurt-snap/" style="color:var(--text);font-size:1rem;text-decoration:none;border-bottom:1px solid var(--copper);padding-bottom:3px;">Fotoshooting Frankfurt →</a>
-          <a href="../passport-photo/" style="color:var(--text);font-size:1rem;text-decoration:none;border-bottom:1px solid var(--copper);padding-bottom:3px;">Passbilder &amp; Visabilder →</a>
-          <a href="../bewerbungsfoto/" style="color:var(--text);font-size:1rem;text-decoration:none;border-bottom:1px solid var(--copper);padding-bottom:3px;">Bewerbungsfotos &amp; Business-Portraits →</a>
-          <a href="../familienfotos/" style="color:var(--text);font-size:1rem;text-decoration:none;border-bottom:1px solid var(--copper);padding-bottom:3px;">Familien- &amp; Kinderfotos →</a>
-        </div>
-      </section>
-    </main>
-
-    <footer class="site-footer">
-      <div class="footer-inner">
-        <img src="../studio-mean-logo.svg" alt="Studio mean" class="footer-logo" width="160" height="48">
-        <nav class="footer-nav" aria-label="Footer">
-          <a href="../">Portfolio</a>
-          <a href="../about/">Studio</a>
-          <a href="../contact/">Kontakt</a>
-          <a href="https://booking.studio-mean.com/?lang=de" target="_blank" rel="noopener">Buchen</a>
-          <a href="../impressum/">Impressum</a>
-          <a href="../datenschutz/">Datenschutz</a>
-        </nav>
-        <p class="footer-meta">Studio mean · Holzweg-Passage 3, 61440 Oberursel (Taunus) · studio.mean.de@gmail.com · +49 176 60939400</p>
-      </div>
-    </footer>
-  </div>
+<footer class="foot">
+  <div><img src="../studio-mean-logo.svg" alt="Studio mean" width="150" height="49" loading="lazy"><p>Holzweg-Passage 3<br>61440 Oberursel (Taunus)</p></div>
+  <nav aria-label="Leistungen"><a href="../passport-photo/">Passbilder</a><a href="../bewerbungsfoto/">Bewerbungsfotos</a><a href="../familienfotos/">Familienfotos</a><a href="../frankfurt-snap/">Outdoor-Shootings</a><a href="./">Hochzeitsfotos</a></nav>
+  <nav aria-label="Studio mean"><a href="../about/">Studio</a><a href="../contact/">Kontakt und Anfahrt</a><a href="https://www.instagram.com/studio_mean/" target="_blank" rel="noopener">Instagram</a><a href="https://wa.me/4917660939400" target="_blank" rel="noopener">WhatsApp</a></nav>
+  <nav aria-label="Rechtliches"><a href="../impressum/" lang="de">Impressum</a><a href="../datenschutz/" lang="de">Datenschutz</a><a href="https://booking.studio-mean.com/widerruf/?lang=de">Vertrag widerrufen</a></nav>
+</footer>
+<a class="call" href="https://booking.studio-mean.com/?lang=de"><span>Vor der Hochzeit<b>ab 650 €</b></span><i class="btn">Termin buchen</i></a>
+<script src="../page.js?v=beea411e5a" defer></script>
 </body>
 </html>

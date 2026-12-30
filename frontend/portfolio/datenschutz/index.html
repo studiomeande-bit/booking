@@ -3,14 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="../assets/font/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <title>Datenschutz — Studio mean</title>
   <meta name="description" content="Datenschutzhinweise für das Portfolio und Kontaktformular von Studio mean.">
   <meta name="robots" content="index,follow">
   <meta name="author" content="Studio mean">
-  <meta name="theme-color" content="#faf6f0">
+  <meta name="theme-color" content="#ffffff">
   <link rel="canonical" href="https://studio-mean.com/datenschutz/">
   <meta property="og:site_name" content="Studio mean">
   <meta property="og:title" content="Datenschutz — Studio mean">
@@ -23,103 +21,52 @@
   <meta property="og:image:height" content="627">
   <meta property="og:locale" content="de_DE">
   <link rel="icon" href="../studio-mean-logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../portfolio.min.css?v=07d410c214">
-  <script src="/site-analytics.js?v=3778d0f531"></script>
+  <link rel="stylesheet" href="../portfolio.min.css?v=70d7104081">
+  <script src="/site-analytics.js?v=3f2b21d5fc"></script>
   <script src="/chat-widget.js?v=0ff35cb92e" defer></script>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHP3VVZ6GN"></script>
 </head>
 <body>
-  <div class="site-shell">
-    <header class="site-header">
-      <a class="brand" href="../" aria-label="Studio mean portfolio home">
-        <img src="../studio-mean-logo.svg" alt="Studio mean" class="brand-logo" width="160" height="48">
-      </a>
-      <nav class="site-nav" aria-label="Primary">
-        <a href="../">Portfolio</a>
-        <a href="../contact/">Kontakt</a>
-        <a href="../impressum/">Impressum</a>
-        <a href="./">Datenschutz</a>
-      </nav>
-    </header>
+<header class="top">
+  <a class="logo" href="../" aria-label="Studio mean, zur Startseite"><img src="../studio-mean-logo.svg" alt="Studio mean, make meaningful moment" width="122" height="40"></a>
+  <nav id="nav" popover aria-label="Hauptmenü"><a href="../#gallery">Galerie</a><a href="../#prices">Preise</a><a href="../#when">Ablauf</a><a href="../about/">Studio</a><a href="../contact/">Kontakt</a></nav>
+  <div class="langs" role="group" aria-label="Sprache"><a href="../" lang="de" title="Deutsch" aria-current="true">DE</a><a href="../en/" lang="en" title="English">EN</a><a href="../ko/" lang="ko" title="한국어">KO</a></div>
+  <button type="button" class="menu" popovertarget="nav">Menü</button>
+  <a class="btn small" href="https://booking.studio-mean.com/?lang=de">Termin buchen</a>
+</header>
 
-    <main class="legal-main">
-      <section class="page-header">
-        <div>
-          <p class="eyebrow">Studio mean · Datenschutz</p>
-          <h1>Datenschutzhinweise für Portfolio und Kontakt.</h1>
-          <p>Diese Hinweise geben einen kompakten Überblick darüber, welche personenbezogenen Daten beim Besuch von studio-mean.com und bei Kontaktanfragen verarbeitet werden.</p>
-        </div>
-      </section>
-
-      <section class="legal-grid">
-        <article class="page-panel">
-          <p class="eyebrow">Verantwortlicher</p>
-          <h2>Studio mean</h2>
-          <p>Taewoong Min · Studio mean<br>Holzweg-Passage 3, 61440 Oberursel (Taunus), Deutschland<br>E-Mail: <a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a><br>Telefon: <a href="tel:+4917660939400">+49 176 6093 9400</a></p>
-        </article>
-
-        <article class="page-panel">
-          <p class="eyebrow">Zwecke der Verarbeitung</p>
-          <h2>Was verarbeitet wird</h2>
-          <ul class="legal-list">
+<main class="page">
+  <h1>Datenschutz</h1>
+  <p class="lead">Welche personenbezogenen Daten wir verarbeiten, wenn Sie studio-mean.com besuchen oder uns schreiben.</p>
+  <div class="legal">
+    <section><h2>Verantwortlicher</h2><p>Taewoong Min · Studio mean<br>Holzweg-Passage 3, 61440 Oberursel (Taunus), Deutschland<br>E-Mail: <a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a><br>Telefon: <a href="tel:+4917660939400">+49 176 6093 9400</a></p></section>
+    <section><h2>Zwecke der Verarbeitung</h2><ul>
             <li>technische Zugriffsdaten für die sichere Bereitstellung dieser Website</li>
             <li>Kontaktangaben und Nachrichten, wenn Sie das Kontaktformular nutzen</li>
             <li>Projektangaben, sofern Sie Shooting- oder Film-Anfragen an Studio mean senden</li>
-          </ul>
-        </article>
-
-        <article class="page-panel">
-          <p class="eyebrow">Rechtsgrundlagen</p>
-          <h2>DSGVO-Basis</h2>
-          <p>Die Verarbeitung von Anfragen erfolgt in der Regel auf Grundlage von Art. 6 Abs. 1 lit. b DSGVO zur Anbahnung und Durchführung vorvertraglicher Kommunikation. Soweit freiwillige Einwilligungen erteilt werden, erfolgt die Verarbeitung auf Grundlage von Art. 6 Abs. 1 lit. a DSGVO.</p>
-        </article>
-
-        <article class="page-panel">
-          <p class="eyebrow">Eingesetzte Dienste</p>
-          <h2>Technische Dienstleister</h2>
-          <ul class="legal-list">
-            <li><strong>Netlify</strong> zur technischen Bereitstellung der Website und Verarbeitung des Kontaktformulars</li>
-            <li><strong>Google Drive / Google Images</strong> zur Auslieferung der Portfolio-Bilder aus dem verknüpften Portfolio-Ordner</li>
-            <li><strong>Google Fonts</strong> zur Darstellung der verwendeten Webfonts</li>
-            <li><strong>Instagram</strong> nur als externer Link; es findet keine eingebettete Feed-Übertragung statt</li>
-          </ul>
-        </article>
-
-        <article class="page-panel">
-          <p class="eyebrow">Analyse und Karten</p>
-          <h2>Google Analytics und Google Maps</h2>
-          <p>Google Analytics wird auf dieser Website nur geladen, wenn Sie im Hinweis ausdrücklich zustimmen. Die Einwilligung wird lokal im Browser gespeichert und kann durch Löschen der Browserdaten widerrufen werden. Die Kartenansicht von Google Maps auf der Kontaktseite wird ebenfalls erst nach aktiver Auswahl geladen; alternativ können Sie den externen Google-Maps-Link öffnen.</p>
-        </article>
-
-        <article class="page-panel" id="chat">
-          <p class="eyebrow">Chat-Assistent</p>
-          <h2>KI-Chat auf dieser Website</h2>
-          <p>Über die Schaltfläche unten rechts können Sie Fragen an einen automatischen Assistenten stellen. Erst wenn Sie eine Nachricht absenden, werden die Nachrichten des laufenden Gesprächs, die Sprache und die aufgerufene Seite über Google Apps Script (Google) an Anthropic PBC (USA) übermittelt, die daraus mit dem KI-Modell Claude eine Antwort erzeugt. Zur Beantwortung liest der Assistent nur öffentliche Angaben: Preise, Leistungen und freie Termine aus unserem Buchungssystem.</p>
+          </ul></section>
+    <section><h2>Rechtsgrundlagen</h2><p>Die Verarbeitung von Anfragen erfolgt in der Regel auf Grundlage von Art. 6 Abs. 1 lit. b DSGVO zur Anbahnung und Durchführung vorvertraglicher Kommunikation. Soweit freiwillige Einwilligungen erteilt werden, erfolgt die Verarbeitung auf Grundlage von Art. 6 Abs. 1 lit. a DSGVO.</p></section>
+    <section><h2>Eingesetzte Dienste</h2><ul>
+            <li><strong>IONOS SE</strong> (Deutschland) stellt diese Website technisch bereit.</li>
+            <li><strong>Google Ireland Ltd.</strong> verarbeitet Anfragen aus dem Kontaktformular in unserem Auftrag (Google Apps Script, Google Sheets und Gmail).</li>
+            <li><strong>Netlify, Inc.</strong> (USA) stellt unsere Buchungsseite booking.studio-mean.com technisch bereit.</li>
+            <li><strong>Schriften</strong> liegen auf unserem eigenen Server. Es werden keine Schriften von Google geladen.</li>
+            <li><strong>Instagram</strong> und <strong>WhatsApp</strong> sind nur als externe Links eingebunden. Daten werden erst übertragen, wenn Sie einen Link öffnen.</li>
+          </ul></section>
+    <section><h2>Analyse und Karten</h2><p>Google Analytics wird auf dieser Website nur geladen, wenn Sie im Hinweis ausdrücklich zustimmen. Die Einwilligung wird lokal im Browser gespeichert und kann durch Löschen der Browserdaten widerrufen werden. Die Kartenansicht von Google Maps auf der Kontaktseite wird ebenfalls erst nach aktiver Auswahl geladen; alternativ können Sie den externen Google-Maps-Link öffnen.</p></section>
+    <section id="chat"><h2>Chat-Assistent</h2><p>Über die Schaltfläche unten rechts können Sie Fragen an einen automatischen Assistenten stellen. Erst wenn Sie eine Nachricht absenden, werden die Nachrichten des laufenden Gesprächs, die Sprache und die aufgerufene Seite über Google Apps Script (Google) an Anthropic PBC (USA) übermittelt, die daraus mit dem KI-Modell Claude eine Antwort erzeugt. Zur Beantwortung liest der Assistent nur öffentliche Angaben: Preise, Leistungen und freie Termine aus unserem Buchungssystem.</p>
           <p>Studio mean speichert die Gesprächsinhalte nicht. Der Verlauf bleibt nur in Ihrem Browser (sessionStorage) und verschwindet, wenn Sie den Tab schließen. Anthropic verarbeitet die Daten als Auftragsverarbeiter; die Übermittlung in die USA erfolgt auf Grundlage von EU-Standardvertragsklauseln (Art. 46 DSGVO). Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Beantwortung Ihrer Anfrage).</p>
-          <p>Bitte geben Sie im Chat keine persönlichen Daten ein. Die Antworten werden automatisch erzeugt und sind unverbindlich; verbindlich sind die Angaben auf der Buchungsseite und unsere persönliche Bestätigung.</p>
-        </article>
-
-        <article class="page-panel">
-          <p class="eyebrow">Speicherdauer</p>
-          <h2>Wie lange Daten bleiben</h2>
-          <p>Kontaktanfragen werden nur so lange gespeichert, wie dies zur Bearbeitung der Anfrage und für eine eventuelle weitere Projektkommunikation erforderlich ist. Steuerlich oder vertraglich relevante Daten aus einer späteren Buchung werden in den dafür vorgesehenen Systemen getrennt weiterverarbeitet.</p>
-        </article>
-
-        <article class="page-panel">
-          <p class="eyebrow">Ihre Rechte</p>
-          <h2>Auskunft und Widerspruch</h2>
-          <p>Sie haben im gesetzlichen Rahmen das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit sowie auf Widerspruch gegen bestimmte Verarbeitungen. Erteilte Einwilligungen können mit Wirkung für die Zukunft widerrufen werden.</p>
-          <p>Für datenschutzbezogene Anfragen kontaktieren Sie bitte <a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a>.</p>
-        </article>
-      </section>
-
-      <nav class="page-actions" aria-label="Weiterführende Links">
-        <a href="../">Portfolio</a>
-        <a href="../contact/">Kontakt</a>
-        <a href="../impressum/">Impressum</a>
-        <a href="https://booking.studio-mean.com/?lang=de" target="_blank" rel="noopener">Reservierung</a>
-      </nav>
-    </main>
+          <p>Bitte geben Sie im Chat keine persönlichen Daten ein. Die Antworten werden automatisch erzeugt und sind unverbindlich; verbindlich sind die Angaben auf der Buchungsseite und unsere persönliche Bestätigung.</p></section>
+    <section><h2>Speicherdauer</h2><p>Kontaktanfragen werden nur so lange gespeichert, wie dies zur Bearbeitung der Anfrage und für eine eventuelle weitere Projektkommunikation erforderlich ist. Steuerlich oder vertraglich relevante Daten aus einer späteren Buchung werden in den dafür vorgesehenen Systemen getrennt weiterverarbeitet.</p></section>
+    <section><h2>Ihre Rechte</h2><p>Sie haben im gesetzlichen Rahmen das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit sowie auf Widerspruch gegen bestimmte Verarbeitungen. Erteilte Einwilligungen können mit Wirkung für die Zukunft widerrufen werden.</p>
+          <p>Für datenschutzbezogene Anfragen kontaktieren Sie bitte <a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a>.</p></section>
   </div>
+</main>
+
+<footer class="foot">
+  <div><img src="../studio-mean-logo.svg" alt="Studio mean" width="150" height="49" loading="lazy"><p>Holzweg-Passage 3<br>61440 Oberursel (Taunus)</p></div>
+  <nav aria-label="Leistungen"><a href="../passport-photo/">Passbilder</a><a href="../bewerbungsfoto/">Bewerbungsfotos</a><a href="../familienfotos/">Familienfotos</a><a href="../frankfurt-snap/">Outdoor-Shootings</a><a href="../germany-wedding/">Hochzeitsfotos</a></nav>
+  <nav aria-label="Studio mean"><a href="../about/">Studio</a><a href="../contact/">Kontakt und Anfahrt</a><a href="https://www.instagram.com/studio_mean/" target="_blank" rel="noopener">Instagram</a><a href="https://wa.me/4917660939400" target="_blank" rel="noopener">WhatsApp</a></nav>
+  <nav aria-label="Rechtliches"><a href="../impressum/" lang="de">Impressum</a><a href="./" lang="de">Datenschutz</a><a href="https://booking.studio-mean.com/widerruf/?lang=de">Vertrag widerrufen</a></nav>
+</footer>
 </body>
 </html>

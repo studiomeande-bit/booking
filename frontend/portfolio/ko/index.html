@@ -1,16 +1,14 @@
 <!DOCTYPE html>
-<html lang="ko" data-data-url="../portfolio-data.json">
+<html lang="ko">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="../assets/font/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <title>독일 프랑크푸르트 사진·영상 스튜디오 | Studio mean</title>
   <meta name="description" content="Studio mean은 독일 오버우어젤/프랑크푸르트 근교 사진·영상 스튜디오입니다. 프로필, 지원사진, 가족사진, 웨딩, 기업행사, 브랜드 콘텐츠와 한국어 현지 촬영을 진행합니다.">
   <meta name="robots" content="index,follow,max-image-preview:large">
   <meta name="author" content="Studio mean">
-  <meta name="theme-color" content="#faf6f0">
+  <meta name="theme-color" content="#ffffff">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="독일 프랑크푸르트 사진·영상 스튜디오 | Studio mean">
   <meta name="twitter:description" content="프랑크푸르트 근교 오버우어젤의 사진·영상 스튜디오 Studio mean입니다. 프로필, 지원사진, 여권사진, 가족사진, 웨딩 스냅, 기업행사, 브랜드 콘텐츠와 영상을 한국어로 상담하고 촬영합니다.">
@@ -34,7 +32,7 @@
   <meta property="og:locale:alternate" content="de_DE">
   <meta property="og:locale:alternate" content="en_GB">
   <link rel="icon" href="../studio-mean-logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../portfolio.min.css?v=07d410c214">
+  <link rel="stylesheet" href="../portfolio.min.css?v=70d7104081">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -156,211 +154,137 @@
     ]
   }
   </script>
-  <script src="/site-analytics.js?v=3778d0f531"></script>
+  <script src="/site-analytics.js?v=3f2b21d5fc"></script>
   <script src="/chat-widget.js?v=0ff35cb92e" defer></script>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHP3VVZ6GN"></script>
 </head>
-<body>
-  <div class="site-shell">
-    <header class="site-header">
-      <a class="brand" href="./" aria-label="Studio mean home">
-        <img src="../studio-mean-logo.svg" alt="Studio mean" class="brand-logo" width="160" height="48">
-      </a>
-      <nav class="site-nav" aria-label="Primary">
-        <a href="#gallery">포트폴리오</a>
-        <a href="./about/">소개</a>
-        <a href="#services">촬영 분야</a>
-        <a href="./contact/">문의</a>
-        <a href="https://www.instagram.com/studio_mean/" target="_blank" rel="noopener">Instagram</a>
-        <a href="https://booking.studio-mean.com/?lang=ko" target="_blank" rel="noopener">예약</a>
-        <span class="nav-langs">
-          <a href="../">DE</a>
-          <a href="../en/">EN</a>
-          <a href="./" aria-current="page">KO</a>
-        </span>
-      </nav>
-    </header>
+<body class="home">
+<header class="top">
+  <a class="logo" href="./" aria-label="Studio mean 첫 화면으로"><img src="../studio-mean-logo.svg" alt="Studio mean, make meaningful moment" width="122" height="40"></a>
+  <nav id="nav" popover aria-label="주 메뉴"><a href="#gallery">최근 작업</a><a href="#prices">가격</a><a href="#when">사진 받는 날</a><a href="./about/">스튜디오 소개</a><a href="./contact/">문의</a></nav>
+  <div class="langs" role="group" aria-label="언어"><a href="../" lang="de" title="Deutsch">DE</a><a href="../en/" lang="en" title="English">EN</a><a href="./" lang="ko" title="한국어" aria-current="true">KO</a></div>
+  <button type="button" class="menu" popovertarget="nav">메뉴</button>
+  <a class="btn small" href="https://booking.studio-mean.com/?lang=ko">예약하기</a>
+</header>
 
-    <main id="top">
-      <section class="hero">
-        <div class="hero-copy">
-          <p class="eyebrow">Oberursel · Frankfurt am Main</p>
-          <h1>분위기 있는 사진,<br>차분한 시선으로.</h1>
-          <p class="hero-text">
-            Studio mean은 오버우어젤과 프랑크푸르트를 기반으로 개인, 가족, 웨딩, 기업 행사와 브랜드 콘텐츠를 촬영합니다. 낯선 독일 현장에서도 준비 과정은 명확하게, 촬영 당일은 편안하게 안내합니다.
-          </p>
-          <div class="hero-actions" aria-label="Primary actions">
-            <a class="button-dark" href="./contact/">문의하기</a>
-            <a class="button-ghost" href="#gallery">포트폴리오 보기</a>
-          </div>
-        </div>
-        <div id="heroVisual" class="hero-visual" aria-label="선별 포트폴리오 미리보기">
-          <div class="hero-visual-placeholder">포트폴리오를 불러오는 중입니다…</div>
-        </div>
-        <div class="hero-meta">
-          <div class="meta-card">
-            <span class="meta-label">스튜디오</span>
-            <strong>프랑크푸르트 근교 오버우어젤</strong>
-          </div>
-          <div class="meta-card">
-            <span class="meta-label">개인 촬영</span>
-            <strong>프로필 · 가족사진 · 키즈 · 만삭</strong>
-          </div>
-          <div class="meta-card">
-            <span class="meta-label">순간</span>
-            <strong>웨딩 · 커플 · 스냅</strong>
-          </div>
-          <div class="meta-card">
-            <span class="meta-label">기업/브랜드</span>
-            <strong>행사 · 팀 프로필 · 브랜드 영상</strong>
-          </div>
-          <div class="meta-card">
-            <span class="meta-label">언어</span>
-            <strong>한국어 · 영어 · 독일어</strong>
-          </div>
-        </div>
-      </section>
-
-      <section id="services" class="services-section">
-        <div class="services-intro">
-          <p class="eyebrow">촬영 분야</p>
-          <h2>사람의 표정과 브랜드의 현장을 같은 기준으로 봅니다.</h2>
-          <p>프로필 한 장부터 행사 기록과 브랜드 영상까지, 목적에 맞는 톤과 필요한 결과물을 먼저 정리한 뒤 촬영합니다.</p>
-        </div>
-        <div class="services-grid">
-          <article class="service-card">
-            <p class="eyebrow">Portrait</p>
-            <h3>프로필</h3>
-            <p>지원사진, 비즈니스 프로필, 개인 브랜딩 촬영을 사용 목적에 맞춰 조명과 표정까지 차분하게 정리합니다.</p>
-          </article>
-          <article class="service-card">
-            <p class="eyebrow">가족</p>
-            <h3>가족사진</h3>
-            <p>가족, 아이, 만삭 촬영은 억지로 연출하기보다 움직임과 관계가 자연스럽게 보이는 속도로 진행합니다.</p>
-          </article>
-          <article class="service-card">
-            <p class="eyebrow">웨딩</p>
-            <h3>웨딩 & 커플</h3>
-            <p>커플, 프리웨딩, 웨딩 스냅은 장소의 분위기와 두 사람의 흐름이 함께 남도록 기록합니다.</p>
-          </article>
-          <article class="service-card">
-            <p class="eyebrow">비즈니스</p>
-            <h3>기업 & 브랜드</h3>
-            <p>기업 행사, 인터뷰, 팀 프로필, 브랜드 콘텐츠와 짧은 영상까지 현장 목적에 맞게 구성합니다.</p>
-          </article>
-        </div>
-        <nav class="services-links" aria-label="촬영 분야 안내" style="display:flex;flex-wrap:wrap;align-items:center;gap:.7rem 1.5rem;margin-top:2.2rem;padding-top:1.6rem;border-top:1px solid var(--line);">
-          <span style="color:var(--muted);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;">자세히</span>
-          <a href="./bewerbungsfoto/" style="color:var(--text);font-size:.98rem;text-decoration:none;border-bottom:1px solid var(--copper);padding-bottom:3px;transition:border-color .2s;">프로필·지원사진 →</a>
-          <a href="./familienfotos/" style="color:var(--text);font-size:.98rem;text-decoration:none;border-bottom:1px solid var(--copper);padding-bottom:3px;transition:border-color .2s;">가족·아이 사진 →</a>
-          <a href="./frankfurt-snap/" style="color:var(--text);font-size:.98rem;text-decoration:none;border-bottom:1px solid var(--copper);padding-bottom:3px;transition:border-color .2s;">프랑크푸르트 스냅 촬영 →</a>
-          <a href="./germany-wedding/" style="color:var(--text);font-size:.98rem;text-decoration:none;border-bottom:1px solid var(--copper);padding-bottom:3px;transition:border-color .2s;">독일 웨딩·프리웨딩 →</a>
-          <a href="./passport-photo/" style="color:var(--text);font-size:.98rem;text-decoration:none;border-bottom:1px solid var(--copper);padding-bottom:3px;transition:border-color .2s;">여권·비자 사진 →</a>
-        </nav>
-      </section>
-
-      <section class="seo-section">
-        <div class="seo-copy">
-          <p class="eyebrow">현지 프로덕션</p>
-          <h2>독일 현지 촬영을 한국어로 정확하게.</h2>
-          <p>프랑크푸르트와 독일에서 촬영 파트너가 필요한 개인, 기업, 에이전시를 위해 현장 동선, 촬영 목적, 사용처와 납품 방식을 처음부터 명확하게 맞춥니다.</p>
-          <p>프로필, 가족사진, 웨딩, 기업행사, 인터뷰, 브랜드 콘텐츠까지 한국어, 영어, 독일어로 상담할 수 있습니다.</p>
-        </div>
-        <div class="seo-points">
-          <div class="note-card">
-            <span class="meta-label">기업 촬영</span>
-            <strong>컨퍼런스 · 기업행사 · 인터뷰 · 브랜드 영상</strong>
-          </div>
-          <div class="note-card">
-            <span class="meta-label">촬영 지역</span>
-            <strong>오버우어젤 · 프랑크푸르트 · 라인마인 · 독일 · 유럽</strong>
-          </div>
-          <div class="note-card">
-            <span class="meta-label">소통 언어</span>
-            <strong>한국어 · 영어 · 독일어</strong>
-          </div>
-        </div>
-      </section>
-
-      <section id="gallery" class="gallery-section">
-        <div id="featuredStage" class="featured-stage" aria-live="polite"></div>
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">선별 작업</p>
-            <h2>포트폴리오</h2>
-          </div>
-          <div class="gallery-controls">
-            <button type="button" class="control-btn active" data-filter="all">전체</button>
-            <button type="button" class="control-btn" data-filter="portrait">프로필</button>
-            <button type="button" class="control-btn" data-filter="family">가족</button>
-            <button type="button" class="control-btn" data-filter="kids">키즈</button>
-            <button type="button" class="control-btn" data-filter="maternity">만삭</button>
-            <button type="button" class="control-btn" data-filter="wedding">웨딩</button>
-            <button type="button" class="control-btn" data-filter="snap">스냅</button>
-          </div>
-        </div>
-
-        <div id="portfolioStatus" class="portfolio-status">이미지를 불러오는 중입니다…</div>
-        <div id="portfolioGrid" class="portfolio-grid" aria-live="polite"></div>
-      </section>
-
-      <section id="about" class="about-section">
-        <div class="about-copy">
-          <p class="eyebrow">Studio mean</p>
-          <h2>톤은 절제하고, 진행은 분명하게.</h2>
-          <p>
-            Studio mean의 사진과 영상은 조용한 편이지만, 준비 과정은 느슨하지 않습니다. 촬영 목적, 동선, 사용처, 납품 방식을 먼저 맞춘 뒤 현장에서는 편안하게 집중할 수 있도록 안내합니다.
-          </p>
-          <p class="eyebrow" style="margin-top:2.2rem">작가 소개</p>
-          <p>
-            열세 살 무렵, 취미로 사진을 찍기 시작했습니다. 어느 순간 사진은 제 삶의 일부가 되었고, 소중한 사람들의 모습을 제대로 담고 싶다는 마음에 본격적으로 사진을 배웠습니다. 지금도 많은 분들을 만나며, 오늘 이 순간의 모습을 꾸밈없이 진솔하게 남기고 싶습니다.
-          </p>
-        </div>
-        <div class="about-notes">
-          <div class="note-card">
-            <span class="meta-label">포트폴리오</span>
-            <strong>프로필 · 가족사진 · 스튜디오 · 웨딩 · 기업행사 · 브랜드 콘텐츠</strong>
-          </div>
-          <div class="note-card">
-            <span class="meta-label">문의 채널</span>
-            <strong>문의 폼 · 이메일 · 인스타그램 · 한국 기업 문의</strong>
-          </div>
-          <div class="note-card">
-            <span class="meta-label">더 보기</span>
-            <strong><a href="./about/">스튜디오 소개 보기</a></strong>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <footer class="site-footer">
-      <div class="footer-brand">
-        <img src="../studio-mean-logo.svg" alt="Studio mean" class="footer-logo" width="160" height="48">
-        <p>Photography & Film · Oberursel / Frankfurt am Main</p>
+<main>
+  <section class="wall" id="gallery">
+    <div class="track" id="track" tabindex="0" role="region" aria-label="최근 작업">
+      <div class="panel">
+        <h1>나다운 사진을 찍습니다.</h1>
+        <p>오버우어젤 스튜디오와 프랑크푸르트 야외에서 가족사진, 프로필, 여권 사진을 찍습니다. 한국어, 독일어, 영어로 상담하고 촬영합니다.</p>
+        <div class="acts"><a class="btn" href="https://booking.studio-mean.com/?lang=ko">예약하기</a><a class="lk" href="#prices">가격 보기</a></div>
       </div>
-      <div class="footer-links">
-        <a href="./about/">소개</a>
-        <a href="./contact/">문의</a>
-        <a href="../impressum/">Impressum</a>
-        <a href="../datenschutz/">Datenschutz</a>
-        <a href="https://www.instagram.com/studio_mean/" target="_blank" rel="noopener">Instagram</a>
-        <a href="https://booking.studio-mean.com/?lang=ko" target="_blank" rel="noopener">예약</a>
-        <a href="../">Deutsch</a>
-        <a href="../en/">English</a>
-      </div>
-    </footer>
-  </div>
+      <ul class="hangs" id="hangs">
+          <li class="hang" data-s="260923_45f98c" data-f="pair out all" style="--r:0.6667;--h:71;--y:7;--g:7;--m:1.00;--n:0"><button type="button" class="print"><img fetchpriority="high" src="../assets/gallery/1440/sm_260923_45f98c_01.jpg" srcset="../assets/gallery/640/sm_260923_45f98c_01.jpg 427w, ../assets/gallery/1440/sm_260923_45f98c_01.jpg 960w" sizes="(max-width: 899px) 60vw, 350px" width="960" height="1440" alt="커플 스냅, 프랑크푸르트 뢰머, 2026년 9월" draggable="false"></button><p class="label" aria-hidden="true"><b>커플 스냅</b><span>프랑크푸르트 뢰머, 2026년 9월</span></p></li>
+          <li class="hang" data-s="261014_b2f07f" data-f="face all" style="--r:0.6667;--h:50;--y:21;--g:6;--m:1.19;--n:1"><button type="button" class="print"><img src="../assets/gallery/1440/sm_261014_b2f07f_01.jpg" srcset="../assets/gallery/640/sm_261014_b2f07f_01.jpg 427w, ../assets/gallery/1440/sm_261014_b2f07f_01.jpg 960w" sizes="(max-width: 899px) 60vw, 247px" width="960" height="1440" alt="비즈니스 프로필, 스튜디오, 2026년 10월" draggable="false"></button><p class="label" aria-hidden="true"><b>비즈니스 프로필</b><span>스튜디오, 2026년 10월</span></p></li>
+          <li class="hang" data-s="260905_da32cf" data-f="fam pair all" style="--r:0.6667;--h:60;--y:6;--g:8;--m:.88;--n:2"><button type="button" class="print"><img src="../assets/gallery/1440/sm_260905_da32cf_02.jpg" srcset="../assets/gallery/640/sm_260905_da32cf_02.jpg 427w, ../assets/gallery/1440/sm_260905_da32cf_02.jpg 960w" sizes="(max-width: 899px) 60vw, 296px" width="960" height="1440" alt="반려견과 함께, 스튜디오, 2026년 9월" draggable="false"></button><p class="label" aria-hidden="true"><b>반려견과 함께</b><span>스튜디오, 2026년 9월</span></p></li>
+      </ul>
+    </div>
+    <div class="floor">
+      <h2>최근 작업</h2>
+      <div class="filters" id="filters" role="radiogroup" aria-label="최근 작업"><button type="button" role="radio" aria-checked="true" tabindex="0" data-f="all">전체<svg class="ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M13 64C3 32 34 5 61 7c31 2 40 29 32 54-8 26-47 37-71 25C2 77 1 46 17 27 24 18 35 12 49 10"/></svg></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-f="face">프로필</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-f="fam">가족</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-f="baby">아기·아이</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-f="pair">커플·웨딩</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-f="out">야외</button></div>
+      <p class="tap">사진을 누르면 그 촬영의 다른 사진도 볼 수 있습니다.</p>
+      <div class="arrows"><button type="button" id="wStop" aria-label="사진 자동 전환 멈추기" title="사진 자동 전환 멈추기" data-stop="사진 자동 전환 멈추기" data-play="사진 자동 전환 다시 켜기"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ps" d="M9 6v12M15 6v12"/><path class="pl" d="M8.500 6 18 12l-9.500 6z"/></svg></button><button type="button" id="wPrev" aria-label="이전"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5 8 12l6.500 7"/></svg></button><button type="button" id="wNext" aria-label="다음"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 5 16 12l-6.500 7"/></svg></button></div>
+    </div>
+  </section>
 
-  <div id="lightbox" class="lightbox" aria-hidden="true">
-    <button id="lightboxClose" class="lightbox-close" type="button" aria-label="Close">Close</button>
-    <button id="lightboxPrev" class="lightbox-nav lightbox-prev" type="button" aria-label="Previous">‹</button>
-    <figure class="lightbox-figure">
-      <img id="lightboxImage" src="" alt="" class="lightbox-image">
-      <figcaption id="lightboxCaption" class="lightbox-caption"></figcaption>
-    </figure>
-    <button id="lightboxNext" class="lightbox-nav lightbox-next" type="button" aria-label="Next">›</button>
-  </div>
+  <section class="sec two" id="prices">
+    <div>
+      <h2>촬영 종류와 가격</h2>
+      <ul class="kinds">
+        <li><a href="./passport-photo/" data-kind="pass"><span class="tn mmt" aria-hidden="true">35 × 45<br>mm</span><span class="n">여권·비자 사진</span><span class="f">15분, 사진은 그 자리에서 드립니다</span><span class="p">€30</span></a></li>
+        <li><a href="./bewerbungsfoto/" data-kind="cp"><span class="tn chips" aria-hidden="true"></span><span class="n">컬러프로필</span><span class="f">30분, 보정본 1장과 인화물을 그 자리에서 드립니다<span class="n26">, 2027년 1월 1일부터 예약 가능</span></span><span class="p">€49</span></a></li>
+        <li><a href="./bewerbungsfoto/" data-kind="prof"><span class="tn" aria-hidden="true"><img loading="lazy" src="../assets/gallery/640/sm_250108_35304f_01.jpg" srcset="../assets/gallery/640/sm_250108_35304f_01.jpg 427w, ../assets/gallery/1440/sm_250108_35304f_01.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span class="n">프로필 사진</span><span class="f">15~60분, 보정본 2~4장</span><span class="p"><span class="n27">€65부터</span><span class="n26">€55부터</span></span></a></li>
+        <li><a href="./familienfotos/" data-kind="baby"><span class="tn" aria-hidden="true"><img loading="lazy" src="../assets/gallery/640/sm_260625_8e2d87_04.jpg" srcset="../assets/gallery/640/sm_260625_8e2d87_04.jpg 427w, ../assets/gallery/1440/sm_260625_8e2d87_04.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span class="n">백일·돌 사진</span><span class="f">45~60분, 상차림과 아기 한복 포함<span class="n26">, 2027년 1월 1일부터 예약 가능</span></span><span class="p">€150부터</span></a></li>
+        <li><a href="./familienfotos/" data-kind="fam"><span class="tn" aria-hidden="true"><img loading="lazy" src="../assets/gallery/640/sm_260724_1a5419_02.jpg" srcset="../assets/gallery/640/sm_260724_1a5419_02.jpg 427w, ../assets/gallery/1440/sm_260724_1a5419_02.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span class="n">가족·커플 사진</span><span class="f">30~90분, 보정본 3~7장</span><span class="p">€170부터</span></a></li>
+        <li><a href="./familienfotos/" data-kind="sib"><span class="tn" aria-hidden="true"><img loading="lazy" src="../assets/gallery/640/sm_260530_0b9a01_02.jpg" srcset="../assets/gallery/640/sm_260530_0b9a01_02.jpg 427w, ../assets/gallery/1440/sm_260530_0b9a01_02.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span class="n">형제·자매 사진</span><span class="f">45분, 만 2~13세 아이 2~3명</span><span class="p">€180</span></a></li>
+        <li><a href="./frankfurt-snap/" data-kind="snap"><span class="tn" aria-hidden="true"><img loading="lazy" src="../assets/gallery/640/sm_260830_288406_04.jpg" srcset="../assets/gallery/640/sm_260830_288406_04.jpg 427w, ../assets/gallery/1440/sm_260830_288406_04.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span class="n">야외·홈스냅</span><span class="f">30분~2시간, 보정본 7~20장</span><span class="p">€150부터</span></a></li>
+        <li><a href="./germany-wedding/" data-kind="pre"><span class="tn" aria-hidden="true"><img loading="lazy" src="../assets/gallery/640/sm_260923_45f98c_02.jpg" srcset="../assets/gallery/640/sm_260923_45f98c_02.jpg 427w, ../assets/gallery/1440/sm_260923_45f98c_02.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span class="n">프리웨딩</span><span class="f">4~6시간, 보정본 30~40장</span><span class="p">€650부터</span></a></li>
+        <li><a href="./germany-wedding/" data-kind="civil"><span class="tn" aria-hidden="true"><img loading="lazy" src="../assets/gallery/640/sm_250502_a22cee_02.jpg" srcset="../assets/gallery/640/sm_250502_a22cee_02.jpg 427w, ../assets/gallery/1440/sm_250502_a22cee_02.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span class="n">암트 결혼식·가족 행사</span><span class="f">1시간 30분 또는 2시간, 보정본 15장</span><span class="p">€350부터</span></a></li>
+        <li><a href="./contact/" data-kind="team"><span class="tn" aria-hidden="true"><img loading="lazy" src="../assets/gallery/640/sm_261014_b2f07f_01.jpg" srcset="../assets/gallery/640/sm_261014_b2f07f_01.jpg 427w, ../assets/gallery/1440/sm_261014_b2f07f_01.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span class="n">기업·단체</span><span class="f">1~2영업일 안에 견적을 보내 드립니다</span><span class="p">견적 문의</span></a></li>
+      </ul>
+      <p class="fine">모든 가격에 부가세가 포함되어 있습니다. 토요일 야외 촬영 추가 요금은 €20~40입니다. 출장비는 편도 거리 기준으로 30km까지 무료, 60km까지 €30, 100km까지 €70입니다.</p>
+    </div>
+    <div class="side" id="side" data-k="prof" aria-hidden="true"><div class="hang fix"><div class="print"><img loading="lazy" src="../assets/gallery/640/sm_250108_35304f_01.jpg" srcset="../assets/gallery/640/sm_250108_35304f_01.jpg 427w, ../assets/gallery/1440/sm_250108_35304f_01.jpg 960w" sizes="440px" width="960" height="1440" alt=""></div><p class="label"><b>프로필 사진</b></p></div></div>
+  </section>
 
-  <script src="../portfolio.min.js?v=1c58ac6355" defer></script>
+  <section class="sec when" id="when">
+    <h2>사진은 언제 받나요?</h2>
+    <p class="lead">원본 전체는 촬영 후 7일 안에, 보정본은 사진을 고르신 뒤 2~3주 안에 보내 드립니다. 촬영일을 고르시면 사진을 받으실 날짜를 바로 확인하실 수 있습니다.</p>
+    <div class="days" id="days" role="radiogroup" aria-label="촬영"></div>
+    <ol class="cols">
+      <li><h3>촬영</h3><p class="d" id="d0"></p><div class="vis one"><img loading="lazy" src="../assets/gallery/640/sm_260923_45f98c_01.jpg" srcset="../assets/gallery/640/sm_260923_45f98c_01.jpg 427w, ../assets/gallery/1440/sm_260923_45f98c_01.jpg 960w" sizes="98px" width="960" height="1440" alt=""></div></li>
+      <li><h3>원본 전체</h3><p class="d" id="d1">촬영 후 7일 안에</p><p class="s">이메일로 다운로드 링크를 보내 드립니다.</p><div class="vis sheet"><span><img loading="lazy" src="../assets/gallery/640/sm_260923_45f98c_01.jpg" srcset="../assets/gallery/640/sm_260923_45f98c_01.jpg 427w, ../assets/gallery/1440/sm_260923_45f98c_01.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span><img loading="lazy" src="../assets/gallery/640/sm_260923_45f98c_02.jpg" srcset="../assets/gallery/640/sm_260923_45f98c_02.jpg 427w, ../assets/gallery/1440/sm_260923_45f98c_02.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span><img loading="lazy" src="../assets/gallery/640/sm_260923_45f98c_03.jpg" srcset="../assets/gallery/640/sm_260923_45f98c_03.jpg 427w, ../assets/gallery/1440/sm_260923_45f98c_03.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span><img loading="lazy" src="../assets/gallery/640/sm_260923_45f98c_04.jpg" srcset="../assets/gallery/640/sm_260923_45f98c_04.jpg 427w, ../assets/gallery/1440/sm_260923_45f98c_04.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span></div></li>
+      <li class="you"><h3>사진 고르기</h3><p class="d" id="d2">편하실 때</p><p class="s">보정할 사진을 직접 고르시면 됩니다.</p><div class="vis sheet"><span><img loading="lazy" src="../assets/gallery/640/sm_260923_45f98c_01.jpg" srcset="../assets/gallery/640/sm_260923_45f98c_01.jpg 427w, ../assets/gallery/1440/sm_260923_45f98c_01.jpg 960w" sizes="56px" width="960" height="1440" alt=""><svg class="ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M13 64C3 32 34 5 61 7c31 2 40 29 32 54-8 26-47 37-71 25C2 77 1 46 17 27 24 18 35 12 49 10"/></svg></span><span><img loading="lazy" src="../assets/gallery/640/sm_260923_45f98c_02.jpg" srcset="../assets/gallery/640/sm_260923_45f98c_02.jpg 427w, ../assets/gallery/1440/sm_260923_45f98c_02.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span><img loading="lazy" src="../assets/gallery/640/sm_260923_45f98c_03.jpg" srcset="../assets/gallery/640/sm_260923_45f98c_03.jpg 427w, ../assets/gallery/1440/sm_260923_45f98c_03.jpg 960w" sizes="56px" width="960" height="1440" alt=""></span><span><img loading="lazy" src="../assets/gallery/640/sm_260923_45f98c_04.jpg" srcset="../assets/gallery/640/sm_260923_45f98c_04.jpg 427w, ../assets/gallery/1440/sm_260923_45f98c_04.jpg 960w" sizes="56px" width="960" height="1440" alt=""><svg class="ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M13 64C3 32 34 5 61 7c31 2 40 29 32 54-8 26-47 37-71 25C2 77 1 46 17 27 24 18 35 12 49 10"/></svg></span></div></li>
+      <li><h3>보정본</h3><p class="d" id="d3">고르신 뒤 2~3주</p><div class="vis last"><span><img loading="lazy" src="../assets/gallery/640/sm_260923_45f98c_01.jpg" srcset="../assets/gallery/640/sm_260923_45f98c_01.jpg 427w, ../assets/gallery/1440/sm_260923_45f98c_01.jpg 960w" sizes="98px" width="960" height="1440" alt=""></span><span><img loading="lazy" src="../assets/gallery/640/sm_260923_45f98c_04.jpg" srcset="../assets/gallery/640/sm_260923_45f98c_04.jpg 427w, ../assets/gallery/1440/sm_260923_45f98c_04.jpg 960w" sizes="98px" width="960" height="1440" alt=""></span></div></li>
+    </ol>
+    <div class="scale"><svg class="leads" id="leads" aria-hidden="true"></svg>
+    <div class="axis" id="axis"><div id="marks" aria-hidden="true"></div><input type="range" id="wait" min="0" max="21" step="1" value="3" aria-label="사진 고르기"></div>
+    <p class="s drag">사진을 천천히 고르고 싶으시면 파란 원을 옆으로 밀어 보세요.</p></div>
+    <label class="fast"><input type="checkbox" id="fast"><span><b>급행</b> 원본은 촬영 후 3일 안에, 보정본은 사진을 고르신 뒤 3일 안에 보내 드립니다. 상품 가격의 20%가 추가됩니다.</span></label>
+    <p class="fine">받는 날이 일요일, 월요일, 공휴일이면 다음 영업일에 드립니다. 여권 사진은 촬영 후 그 자리에서 드립니다.</p>
+  </section>
+
+  <section class="sec two bgs">
+    <div>
+      <h2>어떤 배경으로 찍을까요?</h2>
+      <p class="lead">스튜디오에는 여러 색의 배경지가 걸려 있습니다. 원하는 색을 눌러 내려 보세요.</p>
+      <div class="rolls" id="rolls" role="radiogroup" aria-label="어떤 배경으로 찍을까요?"><button type="button" role="radio" aria-checked="true" tabindex="0" data-p="sm_261014_b2f07f_01"><i style="--c:#757471"></i>그레이<svg class="ring" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M13 64C3 32 34 5 61 7c31 2 40 29 32 54-8 26-47 37-71 25C2 77 1 46 17 27 24 18 35 12 49 10"/></svg></button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-p="sm_260905_da32cf_03"><i style="--c:#e6b9ca"></i>핑크</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-p="sm_261127_b1efaa_01"><i style="--c:#c4b29c"></i>베이지</button><button type="button" role="radio" aria-checked="false" tabindex="-1" data-p="sm_260714_7c1861_02"><i style="--c:#e7e7e9"></i>화이트</button></div>
+      <p class="fine">배경색은 예약하신 뒤 간단한 설문에서 고르시면 됩니다.</p>
+    </div>
+    <div class="stage" id="stage" style="--c:#757471"><div class="paper" style="background:#757471"><img loading="lazy" src="../assets/gallery/640/sm_261014_b2f07f_01.jpg" srcset="../assets/gallery/640/sm_261014_b2f07f_01.jpg 427w, ../assets/gallery/1440/sm_261014_b2f07f_01.jpg 960w" sizes="(max-width: 899px) 82vw, 440px" width="960" height="1440" alt=""></div></div>
+  </section>
+
+  <section class="sec two firm" id="firm">
+    <div>
+      <h2>기업·단체 촬영</h2>
+      <p class="lead">임직원 프로필, 컨퍼런스, 전시회, 인터뷰, 짧은 홍보 영상을 촬영합니다. 스튜디오는 물론 회사나 행사장으로도 찾아갑니다.</p>
+      <a class="btn" href="./contact/">견적 문의하기</a>
+    </div>
+    <dl class="sheetp"><div><dt>견적</dt><dd>1~2영업일 안에 보내 드립니다</dd></div><div><dt>사진과 영상</dt><dd>한 스튜디오에서 함께 진행합니다</dd></div><div><dt>촬영 지역</dt><dd>프랑크푸르트와 라인마인, 독일 전역. 유럽은 협의해 진행합니다</dd></div><div><dt>언어</dt><dd>한국어, 독일어, 영어. 본사와의 소통도 한국어로 가능합니다</dd></div></dl>
+  </section>
+
+  <section class="sec two who">
+    <h2>누가 촬영하나요?</h2>
+    <div><p>열세 살 무렵, 취미로 사진을 찍기 시작했습니다. 어느 순간 사진은 제 삶의 일부가 되었고, 소중한 사람들의 모습을 제대로 담고 싶어 본격적으로 배웠습니다.</p><p>지금도 많은 분들을 만나며, 오늘 이 순간의 모습을 꾸밈없이 남기고 싶습니다.</p><p>Taewoong Min</p><a class="lk" href="./about/">스튜디오 소개 보기</a></div>
+  </section>
+
+  <section class="sec visit" id="visit">
+    <h2>오시는 길</h2>
+    <div class="way" id="way"><svg viewBox="0 0 1120 330" role="img" aria-label="U3 Oberursel Stadtmitte, 걸어서 7분, 입구, 스튜디오, 2층"><path class="gr" d="M0 292H1120"/>
+      <g><rect x="60" y="204" width="54" height="54" rx="4"/><text x="87" y="238" text-anchor="middle" class="u">U3</text><path d="M87 258v34"/><text x="40" y="184">U3 Oberursel Stadtmitte</text></g>
+      <text x="372" y="272" class="q lg">걸어서 7분</text><text x="606" y="250" class="q sm">걸어서 7분</text>
+      <g><path d="M720 292V34h340v258"/><path d="M720 164h232M1012 164h48"/><rect x="742" y="182" width="176" height="34"/><text x="830" y="205" text-anchor="middle">ALIN / Das Boots</text><path d="M770 292v-58h42v58"/><text x="826" y="252" class="q">입구</text><path d="M880 292h14v-16h14v-16h14v-16h14v-16h14v-16h14v-16h14v-16h14v-16"/><text x="742" y="60">스튜디오, 2층</text></g>
+      <g class="fr"><path d="M786 74v14M834 74v8M886 74v18M720 74h232"/><rect x="772" y="88" width="28" height="42"/><rect x="818" y="82" width="32" height="48"/><rect x="872" y="92" width="28" height="38"/></g>
+      <path id="wayPath" class="pa" d="M100 292H791V288H884L1000 156H912"/><circle class="me" r="7" cx="912" cy="154"/></svg></div>
+    <button type="button" class="lk" id="again">가는 길 다시 보기</button>
+    <dl class="facts"><div><dt>주소</dt><dd>Holzweg-Passage 3, 61440 Oberursel (Taunus). ALIN / Das Boots 간판 아래로 들어와 계단으로 한 층 올라오시면 됩니다.</dd></div><div><dt>대중교통</dt><dd>U3 Oberursel Stadtmitte 역에서 걸어서 7분, Oberursel 역(S5, U3)에서 11분 걸립니다.</dd></div><div><dt>주차</dt><dd>전용 주차장은 없습니다. 근처에 City Parkhaus, Parkhaus Altstadt, Rathausparkplatz가 있습니다.</dd></div><div><dt>영업시간</dt><dd>화~금 9:30–13:00, 15:30–18:00, 토 9:00–16:00. 예약제로 운영합니다. 야외 촬영, 웨딩, 행사는 영업시간 외에도 협의해 촬영합니다.</dd></div><div><dt>연락처</dt><dd><a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a>, <a href="tel:+4917660939400">+49 176 6093 9400</a>. <a href="https://wa.me/4917660939400" target="_blank" rel="noopener">WhatsApp</a>으로도 연락하실 수 있습니다.</dd></div><div><dt>지도</dt><dd><a href="https://maps.app.goo.gl/pVtCh1R4WWGUMfD67" target="_blank" rel="noopener">Google 지도에서 보기</a></dd></div></dl>
+  </section>
+
+  <section class="sec two faq">
+    <h2>자주 묻는 질문</h2>
+    <div><details open><summary>독일 관청에 낼 여권 사진도 찍을 수 있나요?</summary><p>네. 사진은 보안 서버에 저장되고, QR 코드가 인쇄된 종이를 드립니다. 관청에서 이 코드로 사진을 불러옵니다. 한국 여권 사진은 8장을 인화해 드립니다.</p></details><details><summary>결제는 어떻게 하나요?</summary><p>100유로까지는 촬영 당일 카드나 현금으로 결제합니다. 100유로가 넘으면 계약금 50유로를 먼저 이체하고, 잔금은 촬영 당일에 결제합니다. 프리웨딩 계약금은 20%입니다.</p></details><details><summary>예약을 취소하면 계약금을 돌려받을 수 있나요?</summary><p>촬영 30일 전까지는 전액, 8일 전까지는 절반, 2일 전까지는 25%를 돌려드립니다. 프리웨딩은 기준이 다릅니다.</p></details><details><summary>보정본을 더 받을 수 있나요?</summary><p>네. 한 장에 <span class="n27">€15</span><span class="n26">€10</span>입니다. 사진을 고르실 때 추가하시면 됩니다.</p></details></div>
+  </section>
+</main>
+
+<dialog id="shot" aria-labelledby="shotName">
+  <div class="big"><img id="shotImg" alt=""></div>
+  <div class="info">
+    <h2 id="shotName"></h2><p id="shotWhere"></p>
+    <div id="shotMore"><h3>같은 촬영에서 찍은 사진</h3><div class="thumbs" id="thumbs"></div></div>
+    <div class="cost" id="shotCost"></div>
+    <a class="btn" id="shotBook" href="https://booking.studio-mean.com/?lang=ko">이런 느낌으로 예약하기</a>
+    <button type="button" class="lk" id="shotClose">갤러리로 돌아가기</button>
+  </div>
+</dialog>
+
+<footer class="foot">
+  <div><img src="../studio-mean-logo.svg" alt="Studio mean" width="150" height="49" loading="lazy"><p>Holzweg-Passage 3<br>61440 Oberursel (Taunus)</p></div>
+  <nav aria-label="촬영 안내"><a href="./passport-photo/">여권·비자 사진</a><a href="./bewerbungsfoto/">프로필 사진</a><a href="./familienfotos/">가족·아이 사진</a><a href="./frankfurt-snap/">야외 스냅</a><a href="./germany-wedding/">웨딩·프리웨딩</a></nav>
+  <nav aria-label="Studio mean"><a href="./about/">스튜디오 소개</a><a href="./contact/">문의와 오시는 길</a><a href="https://www.instagram.com/studio_mean/" target="_blank" rel="noopener">Instagram</a><a href="https://wa.me/4917660939400" target="_blank" rel="noopener">WhatsApp</a></nav>
+  <nav aria-label="법적 고지"><a href="../impressum/" lang="de">Impressum</a><a href="../datenschutz/" lang="de">Datenschutz</a><a href="https://booking.studio-mean.com/widerruf/?lang=ko">계약 철회</a></nav>
+</footer>
+<a class="call" href="https://booking.studio-mean.com/?lang=ko"><span>화요일~토요일<b>예약제로 운영합니다</b></span><i class="btn">예약하기</i></a>
+<script src="../portfolio.min.js?v=99bdb2fba4" defer></script>
 </body>
 </html>
