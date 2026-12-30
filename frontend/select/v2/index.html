@@ -13,14 +13,14 @@
   <link rel="dns-prefetch" href="https://script.google.com">
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <link rel="dns-prefetch" href="https://script.googleusercontent.com">
-  <link rel="preload" href="./select.min.css?v=25da33de3d" as="style">
+  <link rel="preload" href="./select.min.css?v=cb05238d49" as="style">
   <link rel="icon" href="../studio-mean-logo.svg" type="image/svg+xml">
   <meta name="description" content="Studio mean - Photo selection and print order page for delivered shoots.">
   <meta property="og:title" content="Studio mean Select">
   <meta property="og:description" content="Retouch and print selection for your Studio mean shoot">
   <meta property="og:image" content="https://booking.studio-mean.com/studio-mean-logo.png">
   <meta property="og:type" content="website">
-  <link rel="stylesheet" href="./select.min.css?v=25da33de3d">
+  <link rel="stylesheet" href="./select.min.css?v=cb05238d49">
   <script src="/site-analytics.js?v=91301f4520"></script>
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHP3VVZ6GN"></script>
 </head>
@@ -78,21 +78,24 @@
         <div id="reprintIntroBox" class="detail-box hidden"><div class="guide-copy" data-i18n="reprintIntro">이전 촬영본에서 인화만 추가로 주문하시는 페이지입니다.</div></div>
         <div id="sessionSummary" class="summary-grid"></div>
         <div id="packageSummary" class="detail-box"></div>
+        <div class="nav-row single">
+          <button id="startBtn" class="primary-btn" type="button" data-i18n="startBtn">셀렉 시작하기 →</button>
+        </div>
         <a id="driveLink" class="drive-btn hidden" target="_blank" rel="noopener noreferrer" data-i18n="driveLink">촬영 사진 보기 (Google Drive)</a>
 
-        <div class="detail-box process-guide">
-          <div class="detail-title" data-i18n="processGuideTitle">셀렉 진행 순서 안내</div>
+        <details class="detail-box fold process-guide">
+          <summary data-i18n="processGuideTitle">셀렉 진행 순서 안내</summary>
           <ol class="process-steps">
-            <li data-i18n-html="process1Html"><b>1차 셀렉 (별점 분류)</b> — 드라이브에 업로드된 모든 사진을 둘러보며 <b>별 1개~5개</b>로 분류해 주세요. 마우스를 올리면 큰 화면으로 미리볼 수 있고, 키보드 숫자키(1~5)로 빠르게 별점을 줄 수 있습니다.</li>
+            <li><span class="for-mouse" data-i18n-html="process1Html"><b>1차 셀렉 (별점 분류)</b> — 드라이브에 업로드된 모든 사진을 둘러보며 <b>별 1개~5개</b>로 분류해 주세요. 마우스를 올리면 큰 화면으로 미리볼 수 있고, 키보드 숫자키(1~5)로 빠르게 별점을 줄 수 있습니다.</span><span class="for-touch" data-i18n-html="process1TouchHtml"></span></li>
             <li data-i18n-html="process2Html"><b>보정 사진 선택</b> — 별점을 준 사진들이 보정 목록에 자동으로 채워집니다. 기본 포함 장수까지는 무료, <b>기본 장수 이후</b>는 추가 보정 비용이 자동 계산됩니다. 사진별 <b>보정 요청사항</b>을 적어 주세요.</li>
             <li data-i18n-html="process3Html"><b>출력 선택</b> — 출력할 사진을 고릅니다. <b>보정과 다른 사진</b>도 출력할 수 있고, 상품 기본 제공 출력물 수량까지는 무료, 넘는 만큼만 요금이 붙습니다.</li>
             <li data-i18n-html="process4Html"><b>최종 확인 &amp; 수령 방식</b> — 지금까지 고른 내용을 마지막으로 확인하고, <b>스튜디오 픽업</b> 또는 <b>우편 수령</b>을 선택한 후 제출하시면 끝입니다.</li>
           </ol>
           <div class="guide-copy soft-note" data-i18n-html="processNoteHtml">모든 단계는 <b>언제든 이전으로 돌아가 수정</b>할 수 있으니 편하게 진행하셔도 됩니다. 제출 이후에도 마감일 전까지는 수정이 가능합니다.</div>
-        </div>
+        </details>
 
-        <div class="detail-box guide-correction">
-          <div class="detail-title" data-i18n="guideCorrTitle">보정 요청 작성 방법</div>
+        <details class="detail-box fold guide-correction">
+          <summary data-i18n="guideCorrTitle">보정 요청 작성 방법</summary>
           <div class="guide-copy" data-i18n-html="guideCorrLeadHtml">보다 정확한 보정을 위해, 요청은 <b>가능한 한 구체적으로</b> 작성해 주세요. 아래 예시를 참고하시면 좋습니다.</div>
           <div class="guide-examples">
             <div class="guide-ex bad">
@@ -115,20 +118,17 @@
             또한 <b>이름 · 날짜 · 짧은 문구</b> 등의 레터링 및 텍스트 디자인은 <b>무료로 제공</b>됩니다.<br>
             원하시는 문구가 있으시면, 보정 요청과 함께 <b>정확한 표기(한글/영문/대소문자 포함)</b>로 보내주세요.
           </div>
-        </div>
+        </details>
 
         <div id="retouchScopeBox" class="detail-box guide-correction hidden"></div>
 
-        <div class="nav-row single">
-          <button id="startBtn" class="primary-btn" type="button" data-i18n="startBtn">셀렉 시작하기 →</button>
-        </div>
       </section>
 
       <!-- ========================= STEP 1: 갤러리 1차 셀렉 ========================= -->
       <section class="panel step-panel" data-step="1">
         <div class="panel-head">
           <h2 data-i18n="s1Title">1차 셀렉 — 별점으로 사진 분류</h2>
-          <p data-i18n-html="s1CopyHtml">사진 위에 마우스를 올리면 <b>큰 화면으로 미리보기</b>가 나타납니다. 사진을 클릭하거나 키보드 숫자키(<b>1~5</b>)로 별점을 주세요. <b>0</b>을 누르면 별점이 해제됩니다. 별점을 준 사진은 다음 단계에서 자동으로 보정 목록에 담깁니다.</p>
+          <p><span class="for-mouse" data-i18n-html="s1CopyHtml">사진 위에 마우스를 올리면 <b>큰 화면으로 미리보기</b>가 나타납니다. 사진을 클릭하거나 키보드 숫자키(<b>1~5</b>)로 별점을 주세요. <b>0</b>을 누르면 별점이 해제됩니다. 별점을 준 사진은 다음 단계에서 자동으로 보정 목록에 담깁니다.</span><span class="for-touch" data-i18n-html="s1TouchHtml"></span></p>
         </div>
 
         <div id="marketingBox" class="detail-box marketing-box">
@@ -146,8 +146,8 @@
           </div>
         </div>
 
-        <div class="detail-box gallery-tips">
-          <div class="detail-title" data-i18n="starTipsTitle">평점 기준 안내</div>
+        <details class="detail-box fold gallery-tips">
+          <summary data-i18n="starTipsTitle">평점 기준 안내</summary>
           <ul class="star-legend">
             <li><span class="star-chip" data-i18n="star5">5점</span> <span data-i18n="star5Desc">꼭 보정받고 싶은 사진 (베스트 컷)</span></li>
             <li><span class="star-chip" data-i18n="star4">4점</span> <span data-i18n="star4Desc">마음에 드는 사진 (보정 우선순위 높음)</span></li>
@@ -155,14 +155,14 @@
             <li><span class="star-chip" data-i18n="star2">2점</span> <span data-i18n="star2Desc">다시 한번 고민할 사진</span></li>
             <li><span class="star-chip" data-i18n="star1">1점</span> <span data-i18n="star1Desc">가볍게 표시만 해둔 사진</span></li>
           </ul>
-          <div class="guide-copy soft-note" data-i18n-html="shortcutNoteHtml">
+          <div class="guide-copy soft-note for-mouse-block" data-i18n-html="shortcutNoteHtml">
             <b>키보드 단축키:</b> <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> 평점 부여 · <kbd>0</kbd> 평점 해제 · <kbd>←</kbd> <kbd>→</kbd> 이전/다음 사진 이동 · <kbd>Space</kbd> 크게 보기
           </div>
-        </div>
+        </details>
 
         <div class="gallery-stage-toolbar">
           <button type="button" id="gallerySelectDownloadAllBtn" class="ghost-btn" data-i18n="downloadAllBtn">전체 다운로드 (Drive ZIP)</button>
-          <button type="button" id="galleryStarredListBtn" class="ghost-btn" data-i18n="starredListBtn">⭐ 찜 목록 저장 (파일명)</button>
+          <button type="button" id="galleryStarredListBtn" class="ghost-btn" data-i18n="starredListBtn">찜 목록 저장 (파일명)</button>
           <input type="search" id="gallerySearch" placeholder="파일명 검색 (예: 0023)" class="gallery-search" data-i18n-attr="placeholder:searchPlaceholder">
           <span class="gallery-status-group">
             <span id="galleryStatus" class="gallery-status"></span>
@@ -210,9 +210,24 @@
           </div>
           <div id="extraCost" class="counter-price"></div>
         </div>
+        <button id="pickRetouchBtn" type="button" class="primary-btn" style="width:100%;margin-bottom:8px;" data-i18n="pickRetouchBtn">찜 목록에서 보정할 사진 고르기</button>
 
-        <div class="detail-box guide-correction">
-          <div class="detail-title" data-i18n="guideEx2Title">보정 요청 작성 예시 (다시 확인)</div>
+        <!-- 보정 방향 설문(세션당 1회, 1~5 · 3=표준) — 2026-10-15. 축·선택지는 i18n 에서, 행은 renderSurvey 가 그린다 -->
+        <div id="surveyBox" class="detail-box survey-box">
+          <div class="detail-title" data-i18n="surveyTitle">보정 방향 (전체에 한 번)</div>
+          <p class="survey-copy" data-i18n="surveyCopy">숫자 하나로 전체 방향을 알려 주세요. 3이 스튜디오 표준입니다. 사진별 세부 요청은 아래 목록에 적고, 위치는 사진에 표시해 주세요.</p>
+          <div id="surveyAxes" class="survey-axes"></div>
+          <div class="survey-label" data-i18n="surveyKeepTitle">지켜 주셨으면 하는 것 (선택)</div>
+          <div id="surveyKeep" class="survey-chips"></div>
+          <input id="surveyNote" class="survey-note" type="text" maxlength="120" autocomplete="off">
+        </div>
+        <div id="serviceCutBox" class="service-cut-box hidden"></div>
+        <div id="retouchScopeBox2" class="retouch-scope-box hidden"></div>
+        <div id="photoList" class="list-wrap"></div>
+        <div id="photocardBox" class="detail-box photocard-select-box hidden"></div>
+        <button id="addPhotoBtn" type="button" class="ghost-btn"><span data-i18n="addPhotoBtn">＋ 사진 항목 직접 추가</span> <small style="font-weight:400;" data-i18n="addPhotoBtnNote">(기본 장수 초과 시 유료)</small></button>
+        <details class="detail-box fold guide-correction">
+          <summary data-i18n="guideEx2Title">보정 요청 작성 예시 (다시 확인)</summary>
           <div class="guide-examples">
             <div class="guide-ex bad">
               <div class="guide-ex-head" data-i18n="guideBad2Head">모호한 예시</div>
@@ -233,23 +248,8 @@
           <div class="guide-copy lettering-note" data-i18n-html="letteringNote2Html">
             이름 · 날짜 · 짧은 문구 등의 <b>레터링 / 텍스트 디자인은 무료로 제공</b>됩니다. 원하시는 문구가 있으시면 <b>정확한 표기(한글/영문/대소문자 포함)</b>로 함께 적어주세요.
           </div>
-        </div>
+        </details>
 
-        <!-- 보정 방향 설문(세션당 1회, 1~5 · 3=표준) — 2026-10-15. 축·선택지는 i18n 에서, 행은 renderSurvey 가 그린다 -->
-        <div id="surveyBox" class="detail-box survey-box">
-          <div class="detail-title" data-i18n="surveyTitle">보정 방향 (전체에 한 번)</div>
-          <p class="survey-copy" data-i18n="surveyCopy">숫자 하나로 전체 방향을 알려 주세요. 3이 스튜디오 표준입니다. 사진별 세부 요청은 아래 목록에 적고, 위치는 사진에 표시해 주세요.</p>
-          <div id="surveyAxes" class="survey-axes"></div>
-          <div class="survey-label" data-i18n="surveyKeepTitle">지켜 주셨으면 하는 것 (선택)</div>
-          <div id="surveyKeep" class="survey-chips"></div>
-          <input id="surveyNote" class="survey-note" type="text" maxlength="120" autocomplete="off">
-        </div>
-        <div id="serviceCutBox" class="service-cut-box hidden"></div>
-        <div id="retouchScopeBox2" class="retouch-scope-box hidden"></div>
-        <div id="photoList" class="list-wrap"></div>
-        <div id="photocardBox" class="detail-box photocard-select-box hidden"></div>
-        <button id="pickRetouchBtn" type="button" class="primary-btn" style="width:100%;margin-bottom:8px;" data-i18n="pickRetouchBtn">📷 찜 목록에서 보정할 사진 고르기</button>
-        <button id="addPhotoBtn" type="button" class="ghost-btn"><span data-i18n="addPhotoBtn">＋ 사진 항목 직접 추가</span> <small style="font-weight:400;" data-i18n="addPhotoBtnNote">(기본 장수 초과 시 유료)</small></button>
         <div class="nav-row">
           <button class="ghost-btn" type="button" data-go="1" data-i18n="navBackGallery">← 갤러리로</button>
           <button id="step2NextBtn" class="primary-btn" type="button" data-go="3" data-i18n="step2Next">출력 선택으로 →</button>
@@ -358,7 +358,7 @@
             <div class="detail-title" data-i18n="mailAddressTitle">우편 수령 주소</div>
             <div class="guide-copy" data-i18n="mailAddressCopy">인화물을 받아보실 주소를 정확히 입력해 주세요. (도로명/상세 주소 + 우편번호 + 도시)</div>
             <label class="delivery-field" for="mailNameInput" data-i18n="mailNameLabel">받으실 분 성함</label>
-            <input id="mailNameInput" type="text" autocomplete="name" placeholder="예: Anna Matsuura" data-i18n-attr="placeholder:mailNamePlaceholder">
+            <input id="mailNameInput" type="text" autocomplete="name" placeholder="예: Hong Gildong" data-i18n-attr="placeholder:mailNamePlaceholder">
             <label class="delivery-field" for="mailAddressInput" data-i18n="mailAddressLabel">배송 주소</label>
             <textarea id="mailAddressInput" rows="4" placeholder="예: Holzweg-Passage 3&#10;61440 Oberursel" data-i18n-attr="placeholder:mailAddressPlaceholder"></textarea>
           </div>
@@ -367,6 +367,7 @@
           <div id="reprintPickupBox" class="guide-copy hidden" data-i18n="reprintPickupOnly">재주문은 스튜디오 픽업으로만 수령하실 수 있습니다.</div>
         </div>
         <!-- 급행(2026-09-29) — 판매 여부·요금은 서버 정본(session.express). 보정할 사진이 있을 때만 보인다 -->
+        <div id="reviewDue" class="due-box hidden" aria-live="polite"></div>
         <div id="expressBox" class="order-legal hidden">
           <label id="expressRow" class="order-legal-check">
             <input type="checkbox" id="expressInput">
@@ -397,8 +398,7 @@
 
       <section id="successPanel" class="panel success-panel hidden">
         <div class="success-header">
-          <div class="success-badge">Selection complete</div>
-          <h2 id="successTitle" data-i18n="successTitle">셀렉 제출이 완료되었습니다.</h2>
+                    <h2 id="successTitle" data-i18n="successTitle">셀렉 제출이 완료되었습니다.</h2>
           <p id="successCopy" data-i18n="successCopy">담당자가 순서대로 확인한 뒤 추가 비용과 후속 안내를 보내드립니다.</p>
         </div>
         <div class="summary-grid">
@@ -420,12 +420,16 @@
           </div>
         </div>
         <div id="successGuide" class="detail-box"></div>
-        <div class="detail-box">
+        <div class="detail-box next-box">
           <div class="detail-title" data-i18n="nextGuideTitle">다음 안내</div>
-          <div class="guide-copy" data-i18n="nextGuideCopy">선택하신 내용은 저장되었습니다. 추가 비용이 있는 경우 별도 안내를 보내드리며, 인보이스는 요청된 경우에만 발행됩니다.</div>
+          <ul id="successNext" class="next-steps"></ul>
         </div>
         <a id="successDriveLink" class="drive-btn hidden" target="_blank" rel="noopener noreferrer" data-i18n="successDriveLink">촬영 사진 다시 보기</a>
       </section>
+      <div id="stickyBar" class="sticky-bar hidden" role="region" aria-live="polite">
+        <div id="stickyText" class="sticky-text"></div>
+        <button id="stickyNext" type="button" class="primary-btn sticky-next"></button>
+      </div>
     </section>
   </main>
   <footer class="site-footer" aria-label="Studio information and legal notice">
@@ -433,31 +437,31 @@
       <div class="site-footer-top">
         <div>
           <div class="site-footer-eyebrow">Studio mean</div>
-          <h2 class="site-footer-title">Fotostudio in Oberursel</h2>
-          <p class="site-footer-copy">Bildauswahl, Retusche und Druckbestellungen fuer Ihr Shooting bei Studio mean.</p>
+          <h2 class="site-footer-title" data-i18n="footerTitle">Fotostudio in Oberursel</h2>
+          <p class="site-footer-copy" data-i18n="footerCopy">Bildauswahl, Retusche und Abzüge für Ihr Shooting bei Studio mean.</p>
         </div>
         <nav class="site-footer-links" aria-label="Legal links">
-          <a href="../impressum/">Impressum</a>
-          <a href="../datenschutz/">Datenschutz</a>
-          <a id="footerWithdrawLink" class="footer-withdraw" href="https://booking.studio-mean.com/widerruf/?what=select">Vertrag widerrufen</a>
-          <a href="https://maps.app.goo.gl/pVtCh1R4WWGUMfD67?g_st=com.google.maps.preview.copy" target="_blank" rel="noreferrer">Anfahrt</a>
+          <a href="../impressum/" data-i18n="footerImprint">Impressum</a>
+          <a href="../datenschutz/" data-i18n="footerPrivacy">Datenschutz</a>
+          <a id="footerWithdrawLink" class="footer-withdraw" href="https://booking.studio-mean.com/widerruf/?what=select" data-i18n="footerWithdraw">Vertrag widerrufen</a>
+          <a href="https://maps.app.goo.gl/pVtCh1R4WWGUMfD67?g_st=com.google.maps.preview.copy" target="_blank" rel="noreferrer" data-i18n="footerDirections">Anfahrt</a>
         </nav>
       </div>
       <div class="site-footer-grid">
         <section class="site-footer-block">
-          <div class="site-footer-label">Verantwortlich</div>
+          <div class="site-footer-label" data-i18n="footerResponsible">Verantwortlich</div>
           <div class="site-footer-text">Taewoong Min<br>Studio mean</div>
         </section>
         <section class="site-footer-block">
-          <div class="site-footer-label">Adresse</div>
+          <div class="site-footer-label" data-i18n="footerAddress">Adresse</div>
           <div class="site-footer-text">Holzweg-passage 3<br>61440 Oberursel<br>Deutschland</div>
         </section>
         <section class="site-footer-block">
-          <div class="site-footer-label">Kontakt</div>
+          <div class="site-footer-label" data-i18n="footerContact">Kontakt</div>
           <div class="site-footer-text"><a href="tel:+4917660939400">+49 176 6093 9400</a><br><a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a></div>
         </section>
         <section class="site-footer-block">
-          <div class="site-footer-label">Steuerdaten</div>
+          <div class="site-footer-label" data-i18n="footerTax">Steuerdaten</div>
           <div class="site-footer-text">USt-IdNr. DE440009941<br>Steuernummer 003 846 66574</div>
         </section>
       </div>
@@ -528,6 +532,6 @@
     <img class="lightbox-img" id="lb-img" src="" alt="">
     <button type="button" class="lightbox-nav lightbox-next" id="lb-next" data-i18n-attr="aria-label:lbNext" aria-label="다음">›</button>
   </div>
-  <script src="./select.min.js?v=d3bd97edbc"></script>
+  <script src="./select.min.js?v=ea3537fb1e"></script>
 </body>
 </html>

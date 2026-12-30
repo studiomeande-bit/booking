@@ -443,6 +443,11 @@ const els = {
   successPhotoCount: document.getElementById('successPhotoCount'),
   successTotal: document.getElementById('successTotal'),
   successGuide: document.getElementById('successGuide'),
+  successNext: document.getElementById('successNext'),
+  reviewDue: document.getElementById('reviewDue'),
+  stickyBar: document.getElementById('stickyBar'),
+  stickyText: document.getElementById('stickyText'),
+  stickyNext: document.getElementById('stickyNext'),
   step1NextBtn: document.getElementById('step1NextBtn'),
   step2NextBtn: document.getElementById('step2NextBtn'),
   step3NextBtn: document.getElementById('step3NextBtn'),
@@ -696,6 +701,7 @@ function wireEvents() {
   wireGalleryScrollOnce();
   els.addPrintBtn.addEventListener('click', addPrintRow);
   els.submitBtn.addEventListener('click', onSubmit);
+  els.stickyNext?.addEventListener('click', () => stickyStepBtn()?.click());
   els.navButtons.forEach((button) => {
     button.addEventListener('click', () => goStep(Number(button.dataset.go)));
   });
@@ -857,6 +863,7 @@ function hydrateSession(session) {
   syncMarketingUi();
   syncDeliveryUi();
   seedPickupCalendarCursor();
+  updateStickyBar();
   // 갤러리 프리페치: 고객이 스텝0 안내를 읽는 동안 Drive 사진 목록(수 초)을 미리 받아
   // 1차 셀렉 진입이 즉시 열리도록 한다 (진입 시 loadGallery 가드가 중복 호출 방지)
   setTimeout(() => {
@@ -1542,7 +1549,9 @@ function setMarketing(value) {
 }
 
 function syncMarketingUi() {
-  const value = state.marketing || 'N';
+  /* 고르기 전에는 어느 쪽도 고른 것처럼 그리지 않는다. 예전엔 값이 비어 있어도 '미동의'를 체크해 그렸는데, 이미 체크된 라디오는 눌러도
+     change 가 안 나서 state.marketing 이 빈 채로 남고 1단계가 "먼저 선택해 주세요"로 막혔다(예약에 동의 값이 없는 세션, 2026-12-30 재현). */
+  const value = state.marketing;
   document.querySelectorAll('input[name="marketing"]').forEach((input) => {
     input.checked = input.value === value;
   });
@@ -1682,7 +1691,7 @@ function retouchAllocation() {
   const used = cand.reduce((a, b) => a + b, 0);
   return { cand, paid, freeLimit, used, extra: Math.max(0, used - freeLimit) };
 }
-/* 안 쓴 무료 보정(기본 포함 + 남은 보너스) — 2026-12-13 Anna Matsuura: 포함 30+보너스 5인데 보너스 칸 3장만 내고 별점 62장은 신청으로 오해.
+/* 안 쓴 무료 보정(기본 포함 + 남은 보너스) — 2026-12-13 고객 신고: 포함 30+보너스 5인데 보너스 칸 3장만 내고 별점 62장은 신청으로 오해.
    막지는 않는다(적게 받는 것도 고객 선택) — 2단계·리뷰에서 알린다. */
 function unusedFreeRetouch() {
   const a = retouchAllocation();
@@ -2313,6 +2322,7 @@ function renderGalleryCounts() {
   if (els.galleryCount) {
     els.galleryCount.textContent = c.galleryRatedOf(rated, total);
   }
+  updateStickyBar();
   if (els.gallerySelectedSummary) {
     els.gallerySelectedSummary.innerHTML = rated
       ? c.galleryDistributionHtml(byStar, rated)
@@ -2725,7 +2735,7 @@ function addPhotoRow() {
 }
 
 /* ===== 출력용 사진 픽커 (2026-08-09) =====
- * 고객 문의(김지훈님): "별점을 주면 전부 보정으로 분류되고, 별점 없는 사진은 출력 단계에서
+ * 고객 문의: "별점을 주면 전부 보정으로 분류되고, 별점 없는 사진은 출력 단계에서
  * 읽지를 못 한다." — 둘 다 사실이었다. 별점은 보정 선택 전용이고, 출력 단계는 번호
  * 자유입력뿐이라 갤러리를 다시 볼 방법이 없었다. 여기서 갤러리를 픽커로 다시 연다.
  * 별점 조작은 픽커에서 막는다 — 여기서 별을 바꾸면 보정 리스트가 바뀌어 버린다. */
@@ -3412,7 +3422,7 @@ function renderPhotos() {
     button.addEventListener('click', () => {
       const i = Number(button.dataset.removePhoto);
       /* 별점은 유지한다 — 별점은 1차 셀렉(찜)이고 보정은 그중 일부다. 예전엔 여기서 별점까지
-         지워서, "13장 찜 → 보정 3장만" 으로 정리하는 순간 찜 목록이 파괴됐다(김지훈님 사례).
+         지워서, "13장 찜 → 보정 3장만" 으로 정리하는 순간 찜 목록이 파괴됐다(고객 신고 사례).
          남은 별점은 출력 픽커에서 우선 표시되어 인화 선택의 기준이 된다. */
       state.photos.splice(i, 1);
       renderPhotos();
@@ -3444,7 +3454,7 @@ function updatePhotoCounter() {
      고객이 추가금 이유를 그 자리에서 안다(2026-09-23). 그 외 촬영군은 종전 문구 그대로. */
   els.photoCounter.textContent = isPerPersonRetouchSession()
     ? c.counterSlots(getRetouchUsedSlots(), getRetouchFreeLimit(), selected)
-    : c.counterMain(selected, base, serviceCount);
+    : c.counterMain(state.photos.filter((p) => String(p?.num || '').trim()).length, base, serviceCount);
   const parts = [];
   if (galleryCount) parts.push(c.counterGallery(galleryCount));
   if (manualCount) parts.push(c.counterManual(manualCount));
@@ -3988,6 +3998,7 @@ function updateReview() {
   els.reviewMarketing.textContent = state.marketing === 'Y' ? c.marketingYes : c.marketingNo;
   syncDeliveryUi();
   if (els.reviewDelivery) els.reviewDelivery.textContent = requiresDeliverySelection() ? getDeliveryReviewText() : '';
+  renderDueBox();
   renderExpressBox();
   const total = calcTotal();
   els.reviewTotal.textContent = total === 0 ? c.printFree : `€${total}`;
@@ -3996,13 +4007,19 @@ function updateReview() {
   renderStepWarnings();
 }
 
+/* 문장 안에 쓰는 긴 날짜 — "Wednesday, January 13" / "Mittwoch, 13. Januar". 한국어는 짧은 꼴(1월 13일(수))이 곧 문장 꼴이다. */
+function ymdLong(ymd) {
+  if (state.lang === 'ko' || !/^\d{4}-\d{2}-\d{2}$/.test(String(ymd || ''))) return ymdShort(ymd);
+  return new Intl.DateTimeFormat(state.lang === 'de' ? 'de-DE' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${ymd}T12:00:00Z`));
+}
+
 function ymdShort(ymd) {
   const m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!m) return '';
   const wd = new Date(`${ymd}T12:00:00Z`).getUTCDay();
   const W = { ko: ['일', '월', '화', '수', '목', '금', '토'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], de: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'] };
   if (state.lang === 'de') return `${W.de[wd]}, ${m[3]}.${m[2]}.`;
-  if (state.lang === 'en') return `${W.en[wd]} ${Number(m[3])}/${Number(m[2])}`;
+  if (state.lang === 'en') return `${W.en[wd]}, ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][Number(m[2]) - 1]} ${Number(m[3])}`;
   return `${Number(m[2])}월 ${Number(m[3])}일(${W.ko[wd]})`;
 }
 function renderExpressBox() {
@@ -4022,9 +4039,45 @@ function renderExpressBox() {
   if (els.expressInput) els.expressInput.checked = !!state.express;
   els.expressLabel.textContent = c.expressLabel(money2(Number(x.fee)));
   const est = x.estimate || {};
-  els.expressNote.textContent = state.express
-    ? (est.express?.retouchBy ? c.expressDueOn(ymdShort(est.express.retouchBy)) : '')
-    : (est.normal?.retouchFrom ? c.expressDueOff(ymdShort(est.normal.retouchFrom), ymdShort(est.normal.retouchTo)) : '');
+  els.expressNote.textContent = !state.express && est.express?.retouchBy ? c.expressWould(ymdLong(est.express.retouchBy)) : '';
+}
+
+/* 보정본 받는 날 — 확인 메일과 같은 날짜(서버 retouchDueFromSubmission_: 제출일 +14~21일, 급행 +3일, 휴무일 반영).
+   급행을 팔지 않는 세션에도 보인다(전에는 급행 칸 안에만 있었다). before=true 는 제출 전 문장("오늘 제출하시면"). */
+function retouchDueLine(before) {
+  const x = state.session?.express, est = x?.estimate, c = copy();
+  if (!est || !hasRetouchSelection()) return '';
+  if (x.atBooking || (state.express && (expressOffered() || x.atSelect))) {
+    return est.express?.retouchBy ? (before ? c.dueExpressBefore : c.dueExpressAfter)(ymdLong(est.express.retouchBy)) : '';
+  }
+  return est.normal?.retouchFrom ? (before ? c.dueNormalBefore : c.dueNormalAfter)(ymdLong(est.normal.retouchFrom), ymdLong(est.normal.retouchTo)) : '';
+}
+function renderDueBox() {
+  if (!els.reviewDue) return;
+  const line = retouchDueLine(true);
+  els.reviewDue.classList.toggle('hidden', !line);
+  els.reviewDue.innerHTML = line ? `<div class="due-title">${escapeHtml(copy().dueTitle)}</div><div class="due-line">${escapeHtml(line)}</div>` : '';
+}
+
+/* 화면 아래에 붙는 줄(1~3단계) — 지금까지 고른 것과 다음 단계. 긴 화면 끝까지 내려가지 않아도 된다(2026-12-30). */
+function stickyStepBtn() {
+  return [els.startBtn, els.step1NextBtn, els.step2NextBtn, els.step3NextBtn][state.step] || null;
+}
+function updateStickyBar() {
+  if (!els.stickyBar) return;
+  const btn = stickyStepBtn();
+  const on = !!btn && !!state.session && !state.submitted && !els.appPanel?.classList.contains('hidden');
+  els.stickyBar.classList.toggle('hidden', !on);
+  document.body.classList.toggle('has-sticky-bar', on);
+  if (!on) return;
+  const c = copy(), total = calcTotal(), cost = total > 0 ? c.stickyCost(total) : c.stickyNoCost;
+  els.stickyNext.textContent = btn.textContent;
+  els.stickyNext.classList.toggle('needs-input', btn.classList.contains('needs-input'));
+  const until = ymdShort(String(state.session?.deadline || '').slice(0, 10));
+  els.stickyText.textContent = state.step === 0 ? (until ? c.stickyDeadline(until) : '')
+    : state.step === 1 ? c.stickyStars(state.gallery.ratings.size)
+    : state.step === 2 ? `${els.photoCounter.textContent} · ${cost}`
+      : `${c.stickyPrints(state.prints.filter((p) => String(p?.photoNum || '').trim()).length)} · ${cost}`;
 }
 
 /* ── 유료 추가 주문의 법정 안내 (docs/select-widerruf-plan.md, 2026-09-18) ──
@@ -4302,6 +4355,7 @@ function applyNoPrintUi() {
   swap(document.querySelector('[data-i18n="heroLede"]'), 'i18n', 'heroLedeNoPrint');
   swap(document.querySelector('[data-i18n="star3Desc"]'), 'i18n', 'star3DescNoPrint');
   swap(document.querySelector('[data-i18n-html="s1CopyHtml"]'), 'i18nHtml', 's1CopyHtmlNoPrint');
+  swap(document.querySelector('[data-i18n-html="s1TouchHtml"]'), 'i18nHtml', 's1TouchHtmlNoPrint');
   swap(document.querySelector('[data-i18n-html="process4Html"]'), 'i18nHtml', 'process4HtmlNoPrint');
   swap(document.querySelector('[data-i18n-html="s2CopyHtml"]'), 'i18nHtml', 's2CopyHtmlNoPrint');
 }
@@ -4349,6 +4403,7 @@ function goStep(step) {
     updateSubmitState();           // 채워진 행이 제출 가드/배송 필요 여부에 즉시 반영되게
   }
   if (step === 4) updateReview();
+  updateStickyBar();
   globalThis.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -4406,6 +4461,7 @@ function updateSubmitState() {
   markStepBtn(els.submitBtn, canSubmit());
   els.submitBtn.disabled = state.submitted;
   renderStepWarnings();
+  updateStickyBar();
 }
 
 function canProceedStep1() {
@@ -4480,6 +4536,7 @@ const PREVIEW_MOCK_PRODUCTS = {
   wed: { product: '프리웨딩 Plus', baseRetouchCount: 30 },
   '마이리얼트립': { product: '1인스냅 60분', baseRetouchCount: 5, printsDisabled: true }
 };
+function previewYmd(days) { return new Date(Date.now() + days * 864e5).toISOString().slice(0, 10); }
 function buildMockSession() {
   const group = new URLSearchParams(globalThis.location.search).get('group') || 'stud';
   const mock = PREVIEW_MOCK_PRODUCTS[group] || PREVIEW_MOCK_PRODUCTS.stud;
@@ -4499,7 +4556,8 @@ function buildMockSession() {
     driveLink: state.previewFolder || 'https://drive.google.com/drive/folders/1J3p6L1xmYnGSi4TzxzOz5Ket2uvkGMLP?usp=drive_link',
     bookingMarketing: '',
     bookingAddress: '',
-    deadline: '',
+    deadline: previewYmd(90),
+    express: { offer: false, fee: 0, atBooking: false, atSelect: false, estimate: { normal: { retouchFrom: previewYmd(14), retouchTo: previewYmd(21) }, express: { retouchBy: previewYmd(3) } } },
     revisionCount: 0,
     extraInvoiceNumber: '',
     existingDeliveryMethod: '',
@@ -4550,8 +4608,9 @@ async function onSubmit() {
     els.orderLegalBox?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     return;
   }
-  if (state.previewMode) {
-    alert(copy().previewSubmitAlert);
+  if (state.previewMode) {   // 미리보기 — 서버로 보내지 않고 제출 뒤 화면만 보여 준다
+    renderSuccess({ totalExtra: calcTotal() });
+    setBanner(copy().previewSubmitAlert, 'success');
     return;
   }
   els.submitBtn.disabled = true;
@@ -4656,6 +4715,7 @@ function renderSuccess(result) {
   const c = copy();
   els.successTitle.textContent = state.editMode ? c.successTitleEdit : c.successTitle;
   els.successCopy.textContent = calcTotal() > 0 ? c.successCopyPaid : c.successCopyFree;
+  updateStickyBar();
   els.successName.textContent = state.session?.name || '-';
   els.successProduct.textContent = state.session?.product || '-';
   els.successPhotoCount.textContent = c.photosUnit(state.photos.length);
@@ -4672,6 +4732,18 @@ function renderSuccess(result) {
     ${deliverySummaryLine}
     ${result?.invoiceNumber ? `<div class="guide-copy">${c.successInvoiceHtml(escapeHtml(result.invoiceNumber))}</div>` : ''}
   `;
+  /* 다음 순서 — 실제 순서라 번호를 붙인다. 날짜는 확인 메일과 같은 계산. */
+  if (els.successNext) {
+    const realRows = state.photos.filter((p) => String(p?.num || '').trim());
+    const due = retouchDueLine(false);
+    const steps = [];
+    if (!state.testMode && !state.previewMode) steps.push(c.nextMailSent);
+    if (due) steps.push(due, c.nextWork(surveyIsDefault(state.survey) ? c.surveyDefaultText : surveyText(state.survey, c), realRows.filter((p) => String(p.note || '').trim()).length, surveyIsDefault(state.survey)));
+    if (finalTotal > 0) steps.push(c.nextInvoice);
+    if (requiresDeliverySelection() && state.prints.length) steps.push(state.deliveryMethod === 'mail' ? c.nextPrintsMail : c.nextPrintsPickup);
+    steps.push(c.nextChange);
+    els.successNext.innerHTML = steps.map((t) => `<li>${escapeHtml(t)}</li>`).join('');
+  }
   if (state.session?.driveLink) {
     els.successDriveLink.href = state.session.driveLink;
     els.successDriveLink.classList.remove('hidden');
