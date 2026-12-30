@@ -884,6 +884,7 @@ const COPY = {
     step5Title: '4. 예약 정보',
     groupHelp: '먼저 촬영 종류를 선택해 주세요.',
     initSuccess: '촬영 종류를 선택해 주세요.',
+    step2Hint: '세부 내용을 선택해 주세요.',
     loadCalendar: '달력을 불러오는 중입니다.',
     calendarLoaded: '예약 가능한 날짜를 확인해 주세요.',
     calendarFail: '달력 조회 실패',
@@ -1136,6 +1137,7 @@ const COPY = {
     step5Title: '4. Booking Details',
     groupHelp: 'Choose the main category first.',
     initSuccess: 'Please choose your shoot type.',
+    step2Hint: 'Please choose the details.',
     loadCalendar: 'Loading the calendar.',
     calendarLoaded: 'Please review the available dates.',
     calendarFail: 'Calendar request failed',
@@ -1386,6 +1388,7 @@ const COPY = {
     step5Title: '4. Buchungsdaten',
     groupHelp: 'Wählen Sie zuerst die Hauptkategorie.',
     initSuccess: 'Bitte wählen Sie die gewünschte Aufnahmeart.',
+    step2Hint: 'Bitte wählen Sie die Details.',
     loadCalendar: 'Kalender wird geladen.',
     calendarLoaded: 'Bitte prüfen Sie die verfügbaren Termine.',
     calendarFail: 'Kalenderabfrage fehlgeschlagen',
@@ -1453,7 +1456,7 @@ const COPY = {
     studioFamilyPlaceholder: 'z. B. 2 Eltern + 2 Kinder',
     optionFieldLabel: 'Zusätzliche Optionen',
     reshootingTitle: 'Einwilligung zum Nachshooting',
-    passAddonTitle: 'Passfoto Zusatz',
+    passAddonTitle: 'Passfoto-Zusatz',
     passAddonCopy: 'Passfotos zusammen mit Profil/Studio hinzufügen.',
     passAddonPeopleLabel: 'Passfoto Personen',
     locationLabel: 'Gewünschter Aufnahmeort',
@@ -1791,10 +1794,15 @@ const els = {
 let deepLinkGroupDone = false;
 function applyDeepLinkGroup() {
   if (deepLinkGroupDone || !hasUsableProductData(state.init)) return;
-  deepLinkGroupDone = true;
   try {
     const key = String(new URLSearchParams(window.location.search).get('g') || '').trim().toLowerCase();
-    if (key && Object.prototype.hasOwnProperty.call(GROUP_META, key) && !state.selectedGroup) selectGroup(key, { tapped: false });
+    // hideIfEmpty 타일은 카탈로그에 상품이 없는 동안 숨는다 — 그동안은 ?g= 도 모르는 키처럼 넘긴다(열면 고를 것이 없는 빈 2단계였다).
+    // 저장해 둔 카탈로그(12시간)가 낡아서 숨은 것일 수 있다 — 연 링크만 끝난 것으로 적어, 새 카탈로그가 오면 한 번 더 본다.
+    const tileShown = key && Object.prototype.hasOwnProperty.call(GROUP_META, key) && (!GROUP_META[key].hideIfEmpty || getGroupProducts(key).length);
+    if (tileShown && !state.selectedGroup) {
+      deepLinkGroupDone = true;
+      selectGroup(key, { tapped: false });
+    }
   } catch (error) {
     console.error(error);   // 편의 기능 — 실패해도 1단계부터 그대로 진행된다
   }
@@ -1808,7 +1816,7 @@ async function boot() {
   if (cachedInit) {
     renderInitData(cachedInit);
     applyDeepLinkGroup();
-    setBanner(getCopy().initSuccess, 'success');
+    setBanner(getIdleBannerText(), 'success');
     hideLoadingScreen();
   }
   try {
@@ -1817,7 +1825,7 @@ async function boot() {
     if (hasUsableProductData(normalizedInitData)) writeInitDataCache(normalizedInitData);
     renderInitData(normalizedInitData);
     applyDeepLinkGroup();
-    setBanner(getCopy().initSuccess, 'success');
+    setBanner(getIdleBannerText(), 'success');
   } catch (error) {
     console.error(error);
     if (!cachedInit) setBanner(`${getCopy().initFail}: ${errText(error)}`, 'error');
@@ -2100,7 +2108,7 @@ function wireEvents() {
     syncPassportConfigs();
     state.passportConfigs.push(createDefaultPassportConfig());
     renderPassportCountries();
-    handleQuoteInputChange();
+    handleQuoteInputChange();   // 새 구성엔 국가가 없다 — 버튼과 안내 문구는 이 함수가 견적 응답 전에 바로 맞춘다
   });
   els.generalPeople.addEventListener('change', () => {
     els.generalPeopleCustom?.classList.toggle('hidden-field', els.generalPeople.value !== 'custom');
@@ -2905,15 +2913,15 @@ function refreshBannerCopy() {
     setBanner(getCopy().loadCalendar, 'loading');
     return;
   }
-  if (!state.selectedGroup) {
-    setBanner(getCopy().initSuccess, 'success');
-    return;
-  }
-  if (state.activeStep >= 3 && state.selectedProduct) {
-    setBanner(getCopy().calendarLoaded, 'success');
-    return;
-  }
-  setBanner(getCopy().initSuccess, 'success');
+  setBanner(getIdleBannerText(), 'success');
+}
+
+/* 배너의 평소 문구. 종류를 고른 뒤에도 '촬영 종류를 선택해 주세요'를 쓰던 곳들이 여기를 지난다 —
+   홈페이지의 ?g= 링크로 오면 종류가 이미 정해진 첫 화면에 그 문구가 보였다. */
+function getIdleBannerText() {
+  const copy = getCopy();
+  if (!state.selectedGroup || state.activeStep < 2) return copy.initSuccess;   // 종류를 고른 채 1단계로 돌아와도 1단계는 종류를 묻는다
+  return state.activeStep >= 3 && state.selectedProduct ? copy.calendarLoaded : copy.step2Hint;
 }
 
 function renderPanelLoading(message) {
@@ -3750,13 +3758,13 @@ function syncStepPanels() {
     panel.classList.toggle('hidden-step', step !== state.activeStep || step > maxStep);
   });
   updateWizardButtons(maxStep);
+  renderStepWarnings();   // 버튼과 그 이유 문구는 항상 같이 맞춘다 — 따로 두면 날짜를 고른 뒤에도 '날짜를 선택해야…'가 남았다
   syncHeroIntroPanels();
 }
 
 function refreshStepLocks() {
   syncStepPanels();
   updateSubmitState();
-  renderStepWarnings();
 }
 
 function needsReshootingConsent(product = state.selectedProduct) {
@@ -3986,8 +3994,11 @@ function scrollToStepTop(step = state.activeStep) {
 function goToStep(step) {
   const next = Math.max(1, Math.min(5, step));
   const maxStep = getMaxUnlockedStep();
+  const prev = state.activeStep;
   state.activeStep = Math.min(next, maxStep);
   syncStepPanels();
+  // 1단계와 그 뒤는 배너의 평소 문구가 다르다 — 1단계를 드나들 때 맞춘다(오류·불러오는 중 문구는 refreshBannerCopy 가 그대로 둔다)
+  if (prev === 1 || state.activeStep === 1) refreshBannerCopy();
   scrollToStepTop(state.activeStep);
 }
 
@@ -5213,10 +5224,10 @@ function getProductGuideList(product) {
   }
   if (product.g === 'snap' || product.g === 'wed') {
     return state.lang === 'en'
-      ? ['Please enter the preferred location in step 2 before checking the calendar.', 'Travel outside the Frankfurt 50km area may require an extra transportation fee.', 'Outdoor sessions are weather-sensitive, so we may suggest alternatives after review.']
+      ? ['Please enter the preferred location in step 2 before checking the calendar.', 'Outdoor sessions are weather-sensitive, so we may suggest alternatives after review.']
       : state.lang === 'de'
-        ? ['Bitte geben Sie den gewünschten Ort in Schritt 2 ein, bevor Sie den Kalender prüfen.', 'Außerhalb des 50-km-Radius von Frankfurt können zusätzliche Fahrtkosten entstehen.', 'Outdoor-Shootings sind wetterabhängig; nach Prüfung können Alternativen vorgeschlagen werden.']
-        : ['달력 확인 전 2단계에서 희망 촬영 장소를 먼저 입력해 주세요.', '프랑크푸르트 50km 외 지역은 추가 이동 비용이 발생할 수 있습니다.', '야외 촬영은 날씨 영향을 받아 검토 후 대체안을 안내드릴 수 있습니다.'];
+        ? ['Bitte geben Sie den gewünschten Ort in Schritt 2 ein, bevor Sie den Kalender prüfen.', 'Outdoor-Shootings sind wetterabhängig; nach Prüfung können Alternativen vorgeschlagen werden.']
+        : ['달력 확인 전 2단계에서 희망 촬영 장소를 먼저 입력해 주세요.', '야외 촬영은 날씨 영향을 받아 검토 후 대체안을 안내드릴 수 있습니다.'];
   }
   if (product.g === 'biz') {
     const business = isGenericBusinessProduct(product) ? getBusinessSelection() : null;
@@ -5276,7 +5287,8 @@ function getEventPeriodLabel() {
       : `이벤트 ${rate}% 할인`;
 }
 
-function getAppliedDiscountLines() {
+/* addon:false — 여권 추가촬영 줄을 뺀다(예약 내용 확인의 '적용 할인' 칸용. 추가촬영은 할인이 아니다). */
+function getAppliedDiscountLines({ addon = true } = {}) {
   const item = state.selectedProduct;
   if (!item || !state.quote) return [];
   const lines = [];
@@ -5360,14 +5372,27 @@ function getAppliedDiscountLines() {
         ? `Marketing-Einwilligungsrabatt ${WEDDING_MARKETING_DISCOUNT_RATE}% (-${formatEuroAmount(state.quote.marketingDiscount)}€) angewendet.`
         : `마케팅 동의 할인 ${WEDDING_MARKETING_DISCOUNT_RATE}% (-€${formatEuroAmount(state.quote.marketingDiscount)})가 적용되었습니다.`);
   }
-  if ((item.g === 'prof' || item.g === 'stud') && els.passAddonToggle?.checked) {
+  if (addon && (item.g === 'prof' || item.g === 'stud') && els.passAddonToggle?.checked) {
+    const price = getPassAddonPrice();
     lines.push(state.lang === 'en'
-      ? `Passport add-on applied (+€${state.quote.passAddonPrice || 0}).`
+      ? `Passport add-on applied (+€${price}).`
       : state.lang === 'de'
-        ? `Passfoto-Zusatz wurde angewendet (+€${state.quote.passAddonPrice || 0}).`
-        : `여권 추가촬영이 적용되었습니다 (+€${state.quote.passAddonPrice || 0}).`);
+        ? `Passfoto-Zusatz wurde angewendet (+€${price}).`
+        : `여권 추가촬영이 적용되었습니다 (+€${price}).`);
   }
   return lines;
+}
+
+/* 여권 추가촬영 금액 — 서버 견적은 합계에만 넣고 이 값은 돌려주지 않는다. 없으면 화면 계산값을 쓴다(같은 식·같은 상품표). */
+function getPassAddonPrice() {
+  return state.quote?.passAddonPrice || getPreviewQuote()?.passAddonPrice || 0;
+}
+
+/* 여권 추가촬영 체크는 #bookingForm 밖에 있어 form.reset() 이 풀지 못한다 — 종류·상품을 바꾸면 다른 옵션처럼 비운다.
+   안 비우면 다음에 고른 프로필·스튜디오 상품에 €30가 붙은 채 시작했다. */
+function resetPassAddon() {
+  if (els.passAddonToggle) els.passAddonToggle.checked = false;
+  if (els.passAddonPeople) els.passAddonPeople.value = '1';
 }
 
 function getAppliedDiscountNote() {
@@ -5853,6 +5878,7 @@ function selectGroup(groupKey, { tapped = true } = {}) {
   state.businessAddonKeys = [];
   state.eventCategory = '';
   els.form.reset();
+  resetPassAddon();
   els.generalPeople.value = '1';
   els.generalPeopleCustom?.classList.add('hidden-field');
   els.generalPeopleCustom && (els.generalPeopleCustom.value = '');
@@ -5872,6 +5898,7 @@ function selectGroup(groupKey, { tapped = true } = {}) {
   clearCalendarSelection();
   refreshStepLocks();
   syncConsentVisibility();
+  setBanner(getIdleBannerText(), 'success');
   if (tapped) scrollToStepTop(state.activeStep);
 }
 
@@ -5914,6 +5941,7 @@ async function selectProduct(productId) {
   state.businessAddonKeys = [];
   if (state.selectedProduct?.g !== 'biz') state.eventCategory = '';
   els.form.reset();
+  resetPassAddon();
   els.generalPeople.value = String(getDefaultPeopleForProduct(state.selectedProduct));
   els.generalPeopleCustom?.classList.add('hidden-field');
   els.generalPeopleCustom && (els.generalPeopleCustom.value = '');
@@ -5929,13 +5957,16 @@ async function selectProduct(productId) {
   renderGeneralPanel();
   refreshStepLocks();
   syncConsentVisibility();
+  /* 아래 두 줄은 고른 상품에만 달려 있다 — 견적 응답 뒤에 쓰면, 그 사이 '다음'을 누른 고객에게 달력 위 안내가
+     '상품을 먼저 선택하세요'(또는 이전 상품 이름)로 남고, 3단계 배너를 1단계 문구가 덮었다. */
+  if (state.selectedProduct) {
+    els.calendarHint.textContent = `${getProductLabel(state.selectedProduct)} · ${getCopy().calendarLoadedHint}`;
+    setBanner(getIdleBannerText(), 'success');
+  }
   await refreshQuote();
   updateEarliestSlotBox().catch((error) => console.error(error));
   warmSelectedProductCalendar(state.selectedProduct, getCalendarDuration());
   refreshStepLocks();
-  if (!state.selectedProduct) return;
-  els.calendarHint.textContent = `${getProductLabel(state.selectedProduct)} · ${getCopy().calendarLoadedHint}`;
-  setBanner(getCopy().initSuccess, 'success');
 }
 
 function renderPassportPanel() {
@@ -5965,7 +5996,7 @@ function renderGeneralPanel() {
   els.passAddonPeopleField.classList.toggle('hidden-field', !(showPassAddon && els.passAddonToggle?.checked));
   if (els.passAddonPriceTag) {
     els.passAddonPriceTag.textContent = showPassAddon && els.passAddonToggle?.checked
-      ? `+€${state.quote?.passAddonPrice || getPreviewQuote()?.passAddonPrice || 0}`
+      ? `+€${getPassAddonPrice()}`
       : '';
   }
   renderAgeChips();
@@ -6220,6 +6251,7 @@ async function refreshQuote() {
 }
 
 async function handleQuoteInputChange() {
+  refreshStepLocks();   // 다음 버튼과 그 이유 문구는 견적 응답을 기다리지 않는다 — 여권 국가를 골라도 1~2초 '국가를 선택해 주세요'가 남았다
   const prevDuration = getCalendarDuration();
   await refreshQuote();
   const nextDuration = getCalendarDuration();
@@ -6571,6 +6603,8 @@ async function loadCalendar() {
     setBanner(getCopy().calendarLoaded, 'success');
     els.calendarHint.textContent = `${getProductLabel(state.selectedProduct)} · ${getCopy().calendarLoadedHint}`;
     if (!state.selectedDate) await selectDate(nearestDate, { auto: true });
+    // 2단계에 다녀오면 고른 날짜는 남는데 '다음' 핸들러가 시간 목록을 비워 둔다 — 그 날짜의 시간을 다시 채운다(고른 시간은 그대로)
+    else await loadSlotsForDate(state.selectedDate);
   }
   prefetchNextCalendarMonth();
 }
@@ -6742,7 +6776,9 @@ async function loadSlotsForDate(dateKey) {
     if (token !== state.slotRequestToken) return;
     console.error(error);
     els.slotHint.textContent = fillCopy(getCopy().slotFailForDate, { date: dateLabel });
-    renderSlots([]);
+    // 못 받은 것은 '없는 것'이 아니다 — '마감·대기 신청' 안내를 띄우지 않고, 2단계에 다녀온 고객이 고른 시간도 풀지 않는다
+    els.slotGrid.innerHTML = `<div class="empty-state">${escapeHtml(getCopy().apiError.GATEWAY)}</div>`;
+    updateSubmitState();
     return;
   }
   if (token !== state.slotRequestToken) return;
@@ -6838,6 +6874,7 @@ async function selectDate(dateKey, options = {}) {
   state.selectedSlot = '';
   state.selectedSlotMeta = null;
   state.showAllSlots = false;
+  syncStepPanels();   // 시간 목록을 기다리는 동안에도 버튼과 안내 문구가 새 날짜 기준이어야 한다
   els.slotHint.textContent = fillCopy(getCopy().slotLoadingForDate, { date: formatDateLabel(dateKey) });
   // 시간을 골랐다가 날짜를 바꾸면 선택이 풀린다 — 위쪽 '날짜와 시간이 선택되었습니다' 를 남겨 두면 거짓이 된다
   if (hadSlot) setBanner(getCopy().calendarLoaded, 'success');
@@ -6909,7 +6946,6 @@ function bindSlotButtons(entries) {
       updateSubmitState();
       renderReview();
       syncStepPanels();
-      renderStepWarnings();
       setBanner(
         state.lang === 'en'
           ? 'Date and time selected. Review once more, then continue.'
@@ -6923,6 +6959,14 @@ function bindSlotButtons(entries) {
 }
 
 function renderSlots(slots) {
+  // 고른 시간이 방금 받은 목록에 없으면(그 사이 마감) 선택을 푼다 — 안 풀면 '다음'과 예약 내용에는 남고 제출 버튼만 이유 없이 꺼졌다
+  if (state.selectedSlot && !(Array.isArray(slots) ? slots : []).some((slot) => normalizeSlotEntry(slot).time === state.selectedSlot)) {
+    state.selectedSlot = '';
+    state.selectedSlotMeta = null;
+    state.bookingRequestId = null;
+    renderReview();
+    syncStepPanels();
+  }
   if (!Array.isArray(slots) || slots.length === 0) {
     els.slotGrid.classList.add('empty-state');
     els.slotGrid.innerHTML = `<div class="empty-state">${getCopy().noSlots}</div>${renderWaitlistBlock()}`;
@@ -7188,8 +7232,11 @@ function renderReview() {
   }
   const copy = getCopy();
   const rows = [[copy.reviewProduct, getProductLabel(state.selectedProduct)]];
+  // 추가촬영은 할인이 아니라 추가 금액 — '적용 할인' 칸이 아닌 제 줄에, 그 금액이 이미 든 예상 금액 바로 위에 적는다
+  const passAddonPrice = getPassAddonPrice();
+  if (passAddonPrice) rows.push([copy.passAddonTitle, `+€${passAddonPrice}`]);
   rows.push([copy.reviewPrice, (state.quote?.isQuoteOnly || isQuoteOnlyProduct(state.selectedProduct)) ? getQuotePriceLabel() : `€${formatEuroAmount(getEstimatedPrice())} brutto`]);
-  const discountLines = getAppliedDiscountLines();
+  const discountLines = getAppliedDiscountLines({ addon: false });
   if (discountLines.length) {
     const label = state.selectedProduct.g === 'wed'
       ? getWeddingCopy().reviewDiscounts
@@ -7650,7 +7697,7 @@ function resetBookingFlow() {
   els.generalPeople.value = '1';
   els.generalPeopleCustom?.classList.add('hidden-field');
   els.generalPeopleCustom && (els.generalPeopleCustom.value = '');
-  if (els.passAddonPeople) els.passAddonPeople.value = '1';
+  resetPassAddon();
   renderGroups();
   renderProducts([]);
   renderPassportPanel();

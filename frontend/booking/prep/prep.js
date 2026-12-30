@@ -293,14 +293,19 @@
       ] },
       { id: 'concerns', opt: true, kind: 'multi', t: { ko: '신경 쓰이는 부분', en: 'Anything you are concerned about', de: 'Worauf sollen wir achten' }, c: [
         ['angle', '피하고 싶은 각도가 있습니다', 'There is an angle to avoid', 'Es gibt einen Winkel zu vermeiden'],
-        ['camerashy', '둘 중 한 명이 카메라를 어색해합니다', 'One of us is camera-shy', 'Eine·r von uns ist kamerascheu'],
+        ['camerashy', '카메라를 어색해하는 사람이 있습니다', 'One of us is camera-shy', 'Eine·r von uns ist kamerascheu'],
         ['height', '키 차이 보정 팁을 원합니다', 'Tips for height difference', 'Tipps zum Größenunterschied'],
         ['guests', '꼭 챙겨야 할 하객이 있습니다', 'There are guests we must not miss', 'Bestimmte Gäste dürfen nicht fehlen'],
         ['none', '해당 없음', 'None', 'Keine']
       ] }
     ]
   };
-  Q.snap = [Q.wed[1], Q.wed[2], Q.wed[3], Q.wed[5]]; // 무드·색감·연출비율·신경쓰이는 부분
+  // 야외 = 웨딩 목록의 무드·색감·연출 비율·신경 쓰이는 부분. 자리 번호로 고르면 웨딩 목록에 질문을 끼워 넣을 때 어긋난다(8/26 'feel' 추가 때 그랬다) — id 로 고른다.
+  Q.snap = ['mood', 'colorTone', 'posed', 'concerns'].map(function (id) {
+    var q = Q.wed.filter(function (x) { return x.id === id; })[0];
+    // 야외 촬영엔 하객이 없다 — '신경 쓰이는 부분'에서 웨딩 전용 보기 하나만 뺀다
+    return id === 'concerns' ? Object.assign({}, q, { c: q.c.filter(function (o) { return o[0] !== 'guests'; }) }) : q;
+  });
 
   var T = {
     ko: {

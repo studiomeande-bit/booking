@@ -183,7 +183,7 @@ h1 {
   line-height: 0.94;
   letter-spacing: -.05em;
   font-weight: 700;
-  font-family: var(--font-display);
+  font-family: var(--font-sans);   /* 산세리프 통일(사장님 2026-08-02) — 첫 화면 제목이 세리프로 남아 있었다 */
 }
 .lede {
   width: min(680px, 100%);
@@ -902,6 +902,10 @@ h1 {
 #generalPanel {
   display: grid;
   gap: 18px;
+}
+/* 위의 id 규칙이 .detail-box.hidden 을 이긴다 — 상품을 고르기 전과 여권 예약에서 빈 '추가 설정' 상자가 보였다 */
+#generalPanel.hidden {
+  display: none;
 }
 #generalPanel > .form-block,
 #generalPanel > .inline-field,
@@ -3251,6 +3255,10 @@ h1 {
     margin-top: 12px;
     font-size: clamp(38px, 12vw, 52px);
   }
+  /* 영어 제목 'Book Your Session' 은 산세리프 12vw 에서 두 줄이 된다 — 한 줄에 들어가는 크기로(한국어·독일어는 그대로) */
+  html[lang="en"] h1 {
+    font-size: clamp(30px, 11vw, 52px);
+  }
 
   .lede {
     margin-top: 12px;
@@ -3356,7 +3364,8 @@ h1 {
   box-shadow: none !important;
 }
 
-.booking-form label > span,
+/* 동의 줄(.checkbox-row)도 label 이다 — 빼지 않으면 동의 문장이 11px 대문자·넓은 자간으로 나온다 */
+.booking-form label:not(.checkbox-row) > span,
 .invoice-fields-grid label > span,
 .inline-field > span,
 .block-label,
@@ -3462,7 +3471,7 @@ h1 {
     gap: 16px;
   }
 
-  .booking-form label > span,
+  .booking-form label:not(.checkbox-row) > span,
   .invoice-fields-grid label > span,
   .inline-field > span,
   .block-label,
@@ -3722,7 +3731,7 @@ h1 {
   gap: 12px;
 }
 
-.booking-form label span,
+.booking-form label:not(.checkbox-row) span,
 .invoice-fields-grid label span {
   font-size: 11px;
   font-weight: 700;
