@@ -186,7 +186,7 @@ function chatRunTool_(name, input, catalog) {
   }
   if (name === 'check_availability') {
     if (!date) return { error: 'date must be YYYY-MM-DD' };
-    const slots = getPublicSlots_(date, q.totalDuration, q.itemGroup) || [];
+    const slots = getPublicSlots_(date, q.totalDuration, q.itemGroup === 'snap' ? (SNAP_CITY_[id] || { slot: 'snap_out' }).slot : q.itemGroup) || [];   // 야외는 빛과 이동 시간까지 — Code.gs slotGroupForItem_
     const weekday = Utilities.formatDate(new Date(date + 'T12:00:00'), 'Europe/Berlin', 'EEEE');
     return {
       date: date, weekday: weekday,

@@ -156,7 +156,8 @@ function _pub_(e) {
       if (!Number.isInteger(year) || !Number.isInteger(month) || month < 0 || month > 11) return jsonError_('INVALID_ARGUMENT', 'Invalid month');
       if (!Number.isInteger(totalDur) || totalDur < 5 || totalDur > 840 || totalDur % 5 !== 0) return jsonError_('INVALID_ARGUMENT', 'Invalid duration');
       if (!itemGroup || itemGroup === 'promo' || !isPublicBookingItemGroup_(itemGroup)) return jsonError_('INVALID_ARGUMENT', 'Unavailable item group');
-      if (!getCustomerProducts_().concat(getTfpProducts_()).some(function (x) { return x.g === itemGroup; })) return jsonError_('INVALID_ARGUMENT', 'Unknown item group');
+      const productGroup = itemGroup.replace(/^snap_[a-z]+$/, 'snap');   // 야외 촬영은 빛과 이동 시간을 따지는 묶음(snap_out · snap_mz · snap_hd)으로 묻는다 — Code.gs slotGroupForItem_
+      if (!getCustomerProducts_().concat(getTfpProducts_()).some(function (x) { return x.g === productGroup; })) return jsonError_('INVALID_ARGUMENT', 'Unknown item group');
       const now = new Date(), first = new Date(year, month, 1).getTime();
       // 긍정 조건으로 — `first < lo || first > hi` 는 NaN(연도 275761 이상)을 통과시킨다
       if (!(first >= new Date(now.getFullYear(), now.getMonth(), 1).getTime() && first <= new Date(PUBLIC_API_CONFIG.MAX_BOOKING_DATE_STR + 'T23:59:59').getTime())) {

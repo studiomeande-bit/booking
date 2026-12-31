@@ -96,6 +96,21 @@ ok(!M.isWeekendOrHolidayBlocked_(SAT, 'snap'), '다른 야외 상품은 토요�
   same([days, late, gap], [365, 0, 0], '한 해 내내: 어두운 자리 없음, 평일 13:30~15:30 비움');
 }
 
+// 조회용 서버의 손으로 쓴 라우트(Shim)도 야외 묶음을 받는다 — 거절하면 화면이 날짜마다 따로 물어 느려진다(2026-12-31)
+{
+  const d2 = mkdtempSync(join(tmpdir(), 'outdoor-pub-')), f2 = join(d2, 'pub.cjs');
+  writeFileSync(f2, `${read('appscript-public', 'Public.gs')}
+${read('appscript-public', 'Shim.gs')}
+function jsonOk_(d){return{ok:true,data:d};} function jsonError_(c,m){return{ok:false,error:m};} function getCachedMonthEvents_(){return [];} function getCalCacheVer_(){return '1';} function getSettingsMap_(){return {};}
+function getCustomerProducts_(){return [{g:'snap'},{g:'stud'}];} function getTfpProducts_(){return [];}
+module.exports=_pub_;`);
+  const pub = (await import(pathToFileURL(f2).href)).default; rmSync(d2, { recursive: true, force: true });
+  const month = (g, dur, m) => pub({ parameter: { api: 'slots-month', year: '2027', month: String(m), totalDur: String(dur), itemGroup: g } }), times = (r, day) => (r.data?.entries?.[day] || []).map((x) => x.time);
+  same(times(month('snap_hd', 195, 3), '2027-04-01'), ['09:00', '16:30', '16:45', '17:00'], '조회용 서버: 하이델베르크 한 달치');
+  same([times(month('snap_out', 75, 5), '2027-06-15').at(-1), times(month('snap_mz', 75, 5), '2027-06-15').at(-1), times(month('snap', 75, 5), '2027-06-15').at(-1)], ['19:00', '19:00', '16:45'], '조회용 서버: 야외는 저녁까지, 집은 영업시간');
+  ok(!month('nope', 75, 5).ok, '없는 묶음은 거절');
+}
+
 // ── 3) 셀렉 장수·포함 인화 — 서버 = 화면 ──
 for (const [id, count, prints] of [['mz', 10, 7], ['hd', 20, 10], ['opb', 10, 7], ['oprmb', 20, 10], ['opv', 0, 0], ['oprmv', 0, 0], ['op', 10, 7], ['oprm', 20, 10], ['ob', 7, 5]]) {
   const p = item(id), qty = (list) => (list || []).reduce((s, x) => s + x.qty, 0);

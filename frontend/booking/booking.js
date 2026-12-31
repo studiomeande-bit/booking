@@ -5970,6 +5970,12 @@ async function updateEarliestSlotBox() {
   if (token !== state.earliestSlotToken) return;
   state.earliestSlotInfo = nextInfo || null;
   renderEarliestSlotBox();
+  // 날짜 화면이 이미 열려 있으면 그 달로 옮긴다 — 첫 빈 날보다 앞선 달에는 고를 날이 없다. 손님이 더 뒤의 달을 보고 있으면 그대로 둔다
+  const [year, month] = (nextInfo?.dateKey || '').split('-').map(Number);
+  if (state.activeStep !== 3 || state.selectedDate || !month || year * 12 + month - 1 <= state.calendarYear * 12 + state.calendarMonth) return;
+  state.calendarYear = year;
+  state.calendarMonth = month - 1;
+  await loadCalendar();
 }
 
 /* 기타 국가 입력칸을 여권 패널(스텝2) 안으로 옮긴다 — 원래 스텝4 폼 안에 있어
