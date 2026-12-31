@@ -94,7 +94,7 @@ ok(fm.byId['bank_fee:abc'] === 2 && !Object.keys(fm.byDateAmount).some((k) => k.
 // ── 예약 ──
 ok(/new Date\(startTime\.getTime\(\)\+\(Number\(quote\.shootDuration\)\|\|Number\(quote\.totalDuration\)\)\*60000\)/.test(gs) && /slotAvailable_\(data\.date,data\.time,quote\.totalDuration,/.test(gs) && /durationMin=quote\.shootDuration\|\|quote\.duration\|\|durationMin;/.test(gs), '캘린더 이벤트=촬영시간만(빈 시간 검사는 준비 포함 창)');
 ok(M.parseBookingOptionKeysFromText_('video|dog').sort().join() === 'dog,video' && M.parseBookingOptionKeysFromText_('영상 촬영 원해요').length === 0, '옵션 열 video 인식(메모 낱말은 아님)');
-ok(/shootDuration:duration\+passAddonDur,videoFee:videoFee,/.test(gs) && /add\('Videoclip \(ca\. 3 Min\.\)',1,q\.videoFee\)/.test(gs) && /\['dog','bg','outfit','express','video'\]\.indexOf\(k\)!==-1/.test(gs) && /optionKeys\.indexOf\('video'\)<0/.test(gs), '영상 옵션: 견적 videoFee·인보이스 줄·어드민 저장·상품변경 이어받기');
+ok(/shootDuration:duration\+passAddonDur,videoFee:videoFee,/.test(gs) && /add\('Videoclip \(ca\. 3 Min\.\)',1,q\.videoFee\)/.test(gs) && /\['dog','bg','outfit','express','video'\](\.concat\(SNAP_EXTRA_KEYS_\))?\.indexOf\(k\)!==-1/.test(gs) && /optionKeys\.indexOf\('video'\)<0/.test(gs), '영상 옵션: 견적 videoFee·인보이스 줄·어드민 저장·상품변경 이어받기');
 ok(/\{key:'video',label:'🎬 3분 영상/.test(admin), '어드민 수정 모달에 영상 옵션');
 ok((gs.match(/\.sort\(function\(a,b\)\{return a-b;\}\)\[0\];   \/\/ 가장 이른 값/g) || []).length === 2, '얼리버드 기준시각 = 가장 이른 값(재견적·인보이스)');
 

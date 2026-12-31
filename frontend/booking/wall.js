@@ -16,6 +16,8 @@ const PHOTOS = {
   stud: list('240316_2fec6b_02 260905_da32cf_02 260724_1a5419_02 250130_7d5d56_01 261127_b1efaa_04 240827_c6263a_01 250607_d9bd88_01'),
   sib: list('260530_0b9a01_02 260530_0b9a01_04 s0 s1'),
   snap: list('260706_6d7a3d_04 260815_5141d3_03 000000_5884aa_01 260617_f3f0d0_04 260706_6d7a3d_03 202408_ef916e_01 260815_5141d3_01 260706_6d7a3d_01 000000_db4d80_02 202408_62eca3_01 260617_f3f0d0_01 260815_5141d3_02 000000_4d28f4_02 260706_6d7a3d_02 000000_91549c_02 260617_f3f0d0_03 000000_5884aa_02 000000_91549c_01 260617_f3f0d0_02 000000_db4d80_01'),
+  /* 하이델베르크에서 찍은 사진부터. 앞 여덟 장은 큰 파일(640·960)이 있는 것만(LARGE) — 260830_288406_03 은 작은 파일뿐이라 뒤에 둔다 */
+  snap_hd: list('260830_288406_04 260830_288406_02 260830_288406_01 260706_6d7a3d_04 260815_5141d3_03 000000_5884aa_01 260617_f3f0d0_04 260706_6d7a3d_03 260830_288406_03 202408_ef916e_01 260815_5141d3_01 260706_6d7a3d_01 000000_db4d80_02 202408_62eca3_01 260617_f3f0d0_01 260815_5141d3_02 260706_6d7a3d_02 260617_f3f0d0_03 000000_5884aa_02 260617_f3f0d0_02'),
   wed: list('260923_45f98c_01 260830_288406_04 260923_45f98c_02 000000_c17800_01 260830_288406_02 260923_45f98c_04 000000_162586_01 260830_288406_01 260923_45f98c_03 260830_288406_03 000000_6cc04c_01 000000_4d28f4_02 000000_91549c_02 000000_91549c_01 000000_4d28f4_01 250425_b72092_01 250502_a22cee_01 250502_a22cee_02 d00 d01 d02 d03 d04 d05 d06 d07 d08 d09 d10 d11 d12 d13 d14 d15 d16 d17 d18 d19 d20 d21'),
   famevt: list('250502_a22cee_02 250502_a22cee_01 260923_45f98c_01 260711_eca744_02 250425_b72092_01 260830_288406_02 260714_7c1861_02 260625_8e2d87_03 260714_7c1861_04 260830_288406_01 260724_1a5419_02 240316_2fec6b_02 260711_eca744_04 000000_c17800_01 250130_7d5d56_01'),
   b2b: list('261014_b2f07f_01 250521_71ca44_01 261014_b2f07f_03')
@@ -45,6 +47,28 @@ export const LOOK = {
       cam: (t, people) => `촬영 ${t}${people ? `, ${people}인 기준` : ''}`, bg: (n) => `배경 ${n}가지`, fit: (n) => `의상 ${n}벌`, free: '배경과 의상 제한 없음', place: (n, max) => `장소 ${max ? '최대 ' : ''}${n}곳`,
       all: ['원본 사진 전체', '이메일로 다운로드 링크를 보내 드립니다.', '밝기와 색감을 맞춘 뒤 다운로드 링크로 보내 드립니다.'], ret: '보정할 사진은 직접 고르시면 됩니다.', next: (n) => `2027년에 촬영하시면 ${n}장입니다.`,
       film: ['영상 1편', '3분 하이라이트 영상입니다.'], size: (n, name) => `${name} ${n}장`
+    },
+    place: {
+      h: '어디에서 찍을까요?', change: '장소 변경', incl: '출장비 포함', upTo: '1~2',
+      name: { ffm: '프랑크푸르트와 근교', mz: '마인츠', hd: '하이델베르크', home: '집에서' },
+      line: { ffm: '뢰머, 마인 강변, 공원처럼 원하시는 곳', mz: '대성당, 키르슈가르텐, 라인 강변', hd: '구시가지, 하이델베르크 성, 옛 다리, 철학자의 길', home: '댁으로 찾아가 찍습니다' },
+      sub: { ffm: '원하시는 곳에서 찍습니다. 스튜디오에서 30km까지는 출장비가 없습니다.', home: '댁으로 찾아가 찍습니다. 스튜디오에서 30km까지는 출장비가 없습니다.', mz: '대성당에서 시작해 키르슈가르텐 골목을 지나 라인 강변까지 걸으며 찍습니다.', hd: '구시가지에서 시작해 하이델베르크 성과 옛 다리를 지나 철학자의 길까지 걸으며 찍습니다.' },
+      days: { ffm: '어두워지기 전에 끝나는 시간만 보입니다. 여름에는 저녁 8시까지 찍습니다.', mz: '화요일부터 토요일까지 찍습니다. 어두워지기 전에 끝나는 시간만 보이고, 여름에는 저녁 8시까지 찍습니다. 다른 시간을 원하시면 문의해 주세요.', hd: '화요일부터 토요일까지 오전 9시에 시작합니다. 4월부터 9월까지는 평일 오후 4시 30분에도 시작할 수 있습니다. 다른 시간을 원하시면 문의해 주세요.' }, people: '두 분까지 같은 금액입니다. 세 분부터 한 분에 €30가 추가됩니다.',
+      at: { mz: '마인츠 구시가지', hd: '하이델베르크 구시가지' },
+      thumbs: { mz: '위의 작은 사진들은 다른 장소에서 찍은 예시입니다.', hd: '위의 작은 사진들에는 다른 장소에서 찍은 예시도 있습니다.' },
+      know: { mz: ['약 1시간 동안 걸으며 찍습니다. 걷기 편한 신발을 따로 챙겨 오시면 좋습니다.', '날씨가 좋지 않으면 다른 날짜를 제안해 드립니다.'], hd: ['3시간 동안 약 3km를 걷습니다. 걷기 편한 신발을 따로 챙겨 오시면 좋습니다.', '날씨가 좋지 않으면 다른 날짜를 제안해 드립니다.'] },
+      sample: { mz: '대성당에서 라인 강변까지 걷는 길', hd: '하이델베르크에서 찍은 사진', home: '다른 장소에서 찍은 예시 사진' },
+      homeLabel: '촬영할 집 주소', homeEx: '예: Musterstraße 1, 61440 Oberursel', homeMiss: '촬영할 집 주소를 적어 주세요.'
+    },
+    format: {
+      h: '사진과 영상', photo: '사진', only: ['사진 대신 영상', '배경음악을 넣은 1분 하이라이트와 원본 클립을 드립니다. 가격과 촬영 시간은 사진과 같습니다.'], both: ['사진과 영상 함께', '촬영이 30분 늘어납니다. 사진 구성에 1분 하이라이트 영상과 원본 클립을 더해 드립니다.'],
+      way: '영상 방향', portrait: ['세로', '인스타그램용'], landscape: ['가로', 'TV, 컴퓨터용'], miss: '영상을 세로로 만들지 가로로 만들지 골라 주세요.'
+    },
+    film: {
+      short: '영상 1편', kit: ['영상 1편', '배경음악을 넣은 1분 하이라이트입니다.'], clips: ['원본 클립', '찍은 영상을 모두 드립니다. 다운로드 링크를 이메일로 보내 드립니다.'],
+      planH: '영상 받는 날', planFirst: '날짜와 시간을 고르시면 영상 받는 날짜를 바로 알려 드립니다.',
+      bothH: '사진과 영상 받는 날', bothFirst: '날짜와 시간을 고르시면 사진과 영상 받는 날짜를 바로 알려 드립니다.', plan: ['영상', (d) => `${d}까지`, '하이라이트와 원본 클립의 다운로드 링크를 이메일로 보내 드립니다.'],
+      pre: ['미리보기 3장', '촬영한 날 저녁까지', '저희가 고른 3장을 보정해 이메일로 보내 드립니다.'], reel: ['세로 릴스', '다운로드 링크를 이메일로 보내 드립니다.']
     },
     min: (m) => (m < 60 ? `${m}분` : m % 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m / 60}시간`),
     mins: (a, b) => span(a, b, LOOK.ko.min) || (b < 60 || (a < 60 && b === 60) ? `${a}~${b}분` : a >= 60 && a % 60 === 0 && b % 60 === 0 ? `${a / 60}~${b / 60}시간` : `${LOOK.ko.min(a)}~${LOOK.ko.min(b)}`),
@@ -93,9 +117,31 @@ export const LOOK = {
       wed: 'Ein Paarshooting vor der Hochzeit. Für den Hochzeitstag selbst wählen Sie „Standesamt und Familienfeiern“.', famevt: 'Standesamtliche Trauung, Empfang, Party und Familienfeiern.'
     },
     kit: {
-      cam: (t, people) => `Shooting, ${t}${people ? `, für ${people} ${people > 1 ? 'Personen' : 'Person'}` : ''}`, bg: (n) => (n > 1 ? `${n} Hintergründe` : '1 Hintergrund'), fit: (n) => (n > 1 ? `${n} Outfits` : '1 Outfit'), free: 'Hintergründe und Outfits nach Wunsch', place: (n, max) => (max ? `bis zu ${n} Orte` : n === '1' ? '1 Ort' : `${n.replace('~', ' bis ')} Orte`),
+      cam: (t, people) => `Shooting, ${t}${people ? `, für ${people} ${people === 1 ? 'Person' : 'Personen'}` : ''}`, bg: (n) => (n > 1 ? `${n} Hintergründe` : '1 Hintergrund'), fit: (n) => (n > 1 ? `${n} Outfits` : '1 Outfit'), free: 'Hintergründe und Outfits nach Wunsch', place: (n, max) => (max ? `bis zu ${n} Orte` : n === '1' ? '1 Ort' : `${n.replace('~', ' bis ')} Orte`),
       all: ['Alle Aufnahmen', 'Den Download-Link bekommen Sie per E-Mail.', 'Helligkeit und Farben sind abgestimmt. Den Download-Link bekommen Sie per E-Mail.'], ret: 'Welche Bilder wir bearbeiten, bestimmen Sie.', next: (n) => `Bei Shootings ab 2027 sind es ${n}.`,
       film: ['Ein Video', 'Ein Highlight-Film von 3 Minuten.'], size: (n, name) => `${n} in ${name}`
+    },
+    place: {
+      h: 'Wo soll das Shooting stattfinden?', change: 'Ort ändern', incl: 'inkl. Anfahrt', upTo: '1 bis 2',
+      name: { ffm: 'Frankfurt und Umgebung', mz: 'Mainz', hd: 'Heidelberg', home: 'Zu Hause' },
+      line: { ffm: 'Römer, Mainufer, Parks oder Ihr Lieblingsort', mz: 'Dom, Kirschgarten, Rheinufer', hd: 'Altstadt, Schloss, Alte Brücke, Philosophenweg', home: 'Wir kommen zu Ihnen' },
+      sub: { ffm: 'Sie wählen den Ort. Bis 30 km ab Studio ist die Anfahrt kostenlos.', home: 'Wir kommen zu Ihnen. Bis 30 km ab Studio ist die Anfahrt kostenlos.', mz: 'Wir starten am Dom und gehen zu Fuß durch den Kirschgarten bis ans Rheinufer.', hd: 'Wir starten in der Altstadt und gehen über das Schloss und die Alte Brücke bis zum Philosophenweg.' },
+      days: { ffm: 'Sie sehen nur Zeiten, bei denen wir vor Einbruch der Dunkelheit fertig sind. Im Sommer geht das bis 20 Uhr.', mz: 'Termine sind Dienstag bis Samstag möglich. Sie sehen nur Zeiten, bei denen wir vor Einbruch der Dunkelheit fertig sind, im Sommer bis 20 Uhr. Brauchen Sie eine andere Zeit? Dann schreiben Sie uns.', hd: 'Wir starten Dienstag bis Samstag um 9 Uhr. Von April bis September können Sie dienstags bis freitags auch ab 16:30 Uhr starten. Brauchen Sie eine andere Zeit? Dann schreiben Sie uns.' }, people: 'Der Preis gilt für bis zu 2 Personen. Für jede weitere Person kommen 30 € dazu.',
+      at: { mz: 'Mainzer Altstadt', hd: 'Heidelberger Altstadt' },
+      thumbs: { mz: 'Die kleinen Fotos oben sind Beispiele von anderen Orten.', hd: 'Unter den kleinen Fotos oben sind auch Beispiele von anderen Orten.' },
+      know: { mz: ['Wir sind etwa eine Stunde zu Fuß unterwegs. Nehmen Sie am besten bequeme Schuhe zum Wechseln mit.', 'Bei schlechtem Wetter schlagen wir Ihnen einen anderen Tag vor.'], hd: ['Wir gehen in 3 Stunden etwa 3 km. Nehmen Sie am besten bequeme Schuhe zum Wechseln mit.', 'Bei schlechtem Wetter schlagen wir Ihnen einen anderen Tag vor.'] },
+      sample: { mz: 'Unser Weg vom Dom bis ans Rheinufer', hd: 'Aufnahmen aus Heidelberg', home: 'Beispielbilder von anderen Orten' },
+      homeLabel: 'Adresse für das Shooting', homeEx: 'z. B. Musterstraße 1, 61440 Oberursel', homeMiss: 'Bitte geben Sie die Adresse für das Shooting an.'
+    },
+    format: {
+      h: 'Fotos oder Video', photo: 'Fotos', only: ['Video statt Fotos', 'Sie bekommen ein 1-minütiges Highlight-Video mit Musik und alle Originalclips. Preis und Dauer bleiben gleich.'], both: ['Fotos und Video', 'Das Shooting dauert 30 Minuten länger. Zum Fotopaket kommen ein 1-minütiges Highlight-Video und alle Originalclips dazu.'],
+      way: 'Format des Videos', portrait: ['Hochformat', 'für Instagram'], landscape: ['Querformat', 'für den Fernseher'], miss: 'Bitte wählen Sie Hoch- oder Querformat für Ihr Video.'
+    },
+    film: {
+      short: '1 Video', kit: ['Ein Video', 'Ein 1-minütiges Highlight-Video mit Musik.'], clips: ['Alle Originalclips', 'Den Download-Link bekommen Sie per E-Mail.'],
+      planH: 'Wann Sie Ihr Video bekommen', planFirst: 'Wählen Sie einen Tag und eine Uhrzeit. Dann sehen Sie hier, wann Ihr Video fertig ist.',
+      bothH: 'Wann Sie Ihre Bilder und Ihr Video bekommen', bothFirst: 'Wählen Sie einen Tag und eine Uhrzeit. Dann sehen Sie hier, wann Bilder und Video fertig sind.', plan: ['Ihr Video', (d) => `bis ${d}`, 'Sie bekommen den Download-Link für das Video und alle Originalclips per E-Mail.'],
+      pre: ['3 Vorschaufotos', 'noch am selben Abend', 'Wir suchen sie aus, bearbeiten sie und schicken sie Ihnen per E-Mail.'], reel: ['Hochkant-Reel', 'Sie bekommen den Download-Link per E-Mail.']
     },
     min: (m) => (m < 120 ? `${m} Min.` : `${String(m / 60).replace('.', ',')} Std.`),
     mins: (a, b) => span(a, b, LOOK.de.min) || (b < 120 ? `${a} bis ${b} Min.` : a >= 120 ? `${a / 60} bis ${b / 60} Std.` : `${LOOK.de.min(a)} bis ${LOOK.de.min(b)}`),
@@ -144,9 +190,31 @@ export const LOOK = {
       wed: 'A couple shoot before the wedding. For the wedding day itself, choose “Civil weddings and family parties”.', famevt: 'Civil ceremonies, receptions, parties and family celebrations.'
     },
     kit: {
-      cam: (t, people) => `Session, ${t}${people ? `, for ${people} ${people > 1 ? 'people' : 'person'}` : ''}`, bg: (n) => (n > 1 ? `${n} backdrops` : '1 backdrop'), fit: (n) => (n > 1 ? `${n} outfits` : '1 outfit'), free: 'as many backdrops and outfits as you like', place: (n, max) => (max ? `up to ${n} locations` : n === '1' ? '1 location' : `${n.replace('~', ' or ')} locations`),
+      cam: (t, people) => `Session, ${t}${people ? `, for ${people} ${people === 1 ? 'person' : 'people'}` : ''}`, bg: (n) => (n > 1 ? `${n} backdrops` : '1 backdrop'), fit: (n) => (n > 1 ? `${n} outfits` : '1 outfit'), free: 'as many backdrops and outfits as you like', place: (n, max) => (max ? `up to ${n} locations` : n === '1' ? '1 location' : `${n.replace('~', ' or ')} locations`),
       all: ['All your photos', 'You get the download link by email.', 'Brightness and color are balanced. You get the download link by email.'], ret: 'You choose which photos we retouch.', next: (n) => `${n} for shoots from 2027.`,
       film: ['A video', 'A 3-minute highlight film.'], size: (n, name) => `${name} (${n})`
+    },
+    place: {
+      h: 'Where would you like your shoot?', change: 'Change place', incl: 'travel included', upTo: '1 or 2',
+      name: { ffm: 'Frankfurt and nearby areas', mz: 'Mainz', hd: 'Heidelberg', home: 'At home' },
+      line: { ffm: 'Römer, the Main riverside, a park or a favorite spot of yours', mz: 'Cathedral, Kirschgarten, Rhine riverside', hd: 'Old town, castle, Old Bridge, Philosophers’ Walk', home: 'We come to you' },
+      sub: { ffm: 'You choose the place. There is no travel fee within 30 km of our studio.', home: 'We come to you. There is no travel fee within 30 km of our studio.', mz: 'We start at the cathedral and walk through Kirschgarten to the banks of the Rhine.', hd: 'We start in the old town and walk via the castle and the Old Bridge to Philosophers’ Walk.' },
+      days: { ffm: 'You only see times that finish before it gets dark. In summer, that means until 8 pm.', mz: 'Available Tuesday to Saturday. You only see times that finish before it gets dark, in summer until 8 pm. Need a different time? Just ask us.', hd: 'We start at 9:00 am, Tuesday to Saturday. From April to September, you can also start from 4:30 pm, Tuesday to Friday. Need a different time? Just ask us.' }, people: 'The price covers up to 2 people. From the third person on, it is €30 more per person.',
+      at: { mz: 'Mainz old town', hd: 'Heidelberg old town' },
+      thumbs: { mz: 'The small photos above are examples from other places.', hd: 'Some of the small photos above are examples from other places.' },
+      know: { mz: ['We walk for about an hour while we shoot. Bring comfortable shoes to change into.', 'If the weather is bad, we will suggest another day.'], hd: ['We walk about 3 km in 3 hours. Bring comfortable shoes to change into.', 'If the weather is bad, we will suggest another day.'] },
+      sample: { mz: 'Our route from the cathedral to the Rhine', hd: 'Photos taken in Heidelberg', home: 'Sample photos from other places' },
+      homeLabel: 'Address for the shoot', homeEx: 'e.g. Musterstraße 1, 61440 Oberursel', homeMiss: 'Please enter the address for the shoot.'
+    },
+    format: {
+      h: 'Photos or video', photo: 'Photos', only: ['Video instead of photos', 'You get a 1-minute highlight video with music and all original clips. Same price and session length.'], both: ['Photos and video', 'The session is 30 minutes longer. You get the photo package plus a 1-minute highlight video and all original clips.'],
+      way: 'Video format', portrait: ['Vertical', 'for Instagram'], landscape: ['Landscape', 'for TV'], miss: 'Please choose vertical or landscape for your video.'
+    },
+    film: {
+      short: '1 video', kit: ['A video', 'A 1-minute highlight video with music.'], clips: ['All original clips', 'You get the download link by email.'],
+      planH: 'When you get your video', planFirst: 'Choose a day and a time to see when your video will be ready.',
+      bothH: 'When you get your photos and video', bothFirst: 'Choose a day and a time to see when your photos and video will be ready.', plan: ['Your video', (d) => `by ${d}`, 'You get the download link for the video and all original clips by email.'],
+      pre: ['3 preview photos', 'by the evening of your shoot', 'We pick them, retouch them and send them by email.'], reel: ['Vertical reel', 'You get the download link by email.']
     },
     min: (m) => (m < 60 || m === 90 ? `${m} min` : m === 60 ? '1 hour' : `${m / 60} hours`),
     mins: (a, b) => span(a, b, LOOK.en.min) || (b <= 90 ? `${a} to ${b} min` : a >= 120 ? `${a / 60} to ${b / 60} hours` : `${LOOK.en.min(a)} to ${LOOK.en.min(b)}`),
@@ -230,6 +298,16 @@ function takeHome(code) {
   return `<svg class="mm take" viewBox="-6 -6 66 78" aria-hidden="true"><g transform="rotate(9 30 40)">${face(14, 6)}</g><g transform="rotate(2 26 40)">${face(9, 9)}</g><g transform="rotate(-6 22 40)">${face(4, 12)}</g></svg>`;
 }
 
+/* ---------- 도시에서 걷는 길 — 지도가 아니라 들르는 순서를 보여 주는 그림 ---------- */
+const ROUTE = {   // 강, 걷는 길, 들르는 곳 [점 x, y, 글자 x, y, 정렬]
+  mz: ['M214-4C226 40 240 90 262 130c14 26 22 50 26 78h42V-4Z', 'M78 56C62 82 74 116 104 132c38 18 88 4 134-28', [[78, 56, 93, 61, 'start'], [104, 132, 104, 162, 'middle'], [238, 104, 226, 86, 'end']]],
+  hd: ['M-4 86C60 74 140 94 200 86c50-6 90 2 128-2v28c-34 4-78-6-128 0-60 8-140-12-204 0Z', 'M84 150c34 28 104 38 160 18 26-10 18-30-12-34-28-4-52-10-56-36-4-32-26-54-56-62', [[84, 150, 84, 137, 'middle'], [244, 168, 244, 192, 'middle'], [176, 98, 191, 104, 'start'], [120, 36, 120, 21, 'middle']]]
+};
+export function routeHtml(city, names) {
+  const [water, walk, stops] = ROUTE[city];
+  return `<svg class="route" viewBox="0 0 320 200" role="img" aria-label="${esc(names.join(', '))}"><path class="water" d="${water}"/><path class="walk" pathLength="1" d="${walk}"/>${stops.map(([x, y, tx, ty, at], i) => `<circle cx="${x}" cy="${y}" r="4.500"/><text x="${tx}" y="${ty}" text-anchor="${at}">${esc(names[i][0].toUpperCase() + names[i].slice(1))}</text>`).join('')}</svg>`;
+}
+
 /* ---------- 구성 내용: 받는 것을 그림으로 ---------- */
 const THING = {
   fit: 'M20.500 12.500c-2-4.500 5.500-6.500 6-1.800.3 3.300-4 3-4 6.800L4.500 30c-2.200 1.700-1.200 4.500 1.500 4.500h34c2.700 0 3.700-2.800 1.500-4.500L23.500 17.500',
@@ -249,10 +327,11 @@ function ledge(key, sheets) {
   const one = (name, first) => { const [w, h] = size(name), id = setOf(key)[at % setOf(key).length]; at += 1; return `<i style="--w:${w};--h:${h}"${first ? ` data-size="${esc(name)}"` : ''}><span class="print">${img(id, '120px')}</span></i>`; };
   return `<div class="ledge" style="--tall:${tall};--sum:${sum.toFixed(1)};--n:${total}" aria-hidden="true">${sheets.map(([n, name]) => Array.from({ length: n }, (_, i) => one(name, !i)).join('')).join('')}</div>`;
 }
-/* rows: [그림, 제목, 설명] — 그림은 { hours, n } | 'all' | { ret } | 'film' | { prints } */
+/* rows: [그림, 제목, 설명] — 그림은 { hours, n } | 'all' | { ret } | { film: 방향 } | { clips } | { prints } */
+const reel = (way) => `<span class="pic film${way === 'portrait' ? ' tall' : ''}"><i></i></span>`;
 export function kitHtml(key, rows) {
-  const draw = (pic) => (pic.hours ? hours(pic.hours) : pic === 'all' ? `<span class="pic">${sheet(key)}</span>` : pic.ret ? `<span class="pic">${stack(key, pic.ret)}</span>` : pic === 'film' ? '<span class="pic film"><i></i></span>' : pic.cp >= 0 ? `<span class="pic"><i class="card${pic.cp === 1 ? ' four' : ''}">${cardOrSheet(pic.cp === 1 ? 1 : 0)}</i></span>` : '');
-  return `<ul class="kit">${rows.map(([pic, title, text]) => `<li${pic.prints ? ' class="wide"' : ''}>${draw(pic)}<div><b>${esc(title)}</b>${text ? `<span>${esc(text)}</span>` : ''}${pic.n ? `<span class="things" aria-hidden="true">${things(pic.n)}</span>` : ''}</div>${pic.prints ? ledge(key, pic.prints) : ''}</li>`).join('')}</ul>`;
+  const draw = (pic) => (pic.hours ? hours(pic.hours) : pic === 'all' ? `<span class="pic">${sheet(key)}</span>` : pic.ret ? `<span class="pic">${stack(key, pic.ret)}</span>` : 'film' in pic ? reel(pic.film) : pic.clips ? '<span class="pic clips"><i></i><i></i><i></i></span>' : pic.cp >= 0 ? `<span class="pic"><i class="card${pic.cp === 1 ? ' four' : ''}">${cardOrSheet(pic.cp === 1 ? 1 : 0)}</i></span>` : '');
+  return `<ul class="kit">${rows.map(([pic, title, text]) => `<li${pic.prints ? ' class="wide"' : ''}>${draw(pic)}<div><b>${esc(title)}</b>${text ? `<span>${esc(text)}</span>` : ''}${pic.n ? `<span class="things" aria-hidden="true">${things(pic.n)}</span>` : ''}</div>${pic.route ? `<div class="walk-map">${pic.route}</div>` : ''}${pic.prints ? ledge(key, pic.prints) : ''}</li>`).join('')}</ul>`;
 }
 
 /* ---------- 파란 연필 ---------- */
@@ -292,11 +371,11 @@ export function watchChoices(root) {
 }
 
 /* ---------- 벽: 고른 구성의 보정본 장수만큼 사진이 걸린다 ---------- */
-const wall = { items: [], sig: '', drop: true };
+const wall = { items: [], sig: '', drop: true, ratio: 1.5 };   // ratio 거는 종이의 세로 / 가로
 function fit(W, H, n, gap, mini) {   // 가장 크게 걸리는 줄 수
   let best = null;
   for (let r = 1; r <= Math.min(n, 6); r += 1) {
-    const c = Math.ceil(n / r), room = H - (mini ? 14 : r > 1 ? 30 : 72), w = Math.min((W - (c - 1) * gap) / c, (room - (r - 1) * gap) / r / 1.5), score = w * 0.93 ** (r - 1);
+    const c = Math.ceil(n / r), room = H - (mini ? 14 : r > 1 ? 30 : 72), w = Math.min((W - (c - 1) * gap) / c, (room - (r - 1) * gap) / r / wall.ratio), score = w * 0.93 ** (r - 1);
     if (!best || score > best.score) best = { c, w, score };
   }
   return best;
@@ -305,7 +384,7 @@ const HANG = [30, 54, 24, 44, 28];   // 한 줄일 때 끈 길이(px) — 사람
 function layout(animate = true) {
   const box = $('#wall .prints'); if (!box || !box.clientWidth) return;
   const n = wall.items.length, mini = wall.mini, W = box.clientWidth, H = box.clientHeight, top = mini ? 10 : 14;
-  const gap = n > 12 ? 5 : n > 5 ? 9 : 14, one = fit(W, H, n, gap, mini), rows = Math.ceil(n / one.c), w = Math.floor(one.w), h = Math.round(w * 1.5);
+  const gap = n > 12 ? 5 : n > 5 ? 9 : 14, one = fit(W, H, n, gap, mini), rows = Math.ceil(n / one.c), w = Math.floor(one.w), h = Math.round(w * wall.ratio);
   const spare = mini ? 0 : Math.max(0, H - (rows === 1 ? 72 : 30) - rows * h - (rows - 1) * gap) / 2;
   const left = mini ? 0 : Math.max(0, (W - (Math.min(n, one.c) * (w + gap) - gap)) / 2);
   box.classList.toggle('still', !animate || calm.matches);
@@ -316,18 +395,18 @@ function layout(animate = true) {
     const im = $('img', el); if (im) im.sizes = `${w}px`;
   });
 }
-/* info: { key 타일, count 보정본 장수(0=아직), mini 작은 벽, lands 여권 국가, tag 이름표 html } */
+/* info: { key 타일, count 보정본 장수(0=아직), mini 작은 벽, lands 여권 국가, route 사진 대신 걸 그림, tag 이름표 html } */
 export function syncWall(info) {
   const box = $('#wall .prints'); if (!box) return;
   $('#wallTag').innerHTML = info.tag || '';
   const mini = !!info.mini && narrow.matches, pass = info.key === 'pass', set = PHOTOS[info.key] || [];
   const lands = info.lands?.length ? info.lands : ['KR'];
-  const want = mini ? 1 : pass ? 2 * lands.length : info.key === 'cp' ? 2 : info.count || Math.min(3, set.length);
-  const make = (i) => (pass ? (i % 2 ? takeHome : mm)(lands[i >> 1]) : info.key === 'cp' ? cardOrSheet(i) : img(set[i % set.length], '120px', true));
-  const sig = `${info.key}|${want}|${mini}|${pass ? lands.join() : ''}`;
+  const want = mini || info.route ? 1 : pass ? 2 * lands.length : info.key === 'cp' ? 2 : info.count || Math.min(3, set.length);
+  const make = (i) => (info.route ? info.route : pass ? (i % 2 ? takeHome : mm)(lands[i >> 1]) : info.key === 'cp' ? cardOrSheet(i) : img(set[i % set.length], '120px', true));
+  const sig = `${info.key}|${want}|${mini}|${pass ? lands.join() : info.route || ''}`;
   if (sig === wall.sig) return;
-  const fresh = !wall.sig || !wall.sig.startsWith(`${info.key}|`) || pass;
-  wall.sig = sig; wall.mini = mini;
+  const fresh = !wall.sig || !wall.sig.startsWith(`${info.key}|`) || pass || !!info.route;
+  wall.ratio = info.route ? 0.625 : 1.5; wall.sig = sig; wall.mini = mini;
   $('#wall').classList.toggle('mini', mini); $('#wall').dataset.kind = pass ? 'pass' : info.key;
   if (fresh) { box.innerHTML = ''; wall.items = []; }
   while (wall.items.length > want) {   // 남는 사진은 레일 위로 올라간다
@@ -459,7 +538,10 @@ export function planHtml(L, plan) {
   const rows = [...(plan.before || []).map(([name, line]) => row(icon(name), line.length === 2 ? [line[0], '', esc(line[1])] : [line[0], line[1], esc(line[2])])), row(icon('cam'), [L.shoot, plan.when, `${esc(plan.place)}${plan.map ? ` <a href="${esc(plan.map)}" target="_blank" rel="noreferrer">${esc(L.map)}</a>` : ''}`], 'go')];
   if (plan.est) {
     const e = plan.est;
-    rows.push(row(sheet(plan.key), [L.all[0], L.all[1](e.all), esc(L.all[2])]), row(sheet(plan.key, true), [L.pick[0], L.pick[1], esc(L.pick[2])]), row(stack(plan.key, plan.count), [L.fin[0], e.by ? L.finBy(e.by) : L.fin[1](e.from, e.to), esc(L.fin[2])], 'end'));
+    if (e.all) rows.push(row(sheet(plan.key), [L.all[0], L.all[1](e.all), esc(L.all[2])]), row(sheet(plan.key, true), [L.pick[0], L.pick[1], esc(L.pick[2])]), row(stack(plan.key, plan.count), [L.fin[0], e.by ? L.finBy(e.by) : L.fin[1](e.from, e.to), esc(L.fin[2])], 'end'));
+    if (e.pre) rows.splice(rows.length - (e.all ? 3 : 0), 0, row(stack(plan.key, 3), L.film.pre.map((t, i) => (i === 2 ? esc(t) : t))));   // 미리보기는 촬영한 날 저녁 — 원본보다 먼저다
+    if (e.video) rows.push(row(`<i class="reel${e.way === 'portrait' ? ' tall' : ''}"></i>`, [L.film.plan[0], L.film.plan[1](e.video), esc(L.film.plan[2])], 'end'));
+    if (e.reel) rows.push(row('<i class="reel tall"></i>', [L.film.reel[0], L.film.plan[1](e.reel), esc(L.film.reel[1])], 'end'));
   }
   const more = plan.est ? '' : `<p class="fine">${esc(plan.same ? L.passPlan : L.agreePlan)}</p>`;
   const express = plan.est && plan.fee ? `<label class="express"><input type="checkbox" id="planExpress"${plan.on ? ' checked' : ''}><span><b>${esc(L.express[0])}</b>${esc(L.express[1])}</span><b>+${esc(plan.fee)}</b></label>` : '';

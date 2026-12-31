@@ -5,7 +5,7 @@ import { PRINT_METHOD_POINTS, PRINT_TIERS, getPrintMicrocopy, getPrintTier } fro
 import { createRequestId, escapeHtml, formatMonthLabel, isPersonName, NAME_RULE_TEXT, pad2 } from '../shared/utils.js';
 import { CONFIG } from '../shared/config.js';
 import './film.js';
-import { bgPhoto, kitHtml, LOOK, pen, planHtml, showMonth, syncRetouch, syncWall, thumbs, tilePicture, trackSteps, travel, turnTiles, watchChoices, watchWall } from './wall.js';
+import { bgPhoto, kitHtml, LOOK, pen, planHtml, routeHtml, showMonth, syncRetouch, syncWall, thumbs, tilePicture, trackSteps, travel, turnTiles, watchChoices, watchWall } from './wall.js';
 
 const LANG_STORAGE_KEY = 'studio-mean-lang';
 const SUPPORTED_LANGS = new Set(['ko', 'en', 'de']);
@@ -384,6 +384,29 @@ const COLOR_PROFILE_PRODUCT_ID = 'cp';
 function isColorProfile(product = state.selectedProduct) {
   return product?.id === COLOR_PROFILE_PRODUCT_ID;
 }
+/* 야외 스냅의 도시·영상·추가 옵션(사장님 2026-12-31) — 서버 SNAP_CITY_·SNAP_VIDEO_·SNAP_EXTRAS_ 의 거울(게이트 check-outdoor-packages).
+   도시 상품이 카탈로그에 있을 때만 장소부터 묻는다: 이 화면이 서버보다 먼저 나가면 예전 목록 그대로다. */
+const SNAP_CITY_SLOT = { mz: 'snap_mz', hd: 'snap_hd' };
+const SNAP_VIDEO = { opv: 'only', oprmv: 'only', opb: 'both', oprmb: 'both' };
+const SNAP_EXTRAS = {
+  ext30: { fee: 60, min: 30, items: ['ob', 'op', 'oprm', 'mz', 'opv', 'opb', 'oprmv', 'oprmb'] },
+  pre3: { fee: 25, min: 0, items: ['ob', 'op', 'oprm', 'mz', 'hd', 'opb', 'oprmb'] },
+  reel: { fee: 60, min: 0, items: ['op', 'oprm', 'mz', 'hd'] }
+};
+const SNAP_PLACES = ['ffm', 'mz', 'hd', 'home'];
+function hasSnapPlaces() { return getInitProducts().some((item) => SNAP_CITY_SLOT[item.id]); }
+function isSnapCity(product = state.selectedProduct) { return !!SNAP_CITY_SLOT[product?.id]; }
+function isHomeShoot(product = state.selectedProduct) { return product?.g === 'snap' && state.snapPlace === 'home'; }
+function isVideoOnly(product = state.selectedProduct) { return SNAP_VIDEO[product?.id] === 'only'; }
+function snapBaseId(id) { return SNAP_VIDEO[id] ? id.slice(0, -1) : id || ''; }   // opv·opb → op
+function getSnapExtra(key, item) { return SNAP_EXTRAS[key]?.items.includes(item?.id) ? SNAP_EXTRAS[key] : null; }
+function slotGroupOf(product) { return SNAP_CITY_SLOT[product?.id] || (isOutdoorSnap(product) ? 'snap_out' : product?.g || ''); }   // 빈 시간을 묻는 묶음 — 도시는 이동 시간이, 야외는 해 지는 시각이 걸린다
+function isOutdoorSnap(product = state.selectedProduct) { return product?.g === 'snap' && hasSnapPlaces() && !isHomeShoot(product); }
+/* 촬영 장소 — 도시 상품은 정해져 있고, 나머지는 손님이 적은 곳 */
+function getBookingPlace(product = state.selectedProduct) {
+  return isSnapCity(product) ? look().place.at[product.id] : String(els.locationInput?.value || '').trim();
+}
+function calendarHintText() { return isOutdoorSnap() ? look().place.days[state.selectedProduct.id] || look().place.days.ffm : getCopy().calendarLoadedHint; }
 const EVENT_PRODUCT_CATEGORIES = [
   {
     key: 'civil',
@@ -594,8 +617,31 @@ const OPTION_META = {
   express: {
     groups: ['prof', 'stud', 'snap', 'wed'],
     label: { ko: '급행: 원본 3일, 보정 3일', en: 'Express: originals in 3 days, retouching in 3 days', de: 'Express: Originale in 3 Tagen, Retusche in 3 Tagen' }
+  },
+  /* 야외 스냅 추가 옵션 — 금액과 파는 상품은 SNAP_EXTRAS */
+  ext30: {
+    groups: ['snap'],
+    label: { ko: '30분 연장', en: 'Add 30 minutes', de: '30 Minuten verlängern' },
+    note: { ko: '한 곳을 더 들르거나 여유 있게 찍습니다.', en: 'Time for one more spot, or for a slower pace.', de: 'Zeit für einen weiteren Ort oder für mehr Ruhe.' }
+  },
+  pre3: {
+    groups: ['snap'],
+    label: { ko: '당일 미리보기 3장', en: '3 preview photos the same evening', de: '3 Vorschaufotos am selben Abend' },
+    note: { ko: '저희가 고른 3장을 보정해 촬영한 날 저녁까지 보내 드립니다.', en: 'We pick 3 photos, retouch them and send them by the evening of your shoot.', de: 'Wir suchen 3 Fotos aus, bearbeiten sie und senden sie Ihnen noch am selben Abend.' }
+  },
+  reel: {
+    groups: ['snap'],
+    label: { ko: '세로 릴스 30초', en: '30-second vertical reel', de: '30-sekündiges Hochkant-Reel' },
+    note: { ko: '인스타그램에 올리기 좋은 짧은 영상 1편입니다. 촬영 후 3주 안에 보내 드립니다.', en: 'One short video made for Instagram, within 3 weeks of your shoot.', de: 'Ein kurzes Video für Instagram, innerhalb von 3 Wochen nach dem Shooting.' }
   }
 };
+/* 이 상품에 파는 옵션인가 — 서버도 같은 목록으로 거른다 */
+function isOptionSold(key, product) {
+  if (!product || !OPTION_META[key]?.groups.includes(product.g) || isColorProfile(product)) return false;
+  if (SNAP_EXTRAS[key]) return hasSnapPlaces() && !!getSnapExtra(key, product);
+  if (key === 'express') return getExpressFee(product) > 0;
+  return key !== 'video' || getVideoOptionFee(product) > 0;
+}
 
 const WEDDING_VIDEO_OPTION_FEE = 300;
 function getVideoOptionFee(item) {
@@ -614,7 +660,7 @@ function nextPriceNote(product) {
 }
 /* 급행 요금 — 서버 getExpressFeeForItem_ 와 같은 식(상품 목록가 × 요율%, 할인 전). 0 이면 판매하지 않는다. */
 function getExpressFee(item) {
-  if (!item || !OPTION_META.express.groups.includes(item.g) || isColorProfile(item)) return 0;   // 컬러프로필 = 현장 수령
+  if (!item || !OPTION_META.express.groups.includes(item.g) || isColorProfile(item) || SNAP_VIDEO[item.id]) return 0;   // 컬러프로필 = 현장 수령, 영상은 편집에 3주
   const p = Number(item.p || 0);
   if (!(p > 0) || item.t === 'custom' || isQuoteOnlyProduct(item)) return 0;
   if (state.init?.settings?.expressRate == null) return 0;   // 급행을 모르는 서버(배포 전·폴백) — 팔면 요금 없이 키만 저장된다
@@ -627,8 +673,7 @@ function ymdLabel(ymd) { return ymd ? formatDateLabel(ymd, true) : ''; }
 function optionLabelFor(key, item) {
   const meta = OPTION_META[key];
   const label = meta ? (meta.label[state.lang] || meta.label.ko) : key;
-  if (key !== 'express') return label;
-  const fee = getExpressFee(item);
+  const fee = key === 'express' ? getExpressFee(item) : getSnapExtra(key, item)?.fee || 0;
   return fee > 0 ? `${label} (+${priceText(fee)})` : label;
 }
 
@@ -903,7 +948,7 @@ const COPY = {
     passAddonCopy: '같은 날 여권사진도 찍습니다.',
     passAddonPeopleLabel: '여권사진 찍으실 인원',
     locationLabel: '희망 촬영 장소',
-    locationPlaceholder: '예: Frankfurt Römer, Heidelberg Old Town',
+    locationPlaceholder: '예: 프랑크푸르트 뢰머, 마인 강변',
     businessLabel: '행사 상세 내용',
     bizModeLabel: '촬영 유형',
     bizHoursLabel: '촬영 시간',
@@ -1156,7 +1201,7 @@ const COPY = {
     passAddonCopy: 'Yes, please take passport photos in the same session.',
     passAddonPeopleLabel: 'People for passport photos',
     locationLabel: 'Where would you like to shoot?',
-    locationPlaceholder: 'e.g. Frankfurt Römer, Heidelberg Old Town',
+    locationPlaceholder: 'e.g. Frankfurt Römer, the Main riverside',
     businessLabel: 'Event details',
     bizModeLabel: 'Session type',
     bizHoursLabel: 'Coverage',
@@ -1409,7 +1454,7 @@ const COPY = {
     passAddonCopy: 'Ja, bitte auch Passfotos aufnehmen.',
     passAddonPeopleLabel: 'Personen für die Passfotos',
     locationLabel: 'Gewünschter Aufnahmeort',
-    locationPlaceholder: 'z. B. Frankfurt Römer, Heidelberger Altstadt',
+    locationPlaceholder: 'z. B. Frankfurter Römer, Mainufer',
     businessLabel: 'Zum Anlass',
     bizModeLabel: 'Aufnahmetyp',
     bizHoursLabel: 'Stunden',
@@ -1560,6 +1605,8 @@ const state = {
   bizTrack: '',
   tileKey: '',
   siblingCount: 0,
+  snapPlace: '',     // 야외 스냅의 장소: ffm · mz · hd · home (SNAP_PLACES)
+  videoFormat: '',   // 영상 방향: portrait · landscape
   selectedProduct: null,
   calendarYear: new Date().getFullYear(),
   calendarMonth: new Date().getMonth(),
@@ -1788,6 +1835,7 @@ function renderInitData(initData) {
   state.init = normalizeInitData(initData);
   renderPassportHint();   // 가족 할인 요율은 init 설정값
   syncSelectedProductWithInitData();
+  if (hasSnapPlaces() && state.selectedProduct?.g === 'snap' && !state.snapPlace) state.snapPlace = isSnapCity() ? state.selectedProduct.id : 'ffm';   // 저장된 옛 목록으로 고른 구성 — 장소를 다시 묻지 않는다
   const visibleProducts = getVisibleProductsForSelectedGroup();
   renderGroups();
   renderProducts(visibleProducts);
@@ -1958,8 +2006,8 @@ function wireEvents() {
       );
       return;
     }
-    if ((state.selectedProduct.g === 'snap' || state.selectedProduct.g === 'wed') && !String(els.locationInput?.value || '').trim()) {
-      setBanner(getCopy().locationRequired, 'error');
+    if ((state.selectedProduct.g === 'snap' || state.selectedProduct.g === 'wed') && !getBookingPlace()) {
+      setBanner(getLocationRequiredText(), 'error');
       return;
     }
     if (getMaxUnlockedStep() < 3) return;
@@ -1981,7 +2029,7 @@ function wireEvents() {
       state.calendarYear = year;
       state.calendarMonth = month - 1;
     }
-    els.calendarHint.textContent = getCopy().calendarLoadedHint;
+    els.calendarHint.textContent = calendarHintText();
     setBanner(getCopy().loadCalendar, 'loading');
     await loadCalendar();
   });
@@ -2386,7 +2434,7 @@ function setLang(lang) {
   renderReview();
   refreshStepLocks();
   if (state.selectedProduct) {
-    els.calendarHint.textContent = getCopy().calendarLoadedHint;
+    els.calendarHint.textContent = calendarHintText();
   }
 }
 
@@ -2676,11 +2724,11 @@ function applyCopy() {
   try {
     if (state.selectedProduct && els.calendarGrid && !els.calendarGrid.classList.contains('empty-state')) {
       const dur = getCalendarDuration();
-      const monthKey = `${state.calendarYear}_${state.calendarMonth}_${state.selectedProduct.g}_${dur}`;
+      const monthKey = `${state.calendarYear}_${state.calendarMonth}_${slotGroupOf(state.selectedProduct)}_${dur}`;
       const monthData = state.calendarCache.get(monthKey);
       if (monthData) renderCalendar(monthData);
       if (state.selectedDate) {
-        const cs = getCachedSlots(`${state.selectedDate}_${state.selectedProduct.g}_${dur}`);
+        const cs = getCachedSlots(`${state.selectedDate}_${slotGroupOf(state.selectedProduct)}_${dur}`);
         if (Array.isArray(cs)) renderSlots(cs);
       }
     }
@@ -2914,8 +2962,7 @@ function getContractPriceSnapshot() {
   const balance = quote.balanceAmount !== undefined && quote.balanceAmount !== null
     ? roundCurrency(quote.balanceAmount)
     : roundCurrency(Math.max(0, total - deposit));
-  const typedLocation = String(els.locationInput?.value || '').trim();
-  const location = needsBookingLocation(item) ? typedLocation : DEFAULT_SHOOTING_LOCATION;   // 출장 촬영에 스튜디오 주소를 채우지 않는다
+  const location = needsBookingLocation(item) ? getBookingPlace(item) : DEFAULT_SHOOTING_LOCATION;   // 출장 촬영에 스튜디오 주소를 채우지 않는다
   const prize = quoteOnly ? null : getActivePrize();
   if (prize) {
     // 서버(processForm_)와 같은 셈: 상품 기본가만 빼고, 남은 금액이 €100 을 넘을 때만 계약금
@@ -3102,7 +3149,7 @@ function clearPrize(opts = {}) {
 
 function rerenderCalendarFromCache() {
   if (!state.selectedProduct) return;
-  const cached = state.calendarCache.get(`${state.calendarYear}_${state.calendarMonth}_${state.selectedProduct.g}_${getCalendarDuration()}`);
+  const cached = state.calendarCache.get(`${state.calendarYear}_${state.calendarMonth}_${slotGroupOf(state.selectedProduct)}_${getCalendarDuration()}`);
   if (cached) renderCalendar(cached);
 }
 
@@ -3796,8 +3843,9 @@ function getStep2MissingFields(product = state.selectedProduct) {
   if (!product) return [];
   const missing = [];
   if (product.g === 'biz' && !state.eventCategory) missing.push('eventCategory');
+  if (SNAP_VIDEO[product.id] && !state.videoFormat) missing.push('videoFormat');
   if (requiresExplicitBabyBirthdayType(product)) missing.push('babyType');
-  if (needsBookingLocation(product) && !String(els.locationInput?.value || '').trim()) missing.push('location');
+  if (needsBookingLocation(product) && !getBookingPlace(product)) missing.push('location');
   if (needsBusinessDetails(product) && !String(els.businessInput?.value || '').trim()) missing.push('business');
   return missing;
 }
@@ -3810,8 +3858,11 @@ function getBusinessDetailsRequiredMessage() {
       : '행사 상세 내용을 입력해야 다음으로 넘어갈 수 있습니다.';
 }
 
+function getLocationRequiredText() { return isHomeShoot() ? look().place.homeMiss : getCopy().locationRequired; }
+
 function getStep2MissingMessage(missingFields) {
   const missing = new Set(missingFields || []);
+  if (missing.has('videoFormat')) return look().format.miss;
   if (missing.has('eventCategory')) {
     return state.lang === 'en'
       ? 'Please choose what you are celebrating.'
@@ -3833,13 +3884,14 @@ function getStep2MissingMessage(missingFields) {
         ? 'Bitte nennen Sie uns den Ort und den Anlass.'
         : '촬영 장소와 행사 내용을 적어 주세요.';
   }
-  if (missing.has('location')) return getCopy().locationRequired;
+  if (missing.has('location')) return getLocationRequiredText();
   if (missing.has('business')) return getBusinessDetailsRequiredMessage();
   return '';
 }
 
 function syncStep2RequiredFieldState(product = state.selectedProduct) {
   const missing = new Set(getStep2MissingFields(product));
+  document.getElementById('wayField')?.classList.toggle('field-attention', missing.has('videoFormat'));
   els.babyTypeField?.classList.toggle('field-attention', missing.has('babyType'));
   els.locationInput?.classList.toggle('field-attention', missing.has('location'));
   els.businessInput?.classList.toggle('field-attention', missing.has('business'));
@@ -4178,14 +4230,14 @@ function getPreviewQuote() {
     }
   }
   else if (getExtraPeopleFee(item, people) > 0) total += getExtraPeopleFee(item, people);   // 기본 인원(라인 1/3)·5인+ 10% — 서버와 같은 식
-  else if (item.t === 'snap' && people === 1) total -= 30;
+  else if (item.t === 'snap' && people === 1 && !isSnapCity(item)) total -= 30;
 
   const weekendSurcharge = getWeekendSurcharge(item, state.selectedDate);
   if (weekendSurcharge) total += weekendSurcharge;
 
   const optMeta = { dog: 15, bg: 20, outfit: 20, video: getVideoOptionFee(item) };
   optionKeys.forEach((key) => {
-    if (optMeta[key]) total += optMeta[key];
+    total += optMeta[key] || getSnapExtra(key, item)?.fee || 0;
   });
   const siblingCount = getActiveSiblingCount(item);
   const siblingFee = getSiblingAddonFee(siblingCount);
@@ -4248,7 +4300,7 @@ function getPreviewQuote() {
   // 서버 calculateQuote_ 와 같은 규칙: 백일·돌 스튜디오 Basic 45분 (형제 옵션은 시간 추가 없음)
   const duration = item.t === 'passport'
     ? passportDurationMin(people)
-    : Math.max(Number(item.d || 0), item.id === 'sb' && !hasBabyLineProducts() && isBabyBirthdayType(getActiveBabyType(item)) ? 45 : 0);   // 2027 예약은 라인으로
+    : optionKeys.reduce((sum, key) => sum + (getSnapExtra(key, item)?.min || 0), 0) + Math.max(Number(item.d || 0), item.id === 'sb' && !hasBabyLineProducts() && isBabyBirthdayType(getActiveBabyType(item)) ? 45 : 0);   // 2027 예약은 라인으로
   const prep = Number(item.prep || 0);
   return {
     itemId: item.id,
@@ -4514,7 +4566,7 @@ function isCompositionConditionPart(value) {
   const text = String(value || '').toLowerCase();
   const includedPattern = /포함|included|incl\.?|inklusive|inkl\.?/i;
   if (includedPattern.test(value)) return false;
-  return /추가|인원 추가|평일|토요일|할인|add-?on|additional|weekday|saturday|wochentag|samstag|\+€|\+\s*\d+\s*(?:€|eur|euro|분|min|시간|h|std|명|person|personen)\b/.test(text);
+  return /추가|인원 추가|평일|토요일|할인|add-?on|additional|weekday|saturday|wochentag|samstag|€\d+ each|je \d+€|\+\s*\d+\s*€|\+€|\+\s*\d+\s*(?:€|eur|euro|분|min|시간|h|std|명|person|personen)\b/.test(text);
 }
 
 function isCompositionDeliveryPart(value) {
@@ -4546,7 +4598,7 @@ function getProductComposition(product) {
     const parts = splitCompositionLine(line);
     (parts.length ? parts : [normalizeCompositionPart(line)]).forEach((part) => {
       if (!part || isCompositionDurationPart(part)) return;
-      if (hasFixedDeliverySpec && isCompositionDeliveryPart(part)) return;
+      if (hasFixedDeliverySpec && isCompositionDeliveryPart(part) && !/add-?on retouch|€\d+ each|je \d+€/i.test(part)) return;
       if (isCompositionConditionPart(part)) notes.push(part);
       else included.push(part);
     });
@@ -4710,7 +4762,7 @@ function isQuoteOnlyProduct(product) {
 
 function getSaturdaySurcharge(product) {
   if (!product) return 0;
-  return { amtp: 50, dolp: 50, ob: 20, op: 30, oprm: 40, cp: 10 }[product.id] || 0;
+  return { amtp: 50, dolp: 50, ob: 20, op: 30, oprm: 40, opv: 30, opb: 30, oprmv: 40, oprmb: 40, mz: 30, hd: 50, cp: 10 }[product.id] || 0;
 }
 
 function isSaturdayDate(dateStr) {
@@ -4740,7 +4792,7 @@ function getProductDescription(product) {
   if (!product) return '';
   const text = (state.lang === 'en' ? product.descEn : state.lang === 'de' ? product.descDe : '') || product.descKo || product.descEn || '';
   // 2027-01-01 부터 받는 예약은 추가 보정 1장 €15 — 시트 설명에는 2026년 값(€10)이 적혀 있다(서버 getRetouchInfo_ 와 같은 날짜)
-  return new Date().getFullYear() >= 2027 ? text.replace(/(추가 보정|Add-on retouch) €10(?!\d)/g, '$1 €15') : text;
+  return new Date().getFullYear() >= 2027 ? text.replace(/(추가 보정|Add-on retouch|Extra retouched photos) €10(?!\d)/g, '$1 €15').replace(/(Weitere bearbeitete Bilder je) 10€/g, '$1 15€') : text;
 }
 
 function getShootDuration() {
@@ -4785,7 +4837,7 @@ function getDefaultPeopleForProduct(product) {
 
 function getPeopleOptionLabel(count, product) {
   const copy = getCopy();
-  if (product?.t === 'snap' && count === 1) {
+  if (product?.t === 'snap' && count === 1 && !isSnapCity(product)) {
     return state.lang === 'en'
       ? '1 person (-€30)'
       : state.lang === 'de'
@@ -4945,6 +4997,7 @@ function getPeoplePricingNote(product, people) {
         : `${people}명 선택: 인원 추가비 €${extra}가 반영되었습니다.`) + groupDiscountNote;
   }
   if (product.t === 'snap') {
+    if (isSnapCity(product) && people <= 2) return look().place.people;
     if (people === 2) {
       return state.lang === 'en'
         ? 'Base price includes 2 people. 1 person gets -€30, 3+ people add +€30 each.'
@@ -5019,6 +5072,7 @@ function getProductGuideList(product) {
         ? ['Bitte kommen Sie ein paar Minuten früher, wenn Sie zu mehreren sind.']
         : ['여러 분이 함께 찍으시면 몇 분 일찍 와 주세요.'];
   }
+  if (isSnapCity(product)) return look().place.know[product.id];
   if (product.g === 'snap' || product.g === 'wed') {
     return state.lang === 'en'
       ? ['Tell us where you would like to shoot and we will plan the time around that place.', 'If the weather is bad, we will suggest an alternative.']
@@ -5144,7 +5198,7 @@ function getAppliedDiscountLines({ addon = true } = {}) {
       }
     }
   }
-  if (item.t === 'snap' && getPeopleCount() === 1) {
+  if (item.t === 'snap' && getPeopleCount() === 1 && !isSnapCity(item)) {
     lines.push(state.lang === 'en'
       ? 'Solo outdoor discount -€30 applied.'
       : state.lang === 'de'
@@ -5273,12 +5327,84 @@ function renderProducts(products) {
     renderEventProducts(safeProducts);
     return;
   }
+  if (state.selectedGroup === 'snap' && hasSnapPlaces()) {
+    renderSnapStep();
+    return;
+  }
   els.productGrid.classList.toggle('only-one', safeProducts.length === 1 && !!state.selectedProduct);   // 고를 것이 하나뿐이면 목록 대신 바로 내용
   const cards = safeProducts.map((product) => renderPackageRow(product, getProductLabel(product), [getEventPeriodLabel(), nextPriceNote(product)])).join('');
   els.productGrid.innerHTML = cards || `<div class="empty-state">${escapeHtml(getCopy().selectCategoryEmpty)}</div>`;
   els.productGrid.querySelectorAll('.product-card').forEach((button) => {
     button.addEventListener('click', () => selectProduct(button.dataset.id));
   });
+}
+
+/* 야외 스냅은 장소부터 고른다(사장님 2026-12-31). 도시는 구성이 하나라 고르는 대로 정해지고,
+   프랑크푸르트와 집은 이어서 구성을 고른다. 영상 상품은 목록에 따로 늘어놓지 않고 아래 '사진과 영상' 칸에서 바꾼다. */
+function renderSnapStep() {
+  const L = look(), P = L.place, products = getVisibleProductsForSelectedGroup(), find = (id) => products.find((item) => item.id === id);
+  const base = products.filter((item) => !isSnapCity(item) && !SNAP_VIDEO[item.id]), city = find(state.snapPlace);
+  const chosen = SNAP_PLACES.includes(state.snapPlace) && (!SNAP_CITY_SLOT[state.snapPlace] || (city && state.selectedProduct === city));
+  if (!chosen) {
+    const from = L.from(formatEuroAmount(Math.min(...base.map((item) => Number(item.p)))), true);
+    els.productGrid.innerHTML = SNAP_PLACES.filter((key) => !SNAP_CITY_SLOT[key] || find(key)).map((key) => {
+      const item = SNAP_CITY_SLOT[key] && find(key), kit = item && getKit(item);
+      return `
+        <button type="button" class="product-card" data-place="${key}">
+          <span class="pc-name">${escapeHtml(P.name[key])}</span><span class="pc-price">${escapeHtml(item ? priceText(item.p) : from)}</span>
+          <span class="pc-facts">${escapeHtml(P.line[key])}</span>
+          ${item ? `<span class="pc-facts">${escapeHtml([kit.time, L.ret(kit.count), P.incl].join(', '))}</span>` : ''}
+        </button>`;
+    }).join('');
+    els.productGrid.querySelectorAll('[data-place]').forEach((button) => button.addEventListener('click', () => pickSnapPlace(button.dataset.place)));
+    return;
+  }
+  els.productGrid.innerHTML = `
+    <p class="place-line"><span>${escapeHtml(city ? `${priceText(city.p)}, ${P.incl}` : P.name[state.snapPlace])}</span> <button type="button" class="text-btn">${escapeHtml(P.change)}</button></p>
+    ${city ? '' : base.map((item) => renderPackageRow(item, getProductLabel(item), [getEventPeriodLabel()])).join('')}`;
+  els.productGrid.querySelector('.place-line button').addEventListener('click', () => pickSnapPlace(''));
+  els.productGrid.querySelectorAll('.product-card').forEach((button) => {
+    button.addEventListener('click', () => { if (snapBaseId(state.selectedProduct?.id) !== button.dataset.id) selectProduct(button.dataset.id); });   // 영상으로 바꿔 둔 구성을 다시 눌러도 그대로 둔다
+  });
+}
+
+function pickSnapPlace(place) {
+  if (els.locationInput) els.locationInput.value = '';   // 적어 둔 동네 이름이 집 주소 칸에 남지 않게
+  lastGroupTapAt = performance.now();
+  selectGroup('snap', { tapped: false, place });
+  scrollToStepTop();
+}
+
+/* 사진 · 사진 대신 영상 · 함께 — 같은 구성의 다른 상품이다(op · opv · opb). 영상이면 세로와 가로를 꼭 고른다. */
+let formatHtml = '';
+function renderFormatBox() {
+  const box = document.getElementById('formatBox'), product = state.selectedProduct, F = look().format, base = snapBaseId(product?.id);
+  const kinds = !box || product?.g !== 'snap' || !hasSnapPlaces() ? [] : [['photo', base], ['only', `${base}v`], ['both', `${base}b`]].map(([kind, id]) => [kind, getInitProducts().find((item) => item.id === id)]).filter(([, item]) => item);
+  const chip = (attr, on, [name, text], price, icon = '') => `<button type="button" class="survey-chip event-type${on ? ' selected' : ''}" ${attr} aria-pressed="${on}">${icon}<b>${escapeHtml(name)}${price ? ` <i>${escapeHtml(price)}</i>` : ''}</b><span>${escapeHtml(text)}</span></button>`;
+  const html = kinds.length < 2 ? '' : `
+    <div class="form-block" role="group" aria-labelledby="formatLabel"><span class="block-label" id="formatLabel">${escapeHtml(F.h)}</span><div class="event-types" id="formatGrid">${kinds.map(([kind, item]) => {
+      const more = Number(item.p) - Number(kinds[0][1].p);
+      return chip(`data-format="${item.id}"`, item === product, kind === 'photo' ? [F.photo, getKitLine(item)] : F[kind], more > 0 ? `+${priceText(more)}` : '');
+    }).join('')}</div></div>
+    ${SNAP_VIDEO[product.id] ? `<div class="form-block" id="wayField" role="group" aria-labelledby="wayLabel"><span class="block-label" id="wayLabel">${escapeHtml(F.way)}</span><div class="event-types two" id="wayGrid">${['portrait', 'landscape'].map((way) => chip(`data-way="${way}"`, state.videoFormat === way, F[way], '', `<em class="frame ${way}" aria-hidden="true"></em>`)).join('')}</div></div>` : ''}`;
+  if (!box || html === formatHtml) return;   // 견적이 올 때마다 다시 그리면 누른 자리의 초점이 사라진다
+  const at = box.contains(document.activeElement) ? document.activeElement : null, again = at && (at.dataset.way ? `[data-way="${at.dataset.way}"]` : `[data-format="${at.dataset.format}"]`);
+  formatHtml = html;
+  box.innerHTML = html;
+  box.classList.toggle('hidden-field', !html);
+  if (again) box.querySelector(again)?.focus({ preventScroll: true });
+  box.querySelectorAll('[data-format]').forEach((button) => button.addEventListener('click', () => switchSnapFormat(button.dataset.format)));
+  box.querySelectorAll('[data-way]').forEach((button) => button.addEventListener('click', () => { state.videoFormat = button.dataset.way; renderFormatBox(); renderReview(); renderProductDetail(); refreshStepLocks(); }));
+}
+/* 인원·장소·분위기는 그대로 두고 상품만 갈아탄다. 시간이 길어지면 handleQuoteInputChange 가 날짜를 비운다. */
+async function switchSnapFormat(id) {
+  const product = getInitProducts().find((item) => item.id === id);
+  if (!product || product === state.selectedProduct) return;
+  state.selectedProduct = product;
+  state.optionKeys = state.optionKeys.filter((key) => isOptionSold(key, product));
+  if (!SNAP_VIDEO[id]) state.videoFormat = '';
+  renderProducts(getVisibleProductsForSelectedGroup());
+  await handleQuoteInputChange();
 }
 
 function renderEventProducts(products) {
@@ -5423,8 +5549,8 @@ function getCalendarWarmupTasks() {
   products.forEach((product) => {
     if (!product?.g) return;
     const totalDur = Number(product.d || 0) + Number(product.prep || 0);
-    const key = `${product.g}_${totalDur}`;
-    if (!combos.has(key)) combos.set(key, { itemGroup: product.g, totalDur });
+    const key = `${slotGroupOf(product)}_${totalDur}`;
+    if (!combos.has(key)) combos.set(key, { itemGroup: slotGroupOf(product), totalDur });
   });
   const base = new Date();
   const tasks = [];
@@ -5481,11 +5607,11 @@ async function warmSelectedProductCalendar(product, durationOverride) {
   const totalDur = Number(durationOverride || Number(product.d || 0) + Number(product.prep || 0));
   const base = new Date();
   const currentMonth = new Date(base.getFullYear(), base.getMonth(), 1);
-  const currentKey = `${currentMonth.getFullYear()}_${currentMonth.getMonth()}_${product.g}_${totalDur}`;
+  const currentKey = `${currentMonth.getFullYear()}_${currentMonth.getMonth()}_${slotGroupOf(product)}_${totalDur}`;
   if (!state.calendarCache.has(currentKey) && !state.calendarWarmupInFlight.has(currentKey)) {
     state.calendarWarmupInFlight.add(currentKey);
     try {
-      await fetchAndStoreCalendarBatch(currentMonth.getFullYear(), currentMonth.getMonth(), totalDur, product.g);
+      await fetchAndStoreCalendarBatch(currentMonth.getFullYear(), currentMonth.getMonth(), totalDur, slotGroupOf(product));
     } catch (error) {
       console.error(error);
     } finally {
@@ -5499,7 +5625,7 @@ async function warmSelectedProductCalendar(product, durationOverride) {
     tasks.push({
       year: d.getFullYear(),
       month: d.getMonth(),
-      itemGroup: product.g,
+      itemGroup: slotGroupOf(product),
       totalDur
     });
   }
@@ -5568,7 +5694,7 @@ document.addEventListener('click', (event) => {
 /* tapped: 고객이 타일(또는 2단계 안의 타일 바로가기 버튼)을 누른 경우 — 새 단계의 맨 위를 보여 주고, 뒤따르는 탭을 버린다.
    예전엔 화면이 1단계에서 내려가 있던 자리 그대로 2단계가 열려, 목록 아래쪽 타일(야외스냅 등)은 상품이 하나도 안 보이고
    회색 버튼만 보였다. 주소의 ?g= 로 들어온 첫 화면(applyDeepLinkGroup)은 고객이 누른 게 아니라서 둘 다 하지 않는다. */
-function selectGroup(groupKey, { tapped = true } = {}) {
+function selectGroup(groupKey, { tapped = true, place = '' } = {}) {
   if (tapped) lastGroupTapAt = performance.now();
   if (tapped && state.selectedGroup && state.tileKey === groupKey) { goToStep(2); return; }   // 되돌아와 같은 촬영을 다시 누르면 고른 내용을 그대로 둔다
   clearSubmitResult();
@@ -5578,13 +5704,16 @@ function selectGroup(groupKey, { tapped = true } = {}) {
   state.bizTrack = tileMeta.realGroup === 'biz' ? groupKey : '';
   state.tileKey = groupKey;
   state.siblingCount = 0;
+  state.snapPlace = place;
+  state.videoFormat = '';
   const groupProducts = tileMeta.productFilter
     ? getGroupProducts(groupKey)
     : (state.init?.products || []).filter((item) => item.g === realGroupKey);
-  if (groupProducts.length === 1 && tileMeta.realGroup !== 'biz') {
+  const only = SNAP_CITY_SLOT[place] ? place : groupProducts.length === 1 && tileMeta.realGroup !== 'biz' ? groupProducts[0].id : '';
+  if (only) {
     state.selectedGroup = realGroupKey;
     state.activeStep = 2;
-    selectProduct(groupProducts[0].id);   // 첫 await 전에 2단계 패널을 이미 연다 — 바로 아래 스크롤이 그 패널을 잡는다
+    selectProduct(only);   // 첫 await 전에 2단계 패널을 이미 연다 — 바로 아래 스크롤이 그 패널을 잡는다
     if (tapped) scrollToStepTop(state.activeStep);
     return;
   }
@@ -5655,6 +5784,7 @@ async function selectProduct(productId) {
     state.passportConfigs = [createDefaultPassportConfig(['KR'])];
     syncPassportPersonCountries();
   }
+  state.videoFormat = '';
   state.surveyKeys = [];
   state.ageGroup = 'adult';
   state.babyType = 'infant';
@@ -5693,7 +5823,7 @@ async function selectProduct(productId) {
   /* 아래 두 줄은 고른 상품에만 달려 있다 — 견적 응답 뒤에 쓰면, 그 사이 '다음'을 누른 고객에게 달력 위 안내가
      '상품을 먼저 선택하세요'(또는 이전 상품 이름)로 남고, 3단계 배너를 1단계 문구가 덮었다. */
   if (state.selectedProduct) {
-    els.calendarHint.textContent = getCopy().calendarLoadedHint;
+    els.calendarHint.textContent = calendarHintText();
     setBanner(getIdleBannerText(), 'success');
   }
   await refreshQuote();
@@ -5714,6 +5844,7 @@ function renderPassportPanel() {
 function renderGeneralPanel() {
   const product = state.selectedProduct;
   const showGeneral = !!product && product.g !== 'pass';
+  renderFormatBox();
   els.generalPanel.classList.toggle('hidden', !showGeneral);
   if (!showGeneral) {
     els.optionGrid.innerHTML = '';
@@ -5737,12 +5868,12 @@ function renderGeneralPanel() {
   renderBgChips();
   renderBusinessOptions();
   const optionMarkup = Object.entries(OPTION_META)
-    .filter(([key, meta]) => meta.groups.includes(product.g) && !isColorProfile(product) && (key !== 'express' || getExpressFee(product) > 0) && (key !== 'video' || getVideoOptionFee(product) > 0))
-    .map(([key]) => {
+    .filter(([key]) => isOptionSold(key, product))
+    .map(([key, meta]) => {
       const label = optionLabelFor(key, product);
       const selected = state.optionKeys.includes(key) ? ' selected' : '';
       const [, name, fee] = label.match(/^(.*?)\s*\((\+.*)\)$/) || ['', label, ''];
-      return `<button type="button" class="chip-btn toggle-chip${selected}" data-option="${key}" aria-pressed="${!!selected}"><span>${escapeHtml(name)}</span><b>${escapeHtml(fee)}</b></button>`;
+      return `<button type="button" class="chip-btn toggle-chip${selected}" data-option="${key}" aria-pressed="${!!selected}"><span>${escapeHtml(name)}${meta.note ? `<small>${escapeHtml(getLocalizedText(meta.note))}</small>` : ''}</span><b>${escapeHtml(fee)}</b></button>`;
     }).join('');
   const hasOptions = !!optionMarkup;
   els.optionField?.classList.toggle('hidden-field', !hasOptions);
@@ -5802,14 +5933,14 @@ async function getCalendarMonthData(year, month, duration, itemGroup) {
 async function findEarliestAvailableSlot(product, duration) {
   if (!product) return null;
   const months = [{ year: state.calendarYear, month: state.calendarMonth }];
-  const next = new Date(state.calendarYear, state.calendarMonth + 1, 1);
   const maxMonth = getMaxBookingMonth();
-  if (next.getFullYear() < maxMonth.year || (next.getFullYear() === maxMonth.year && next.getMonth() <= maxMonth.month)) {
-    months.push({ year: next.getFullYear(), month: next.getMonth() });
+  for (let ahead = 1; ahead <= (isSnapCity(product) ? 4 : 1); ahead += 1) {   // 하이델베르크는 시작 자리가 하루 한두 개라 첫 빈 날이 몇 달 뒤일 수 있다
+    const next = new Date(state.calendarYear, state.calendarMonth + ahead, 1);
+    if (next.getFullYear() < maxMonth.year || (next.getFullYear() === maxMonth.year && next.getMonth() <= maxMonth.month)) months.push({ year: next.getFullYear(), month: next.getMonth() });
   }
   for (const ref of months) {
     prefetchSlotsMonth(ref.year, ref.month, product, duration);   // 후보 날짜 조회가 이 월 단위 응답에 올라탄다
-    const batch = await getCalendarMonthData(ref.year, ref.month, duration, product.g);
+    const batch = await getCalendarMonthData(ref.year, ref.month, duration, slotGroupOf(product));
     const candidateDates = listAvailableDatesForMonthData(batch, ref.year, ref.month).slice(0, 6);
     for (const dateKey of candidateDates) {
       let slots;
@@ -5869,7 +6000,9 @@ function syncConditionalFields() {
   // 숨길 때 값을 비운다 — OTHER 해제 후 잔존한 국가명이 장부·확인메일에 저장되던 문제(2026-08-31)
   if (!showOtherCountry && els.form?.elements?.otherCountry?.value) els.form.elements.otherCountry.value = '';
   placeOtherCountryField(group);
-  els.locationField.classList.toggle('hidden-field', !(group === 'snap' || group === 'wed' || group === 'biz'));
+  els.locationField.classList.toggle('hidden-field', !(group === 'snap' || group === 'wed' || group === 'biz') || isSnapCity());
+  setText('locationLabel', isHomeShoot() ? look().place.homeLabel : getCopy().locationLabel);
+  els.locationInput.placeholder = isHomeShoot() ? look().place.homeEx : getCopy().locationPlaceholder;
   els.businessField.classList.toggle('hidden-field', group !== 'biz');
   els.surveyField.classList.toggle('hidden-field', !group || group === 'pass' || group === 'biz' || isColorProfile());
   els.ageField.classList.toggle('hidden-field', group !== 'prof' || isBabyTile() || isColorProfile());
@@ -5977,8 +6110,9 @@ async function handleQuoteInputChange() {
   const nextDuration = getCalendarDuration();
   const shouldReloadCalendar = !state.selectedDate || prevDuration !== nextDuration;
   if (shouldReloadCalendar) clearCalendarSelection();
+  if (prevDuration !== nextDuration) updateEarliestSlotBox().catch((error) => console.error(error));
   if (state.selectedProduct && shouldReloadCalendar && state.activeStep >= 3) {
-    els.calendarHint.textContent = getCopy().calendarLoadedHint;
+    els.calendarHint.textContent = calendarHintText();
     setBanner(getCopy().loadCalendar, 'loading');
     await loadCalendar();
   }
@@ -6093,7 +6227,7 @@ function removePassportConfig(configIndex) {
 // 촬영 전에 미리 보여준다. 실제 주문은 촬영 후 셀렉 단계에서. (여권/기업/견적형은 별도 흐름이라 제외)
 const PRINT_INFO_GROUPS = new Set(['prof', 'stud', 'snap', 'wed']);
 function renderPrintInfoSection(product) {
-  if (!product || !PRINT_INFO_GROUPS.has(product.g)) return '';
+  if (!product || !PRINT_INFO_GROUPS.has(product.g) || isVideoOnly(product)) return '';
   const lang = state.lang;
   const t = (ko, en, de) => (lang === 'en' ? en : lang === 'de' ? de : ko);
   // print-tier-copy.js 의 고정 카피는 법률 검수를 통과한 원문이라 그대로 raw 보간한다
@@ -6227,11 +6361,13 @@ function renderProductDetail() {
     </section>
   ` : '';
   const note = (text) => (text ? `<p class="fine">${escapeHtml(text)}</p>` : '');
+  const days = isSnapCity() ? `${note(look().place.thumbs[state.selectedProduct.id])}<p class="fine">${escapeHtml(look().place.days[state.selectedProduct.id])} <a data-consultation-link href="${escapeHtml(getConsultationUrl())}">${escapeHtml(look().askGo)}</a></p>` : '';
   els.productDetail.className = 'detail-box';
   els.productDetail.innerHTML = `
     ${quoteOnly && detailIntro ? `<p class="product-detail-intro">${escapeHtml(detailIntro)}</p>` : ''}
     ${businessSummary}
     ${compositionHtml}
+    ${days}
     ${getPartnerHintHtml(state.selectedProduct)}
     ${eventBadge}
     ${quoteOnly ? `
@@ -6250,11 +6386,11 @@ async function loadCalendar() {
   if (!state.selectedProduct) return;
   const token = ++state.calendarRequestToken;
   const duration = getCalendarDuration();
-  const cacheKey = `${state.calendarYear}_${state.calendarMonth}_${state.selectedProduct.g}_${duration}`;
+  const cacheKey = `${state.calendarYear}_${state.calendarMonth}_${slotGroupOf(state.selectedProduct)}_${duration}`;
   prefetchSlotsMonth(state.calendarYear, state.calendarMonth, state.selectedProduct, duration);   // 보이는 달의 슬롯을 달력과 병렬로
   let batch = state.calendarCache.get(cacheKey);
   if (!batch) {
-    batch = readMonthStorage(state.calendarYear, state.calendarMonth, state.selectedProduct.g, duration);
+    batch = readMonthStorage(state.calendarYear, state.calendarMonth, slotGroupOf(state.selectedProduct), duration);
     if (batch) state.calendarCache.set(cacheKey, batch);
   }
   showMonth(els.monthLabel, formatMonthLabel(state.calendarYear, state.calendarMonth, state.lang));
@@ -6263,7 +6399,7 @@ async function loadCalendar() {
     els.calendarGrid.classList.remove('empty-state');
     els.calendarGrid.innerHTML = renderCalendarSkeleton();
     try {
-      const monthBatch = await fetchAndStoreCalendarBatch(state.calendarYear, state.calendarMonth, duration, state.selectedProduct.g);
+      const monthBatch = await fetchAndStoreCalendarBatch(state.calendarYear, state.calendarMonth, duration, slotGroupOf(state.selectedProduct));
       if (token !== state.calendarRequestToken) return;
       batch = state.calendarCache.get(cacheKey) || monthBatch;
     } catch (error) {
@@ -6287,7 +6423,7 @@ async function loadCalendar() {
     els.calendarHint.textContent = getCopy().calendarMonthEmptyHint;
   } else {
     setBanner(getCopy().calendarLoaded, 'success');
-    els.calendarHint.textContent = getCopy().calendarLoadedHint;
+    els.calendarHint.textContent = calendarHintText();
     if (!state.selectedDate) await selectDate(nearestDate, { auto: true });
     // 2단계에 다녀오면 고른 날짜는 남는데 '다음' 핸들러가 시간 목록을 비워 둔다 — 그 날짜의 시간을 다시 채운다(고른 시간은 그대로)
     else await loadSlotsForDate(state.selectedDate);
@@ -6363,9 +6499,9 @@ async function prefetchNextCalendarMonth() {
   for (let offset = 1; offset <= 2; offset += 1) {
     const next = new Date(state.calendarYear, state.calendarMonth + offset, 1);
     if (next.getFullYear() > maxMonth.year || (next.getFullYear() === maxMonth.year && next.getMonth() > maxMonth.month)) break;
-    const nextKey = `${next.getFullYear()}_${next.getMonth()}_${state.selectedProduct.g}_${duration}`;
+    const nextKey = `${next.getFullYear()}_${next.getMonth()}_${slotGroupOf(state.selectedProduct)}_${duration}`;
     if (state.calendarCache.has(nextKey)) continue;
-    tasks.push({ year: next.getFullYear(), month: next.getMonth(), itemGroup: state.selectedProduct.g, totalDur: duration });
+    tasks.push({ year: next.getFullYear(), month: next.getMonth(), itemGroup: slotGroupOf(state.selectedProduct), totalDur: duration });
   }
   if (tasks.length) await warmCalendarRange(tasks);
 }
@@ -6391,16 +6527,16 @@ function setCachedSlots(slotKey, slots) {
    slots 가 300ms 간격으로 2번 나갔다(2026-09-20 브라우저 실측). */
 function prefetchSlotsForDate(dateKey, product = state.selectedProduct, duration = getCalendarDuration()) {
   if (!product || !dateKey) return null;
-  const slotKey = `${dateKey}_${product.g}_${duration}`;
+  const slotKey = `${dateKey}_${slotGroupOf(product)}_${duration}`;
   const cachedPrefetch = getCachedSlots(slotKey);
   if (cachedPrefetch !== undefined) return Promise.resolve(cachedPrefetch);
   const existing = state.slotPrefetchInFlight.get(slotKey);
   if (existing) return existing;   // 이미 진행 중이면 그 프로미스를 재사용(중복 요청 방지)
-  const fetchOne = () => fetchSlots({ date: dateKey, totalDur: duration, itemGroup: product.g })
+  const fetchOne = () => fetchSlots({ date: dateKey, totalDur: duration, itemGroup: slotGroupOf(product) })
     .then((slots) => { setCachedSlots(slotKey, slots); return slots; });
   // 그 달의 월 단위 조회가 진행 중이면 먼저 그 결과를 기다린다(같은 날짜를 또 묻지 않는다). 3.5초 안에 안 오거나 그 날짜가 빠졌으면 날짜별 조회.
   const [yy, mm] = String(dateKey).split('-').map(Number);
-  const monthFlight = state.slotMonthFlights.get(`${yy}_${mm - 1}_${product.g}_${duration}`);
+  const monthFlight = state.slotMonthFlights.get(`${yy}_${mm - 1}_${slotGroupOf(product)}_${duration}`);
   const viaMonth = (monthFlight && !monthFlight.done)
     ? Promise.race([monthFlight.promise, new Promise((resolve) => setTimeout(resolve, 3500))]).then(() => {
         const seeded = getCachedSlots(slotKey);
@@ -6417,15 +6553,15 @@ function prefetchSlotsForDate(dateKey, product = state.selectedProduct, duration
    아무것도 심지 않고, 날짜별 조회(prefetchSlotsForDate)가 그대로 동작한다. 같은 달·상품·소요시간은 슬롯 캐시 수명 동안 한 번만 묻는다. */
 function prefetchSlotsMonth(year, month, product = state.selectedProduct, duration = getCalendarDuration()) {
   if (!product || product.g === 'promo') return null;
-  const monthKey = `${year}_${month}_${product.g}_${duration}`;
+  const monthKey = `${year}_${month}_${slotGroupOf(product)}_${duration}`;
   const prior = state.slotMonthFlights.get(monthKey);
   if (prior && (!prior.done || Date.now() - prior.at < SLOT_CACHE_TTL_MS)) return prior.promise;
   const flight = { at: Date.now(), done: false, promise: null };
-  flight.promise = fetchSlotsMonth({ year, month, totalDur: duration, itemGroup: product.g })
+  flight.promise = fetchSlotsMonth({ year, month, totalDur: duration, itemGroup: slotGroupOf(product) })
     .then((res) => {
       const entries = res && res.entries && typeof res.entries === 'object' ? res.entries : {};
       Object.keys(entries).forEach((dateKey) => {
-        const slotKey = `${dateKey}_${product.g}_${duration}`;
+        const slotKey = `${dateKey}_${slotGroupOf(product)}_${duration}`;
         if (Array.isArray(entries[dateKey]) && getCachedSlots(slotKey) === undefined) setCachedSlots(slotKey, entries[dateKey]);
       });
       if (!Object.keys(entries).length) state.slotMonthFlights.delete(monthKey);   // 빈 응답(실패·캘린더 읽기 실패)은 기억하지 않는다 — 다음 기회에 다시
@@ -6439,7 +6575,7 @@ function prefetchSlotsMonth(year, month, product = state.selectedProduct, durati
 async function loadSlotsForDate(dateKey) {
   const token = ++state.slotRequestToken;
   const duration = getCalendarDuration();
-  const slotKey = `${dateKey}_${state.selectedProduct.g}_${duration}`;
+  const slotKey = `${dateKey}_${slotGroupOf(state.selectedProduct)}_${duration}`;
   const dateLabel = formatDateLabel(dateKey);
   els.slotHint.textContent = fillCopy(getCopy().slotLoadingForDate, { date: dateLabel });
   els.slotGrid.classList.add('empty-state');
@@ -6568,7 +6704,7 @@ async function selectDate(dateKey, options = {}) {
   els.slotGrid.innerHTML = renderPanelLoading(getCopy().slotLoading);
   renderSeniorWarning();
   const duration = getCalendarDuration();
-  renderCalendar(state.calendarCache.get(`${state.calendarYear}_${state.calendarMonth}_${state.selectedProduct.g}_${duration}`));
+  renderCalendar(state.calendarCache.get(`${state.calendarYear}_${state.calendarMonth}_${slotGroupOf(state.selectedProduct)}_${duration}`));
   await loadSlotsForDate(dateKey);
   if (!options.auto) scrollSlotPanelIntoView();
   refreshQuote().catch((error) => console.error(error));
@@ -6752,7 +6888,7 @@ function bindWaitlistHandlers() {
         name, email, phone,
         lang: state.lang || 'ko',
         date: state.selectedDate,
-        itemGroup: product?.g || '',
+        itemGroup: slotGroupOf(product),
         product: getProductLabel(product) || '',
         totalDur: getSelectedDuration() || 0
       }, createRequestId());
@@ -6912,7 +7048,7 @@ function renderReview() {
   const L = look();
   const rows = [];
   if (state.selectedDate) rows.push([copy.reviewDate, formatDateTimeLabel(state.selectedDate, state.selectedSlot)]);
-  if (state.selectedProduct.g !== 'pass' && !isQuoteOnlyProduct(state.selectedProduct)) rows.push([L.rows.kit, getKitLine(state.selectedProduct)]);
+  if (state.selectedProduct.g !== 'pass' && !isQuoteOnlyProduct(state.selectedProduct)) rows.push([L.rows.kit, getKitLine(state.selectedProduct, state.optionKeys.includes('ext30') && getShootDuration())]);
   // 추가촬영은 할인이 아니라 추가 금액 — '적용 할인' 칸이 아닌 제 줄에, 그 금액이 이미 든 예상 금액 바로 위에 적는다
   const passAddonPrice = getPassAddonPrice();
   if (passAddonPrice) rows.push([state.lang === 'en' ? 'Passport photos' : state.lang === 'de' ? 'Passfotos' : '여권사진', `+${priceText(passAddonPrice)}`]);
@@ -6959,7 +7095,9 @@ function renderReview() {
   }
   /* 사진 전달 예정(2026-09-29) — 날짜는 서버 견적(deliveryEstimate)이 휴무일까지 반영해 계산한다 */
   const est = state.quote?.deliveryEstimate, day = (ymd) => formatDateLabel(ymd, true);
-  if (est?.originalBy) rows.push([state.lang === 'en' ? 'Photo delivery' : state.lang === 'de' ? 'Fotolieferung' : '사진 받는 날', `${L.all[0]} ${L.all[1](day(est.originalBy))}`, [`${L.fin[0]} ${est.express ? L.finBy(day(est.retouchBy)) : L.fin[1](day(est.retouchFrom), day(est.retouchTo))}`, L.fin[2]]]);
+  if (SNAP_VIDEO[state.selectedProduct.id] && state.videoFormat) rows.push([L.format.way, L.format[state.videoFormat][0]]);
+  if (est?.originalBy) rows.push([state.lang === 'en' ? 'Photo delivery' : state.lang === 'de' ? 'Fotolieferung' : '사진 받는 날', `${L.all[0]} ${L.all[1](day(est.originalBy))}`, [`${L.fin[0]} ${est.express ? L.finBy(day(est.retouchBy)) : L.fin[1](day(est.retouchFrom), day(est.retouchTo))}`, L.fin[2], est.previewOn && L.film.pre.slice(0, 2).join(' '), est.reelBy && `${L.film.reel[0]} ${L.film.plan[1](day(est.reelBy))}`]]);
+  if (est?.videoBy) rows.push([L.film.planH, L.film.plan[1](day(est.videoBy))]);
   if (state.surveyKeys.length) {
     const surveyLabels = state.surveyKeys
       .map((key) => SURVEY_META.find((item) => item.key === key))
@@ -6968,7 +7106,7 @@ function renderReview() {
       .join(', ');
     rows.push([copy.reviewSurvey, surveyLabels]);
   }
-  const location = String(els.locationInput?.value || '').trim();
+  const location = getBookingPlace();
   if (needsBookingLocation()) { if (location) rows.push([copy.reviewLocation, location, L.meet]); }
   else rows.push([L.rows.where, L.where, '', MAP_URL]);
   const businessDetails = String(els.businessInput?.value || '').trim();
@@ -7020,7 +7158,7 @@ function renderReview() {
   const pay = quoteOnly ? L.pay.ask : !snap.total ? L.pay.free : snap.deposit > 0 ? L.pay.dep(formatEuroAmount(snap.deposit), formatEuroAmount(snap.balance)) : L.pay.day;
   rows.push([L.rows.pay, pay], [L.rows.cancel, state.selectedProduct.g === 'pass' ? L.cancel.pass : state.selectedProduct.g === 'wed' ? L.cancel.wed : snap.deposit > 0 ? L.cancel.std : L.cancel.free]);
   els.reviewBox.innerHTML = `
-    <div class="order-top">${tilePicture(getTileKey())}<div><p class="order-main"><b>${escapeHtml(getDisplayProductTitle(state.selectedProduct))}</b><b>${escapeHtml(quoteOnly ? getQuotePriceLabel() : priceText(snap.total))}</b></p>
+    <div class="order-top">${mainPicture()}<div><p class="order-main"><b>${escapeHtml(getDisplayProductTitle(state.selectedProduct))}</b><b>${escapeHtml(quoteOnly ? getQuotePriceLabel() : priceText(snap.total))}</b></p>
     <p class="fine">${escapeHtml(quoteOnly ? '' : L.vat)}</p></div></div>
     ${summaryHtml(rows)}`;
   syncLook();
@@ -7043,7 +7181,7 @@ function updateSubmitState() {
   const gdprOk = formData.get('gdprConsent') === 'on';
   const passCountriesOk = !isPass || hasPassportCountrySelections();
   const otherCountryOk = !isPass || !state.selectedCountries.includes('OTHER') || !!String(formData.get('otherCountry') || '').trim();
-  const locationOk = !needsBookingLocation(product) || !!String(els.locationInput?.value || '').trim();
+  const locationOk = !needsBookingLocation(product) || !!getBookingPlace(product);
   const businessOk = !needsBusinessDetails(product) || !!String(els.businessInput?.value || '').trim();
   const babyName = String(formData.get('babyName') || '').trim();
   const babyNameOk = !needsBabyNameForBooking(product) || !!babyName;
@@ -7085,7 +7223,7 @@ async function changeMonth(offset) {
   state.calendarMonth = next.getMonth();
   clearCalendarSelection();
   if (state.selectedProduct && state.activeStep >= 3) {
-    els.calendarHint.textContent = getCopy().calendarLoadedHint;
+    els.calendarHint.textContent = calendarHintText();
     setBanner(getCopy().loadCalendar, 'loading');
     await loadCalendar();
   }
@@ -7137,7 +7275,8 @@ async function onSubmit(event) {
     businessHours: isGenericBusinessProduct(state.selectedProduct) ? Number(state.businessHours || 2) : '',
     businessVideoEdit: isGenericBusinessProduct(state.selectedProduct) ? state.businessVideoEdit : '',
     businessAddonKeys: isGenericBusinessProduct(state.selectedProduct) ? [...state.businessAddonKeys] : [],
-    location: (state.selectedProduct.g === 'snap' || state.selectedProduct.g === 'wed' || state.selectedProduct.g === 'biz') ? String(els.locationInput?.value || '').trim() : '',
+    location: needsBookingLocation() ? getBookingPlace() : '',
+    videoFormat: SNAP_VIDEO[state.selectedProduct.id] ? state.videoFormat : '',
     marketing: !isPass && formData.get('marketing') === 'on',
     gdprConsent: formData.get('gdprConsent') === 'on',
     aiConsent: false,
@@ -7215,7 +7354,7 @@ async function onSubmit(event) {
     return;
   }
   if (needsBookingLocation(state.selectedProduct) && !payload.location) {
-    setBanner(getCopy().locationRequired, 'error');
+    setBanner(getLocationRequiredText(), 'error');
     return;
   }
   if (state.selectedProduct.g === 'biz' && !businessDetailsText) {
@@ -7266,6 +7405,7 @@ async function onSubmit(event) {
     try { document.getElementById('earlyStartGroup')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
     return;
   }
+  if (isHomeShoot()) payload.memo = `[홈스냅] ${payload.memo}`.trim();   // 장소 칸에는 주소만 — 집이라는 것은 요청사항 머리에
   if (payload.babyName) {
     payload.memo = `[아기 이름: ${payload.babyName}] ${payload.memo}`.trim();
   }
@@ -7366,6 +7506,8 @@ function resetBookingFlow() {
   state.bizTrack = '';
   state.tileKey = '';
   state.siblingCount = 0;
+  state.snapPlace = '';
+  state.videoFormat = '';
   state.selectedProduct = null;
   state.selectedDate = '';
   state.selectedSlot = '';
@@ -7493,7 +7635,8 @@ function buildDolTableGuideHtml(product, lang, hasBabyBirthday) {
 /* 출장 촬영(야외·홈스냅·웨딩·행사)의 완료 화면 — 스튜디오 주소·주차 대신 적어 준 장소를 보여 준다(사장님 2026-12-30). 스튜디오 촬영이면 빈 값. */
 function buildMeetingPlaceHtml(product, location) {
   if (!needsBookingLocation(product)) return '';
-  const [title, label] = state.lang === 'de' ? ['Treffpunkt', 'Ihr Wunschort'] : state.lang === 'en' ? ['Meeting point', 'Your preferred location'] : ['만나는 장소', '희망 촬영 장소'];
+  const [title, wish] = state.lang === 'de' ? ['Treffpunkt', 'Ihr Wunschort'] : state.lang === 'en' ? ['Meeting point', 'Your preferred location'] : ['만나는 장소', '희망 촬영 장소'];
+  const label = isSnapCity(product) ? look().rows.where : isHomeShoot(product) ? look().place.homeLabel : wish;
   return `
     <section class="result-guide-box">
       <h4 class="result-guide-title">${title}</h4>
@@ -7523,9 +7666,10 @@ function buildGermanSuccessGuideHtml(product) {
   } else {
     bullets.push('Sie erhalten in Kürze unsere Bestätigungs-E-Mail mit allen Details (' + (g === 'snap' ? 'Treffpunkt' : 'Adresse, Anfahrt') + ', ggf. Anzahlung).');
     bullets.push('Outfit-Tipps und Hinweise zur Vorbereitung finden Sie ebenfalls in der Bestätigung. Bei Kindern planen wir gern rund um Schlaf- und Essenszeiten.');
-    bullets.push('Originale innerhalb ca. 1 Woche, finale retuschierte Bilder 2–3 Wochen nach Ihrer Auswahl.');
+    if (!isVideoOnly(product)) bullets.push('Originale innerhalb ca. 1 Woche, finale retuschierte Bilder 2–3 Wochen nach Ihrer Auswahl.');
+    if (SNAP_VIDEO[product?.id]) bullets.push('Das Highlight-Video und alle Originalclips bekommen Sie innerhalb von 3 Wochen nach dem Shooting als Download-Link.');
   }
-  if (PRINT_INFO_GROUPS.has(g)) {
+  if (PRINT_INFO_GROUPS.has(g) && !isVideoOnly(product)) {
     bullets.push('Abzüge: Zusätzlich zu den enthaltenen Abzügen können Sie im Auswahlschritt weitere Größen bestellen (10×15cm, A4, A3, A3+ …). Preise pro Abzug sehen Sie auf der Buchungsseite unter „Weitere Abzüge: Größen und Preise“. Zustellung per Abholung im Studio oder per Post.');
   }
   bullets.push('Änderungen oder Fragen? Antworten Sie einfach auf unsere E-Mail oder schreiben Sie an studio.mean.de@gmail.com.');
@@ -7857,7 +8001,7 @@ function getSuccessGuideHtml(payload) {
   const dolGuide = buildDolTableGuideHtml(product, isKo ? 'ko' : 'en', hasBabyBirthday);
   if (dolGuide) sections.push(dolGuide);
 
-  if (PRINT_INFO_GROUPS.has(product.g)) {
+  if (PRINT_INFO_GROUPS.has(product.g) && !isVideoOnly(product)) {
     sections.push(`
       <section class="result-guide-box">
         <h4 class="result-guide-title">${isKo ? '사진 · 인화 진행 안내' : 'Photos and prints: what happens next'}</h4>
@@ -7934,19 +8078,19 @@ function renderSubmitResult(payload, result) {
   els.successPanel?.classList.remove('hidden-step');
   syncHeroIntroPanels();
   els.resultBox.hidden = false;
-  const travelNote = (['snap','wed','biz'].includes(String(state.selectedProduct?.g||'')) && String(els.locationInput?.value||'').trim())
+  const travelNote = (needsBookingLocation() && !isSnapCity() && getBookingPlace())   // 도시 상품은 출장비가 들어 있다
     ? `<div class="result-note">${escapeHtml(state.lang==='en'
         ? 'On-location shoot: any travel fee (free within 30 km of the studio) is confirmed together with your booking confirmation.'
         : state.lang==='de'
           ? 'Vor-Ort-Termin: eine etwaige Anfahrtspauschale (bis 30 km ab Studio kostenlos) bestätigen wir mit der Buchungsbestätigung.'
           : '출장 촬영은 확정 메일에서 출장비(스튜디오 기준 30km 무료, 이후 존별)와 함께 최종 안내드립니다.')}</div>`
     : '';
-  const L = look(), tile = getTileKey(), deposit = Number(payload.deposit_price_brutto) || 0, date = formatDateLabel(payload.date), est = result?.quote?.deliveryEstimate || state.quote?.deliveryEstimate;
+  const L = look(), tile = photoKey(), deposit = Number(payload.deposit_price_brutto) || 0, date = formatDateLabel(payload.date), est = result?.quote?.deliveryEstimate || state.quote?.deliveryEstimate;
   const guides = successGuideHtml   // 긴 안내는 접어 둔다 — 꼭 알아야 하는 순서와 날짜는 바로 위에 있다
     .replace(/<section class="result-guide-box">\s*<h4 class="result-guide-title">([\s\S]*?)<\/h4>/g, '<details class="fold"><summary>$1</summary>').replace(/<\/section>/g, '</details>');
   els.resultBox.innerHTML = `
     <div class="done-top">
-      <div class="done-print">${tilePicture(tile)}</div>
+      <div class="done-print">${mainPicture()}</div>
       <div>
         <h2 tabindex="-1">${escapeHtml(copy.submitCardTitle)}</h2>
         <p class="done-date">${escapeHtml(`${date} ${payload.time}`)}${pen('oval')}</p>
@@ -7983,7 +8127,12 @@ const MAP_URL = 'https://maps.app.goo.gl/pVtCh1R4WWGUMfD67?g_st=com.google.maps.
 let nav = null;
 function look() { return LOOK[state.lang] || LOOK.ko; }
 function priceText(amount) { return state.lang === 'de' ? `${formatEuroAmount(amount)} €` : `€${formatEuroAmount(amount)}`; }
+/* 도시에서 걷는 길. 마인츠는 거기서 찍은 공개 사진이 아직 없어 이 그림을 대표 그림으로 건다 — 다른 도시 사진을 걸면 마인츠 사진으로 보인다(2026-12-31).
+   사진이 생기면 wall.js 에 snap_mz 를 만들고 photoKey 가 그것을 돌려주게 한다 */
+const cityRoute = (id) => routeHtml(id, look().place.line[id].split(', '));
+const mainPicture = () => (state.selectedProduct?.id === 'mz' ? `<span class="print">${cityRoute('mz')}</span>` : tilePicture(photoKey()));
 function getTileKey() { return state.tileKey || state.bizTrack || (state.selectedGroup === 'biz' ? 'famevt' : state.selectedGroup) || ''; }
+function photoKey() { return state.selectedProduct?.id === 'hd' ? 'snap_hd' : getTileKey(); }   // 하이델베르크는 거기서 찍은 사진부터 건다
 
 /* 포함된 보정본 장수 — 날짜를 고른 뒤에는 그 촬영일 기준(2027년 촬영부터 프로필 +1장, product-delivery.js) */
 function getRetouchCount(product) {
@@ -8010,12 +8159,12 @@ function getKit(product) {
   const dated = state.selectedDate ? { ...product, shootDate: state.selectedDate } : product, spec = getProductDeliverySpec(dated);
   const sheets = spec ? (spec.prints || []).map((item) => [item.qty, item.id.includes('a3') ? 'A3' : item.id.includes('a4') ? 'A4' : '10×15 cm'])
     : [['A3', /A3 (\d+)장/], ['A4', /A4 (\d+)장/], ['10×15 cm', /(?:6x4|10×15\s?cm) (\d+)장/]].map(([name, re]) => [Number(find(re)), name]).filter(([n]) => n);
-  const place = find(/(\d+(?:~\d+)?)개 장소/), free = /무제한/.test(desc), bg = Number(find(/(\d+)\s*배경/)), fit = Number(find(/(\d+)\s*의상/)), sets = free ? [K.free] : [bg && K.bg(bg), fit && K.fit(fit)];
+  const video = SNAP_VIDEO[product.id] || '', place = find(/(\d+(?:~\d+)?)개 장소/), free = /무제한/.test(desc), bg = Number(find(/(\d+)\s*배경/)), fit = Number(find(/(\d+)\s*의상/)), sets = free ? [K.free] : [bg && K.bg(bg), fit && K.fit(fit)];
   return {
     minutes: Number(product.d || 0), n: free ? { bg: 6, fit: 3, place: 0 } : { bg, fit, place: Number(place.split('~').pop()) || 0 },
-    time: L.min(Number(product.d || 0)), people: Number(find(/(\d+)인 기준/)), sets: [...sets, place && K.place(place, desc.includes(`최대 ${place}개 장소`))].filter(Boolean),
+    time: L.min(Number(product.d || 0)), people: Number(find(/(\d+)인 기준/)), sets: [...sets, place && K.place(place, desc.includes(`최대 ${place}개 장소`)), isSnapCity(product) && L.place.line[product.id]].filter(Boolean),
     count: getRetouchCount(product), sheets, prints: sheets.reduce((sum, [n]) => sum + n, 0), tuned: /색보정/.test(desc),
-    film: getProductDeliveryLines(dated, 'ko').some((line) => line.includes('영상')), next: spec?.group === 'prof' && !state.selectedDate && new Date().getFullYear() < 2027   // 2027년 촬영부터 프로필은 보정본·인화 +1
+    video, film: video ? L.film.kit : getProductDeliveryLines(dated, 'ko').some((line) => line.includes('영상')) ? K.film : null, next: spec?.group === 'prof' && !state.selectedDate && new Date().getFullYear() < 2027   // 2027년 촬영부터 프로필은 보정본·인화 +1
   };
 }
 function renderKit(product) {
@@ -8025,20 +8174,21 @@ function renderKit(product) {
     const time = (text.match(/\[(?:상세|Details)\]\s*([^\n]+)/)?.[1] || kit.time).split(' | '), gets = (text.split('\n').find((line) => line.includes(' + ')) || '').replace(/^[^\p{L}\d]+/u, '').split(' + ');
     return kitHtml('cp', [[{ hours: kit.minutes }, time[0], time.slice(1).join(', ')], ...gets.filter(Boolean).map((line, i) => [{ cp: i }, line, ''])]);
   }
-  return kitHtml(getTileKey(), [
-    [{ hours: kit.minutes, n: kit.n }, K.cam(kit.time, kit.people), kit.sets.join(', ')],
-    ['all', K.all[0], K.all[kit.tuned ? 2 : 1]],
+  return kitHtml(photoKey(), [
+    [{ hours: kit.minutes, n: kit.n, route: product.id === 'hd' && cityRoute('hd') }, K.cam(kit.time, isSnapCity(product) ? L.place.upTo : kit.people), product.id === 'hd' ? '' : kit.sets.join(', ')],   // 들르는 곳은 그림에 적혀 있다
+    kit.video !== 'only' && ['all', K.all[0], K.all[kit.tuned ? 2 : 1]],
     kit.count && [{ ret: kit.count }, L.ret(kit.count), kit.next ? `${K.ret} ${K.next(kit.count + 1)}` : K.ret],
-    kit.film && ['film', ...K.film],
+    kit.film && [{ film: kit.video && state.videoFormat }, ...kit.film],
+    kit.video && [{ clips: 3 }, ...L.film.clips],
     kit.prints && [{ prints: kit.sheets }, L.prints(kit.prints), `${kit.sheets.map(([n, name]) => K.size(n, name)).join(', ')}${kit.next ? `. ${K.next(kit.prints + 1)}` : ''}`]
   ].filter(Boolean));
 }
-function getKitLine(product) {
+function getKitLine(product, minutes) {
   const L = look(), kit = getKit(product);
-  return [kit.time, ...kit.sets, kit.count ? L.ret(kit.count) : '', kit.film ? L.kit.film[0] : '', kit.prints ? L.prints(kit.prints) : ''].filter(Boolean).join(', ');
+  return [minutes ? L.min(Number(minutes)) : kit.time, ...kit.sets, kit.count ? L.ret(kit.count) : '', kit.video ? L.film.short : kit.film ? kit.film[0] : '', kit.prints ? L.prints(kit.prints) : ''].filter(Boolean).join(', ');
 }
 function renderPackageRow(product, name, notes = []) {
-  const on = state.selectedProduct?.id === product.id, kit = isQuoteOnlyProduct(product) || product.g === 'pass' ? null : getKit(product), L = look();
+  const on = snapBaseId(state.selectedProduct?.id) === product.id, kit = isQuoteOnlyProduct(product) || product.g === 'pass' ? null : getKit(product), L = look();
   return `
     <button type="button" class="product-card${on ? ' selected' : ''}" data-id="${escapeHtml(product.id)}" aria-pressed="${on}">
       <span class="pc-name">${escapeHtml(name)}</span><span class="pc-price">${escapeHtml(getProductPriceLabel(product))}</span>
@@ -8072,21 +8222,30 @@ function renderProductGuides() {
 function planFacts(date, time, est) {
   const product = state.selectedProduct, L = look(), away = needsBookingLocation(product), day = (ymd) => formatDateLabel(ymd, true), fee = getExpressFee(product);
   return {
-    key: getTileKey(), count: getRetouchCount(product), when: `${formatDateLabel(date)} ${time}`,
-    place: away ? String(els.locationInput?.value || '').trim() || L.meet : L.where, map: away ? '' : MAP_URL,
+    key: photoKey(), count: getRetouchCount(product), when: `${formatDateLabel(date)} ${time}`,
+    place: away ? getBookingPlace(product) || L.meet : L.where, map: away ? '' : MAP_URL,
     same: product?.g === 'pass' || isColorProfile(product),
-    est: est?.originalBy ? { all: day(est.originalBy), from: day(est.retouchFrom), to: day(est.retouchTo), by: est.express ? day(est.retouchBy) : '' } : null,
+    title: planWords(product)[0],
+    est: est?.originalBy || est?.videoBy ? {
+      ...(est.originalBy ? { all: day(est.originalBy), from: day(est.retouchFrom), to: day(est.retouchTo), by: est.express ? day(est.retouchBy) : '' } : {}),
+      video: est.videoBy ? day(est.videoBy) : '', way: state.videoFormat, pre: !!est.previewOn, reel: est.reelBy ? day(est.reelBy) : ''
+    } : null,
     fee: fee ? priceText(fee) : '', on: state.optionKeys.includes('express')
   };
 }
 let shownPlan = '';
+/* 받는 날 안내의 제목과 첫 문장 — 사진만, 영상만, 둘 다 */
+function planWords(product = state.selectedProduct) {
+  const L = look(), F = L.film;
+  return isVideoOnly(product) ? [F.planH, F.planFirst] : SNAP_VIDEO[product?.id] || state.optionKeys.includes('reel') ? [F.bothH, F.bothFirst] : [L.planH, L.planFirst];
+}
 function renderPlan() {
   const box = document.getElementById('planBox'), L = look();
   if (!box) return;
   const ready = !!(state.selectedProduct && state.selectedDate && state.selectedSlot), est = state.quote?.deliveryEstimate;
   box.classList.toggle('waiting', ready && !!state.quotePending);
   if (ready && state.quotePending && shownPlan.includes(formatDateLabel(state.selectedDate))) return;   // 급행을 켜고 끄는 동안 앞의 날짜를 지우지 않는다
-  const html = ready ? planHtml(L, planFacts(state.selectedDate, state.selectedSlot, est)) : `<h3>${escapeHtml(L.planH)}</h3><p class="fine">${escapeHtml(L.planFirst)}</p>`;
+  const html = ready ? planHtml(L, planFacts(state.selectedDate, state.selectedSlot, est)) : `<h3>${escapeHtml(planWords()[0])}</h3><p class="fine">${escapeHtml(planWords()[1])}</p>`;
   if (html === shownPlan) return;
   const focused = document.activeElement?.id === 'planExpress';
   shownPlan = html;
@@ -8101,7 +8260,7 @@ function firstGap() {
   if (!product) return els.productGrid;
   if (product.g === 'pass') return hasPassportCountrySelections() ? els.otherCountryField : els.passportPanel;
   const missing = getStep2MissingFields(product);
-  return missing.includes('babyType') ? els.babyTypeField : missing.includes('location') ? els.locationField : missing.includes('business') ? els.businessField : els.productGrid;
+  return missing.includes('videoFormat') ? document.getElementById('wayField') : missing.includes('babyType') ? els.babyTypeField : missing.includes('location') ? els.locationField : missing.includes('business') ? els.businessField : els.productGrid;
 }
 let askedStep = 0;   // 막대를 눌렀는데 빠진 것이 있던 단계 — 채울 때까지 그 까닭을 막대에 적어 둔다
 function pressBar() {
@@ -8131,7 +8290,8 @@ function syncBar() {
   const snap = getContractPriceSnapshot(), why = els.stepWarnings[`step${step}`]?.textContent || '';
   if (!why) askedStep = 0;
   const picked = step === 3 && state.selectedDate && state.selectedSlot;
-  setText('barName', product ? getDisplayProductTitle(product) : L.names[getTileKey()] || '');
+  const base = SNAP_VIDEO[product?.id] && getInitProducts().find((item) => item.id === snapBaseId(product.id));   // '사진+영상'까지 적으면 휴대폰에서 잘린다 — 영상은 바로 아래 줄에
+  setText('barName', product ? (isSnapCity(product) ? L.place.name[product.id] : getDisplayProductTitle(base || product)) : L.names[getTileKey()] || '');
   setText('barPrice', !product ? '' : snap.quoteOnly ? getQuotePriceLabel() : priceText(snap.total));
   setText('barSub', askedStep === step && why ? why
     : picked ? [`${formatDateLabel(state.selectedDate, true)} ${state.selectedSlot}`, snap.deposit > 0 && !snap.quoteOnly ? L.dep(formatEuroAmount(snap.deposit)) : ''].filter(Boolean).join(', ')
@@ -8142,7 +8302,7 @@ function syncBar() {
 }
 function getBarFacts(product) {
   const L = look(), count = getRetouchCount(product), minutes = Number(getShootDuration() || product.d || 0);
-  return [!isQuoteOnlyProduct(product) && minutes ? L.min(minutes) : '', count ? L.ret(count) : ''].filter(Boolean).join(', ');
+  return [!isQuoteOnlyProduct(product) && minutes ? L.min(minutes) : '', count ? L.ret(count) : '', SNAP_VIDEO[product.id] ? L.film.short : ''].filter(Boolean).join(', ');
 }
 
 /* 모든 상태 변화가 지나는 자리(syncStepPanels·renderReview)에서 불린다 */
@@ -8154,14 +8314,15 @@ function syncLook() {
   const at = done ? 4 : { 1: 1, 2: 2, 3: 3, 5: 4 }[step] || 1, rail = document.getElementById('rail');
   rail.style.setProperty('--p', `${at * 25}%`);
   rail.setAttribute('aria-label', `${at} / 4`);
-  setText('step2Title', L.title[tile] || L.title[2]);
-  els.productHelp.textContent = (hasBabyLineProducts() && L.sub[`${tile}Next`]) || L.sub[tile] || '';
+  const asksPlace = tile === 'snap' && hasSnapPlaces(), city = isSnapCity(product);
+  setText('step2Title', asksPlace && !state.snapPlace ? L.place.h : city ? getProductLabel(product) : L.title[tile] || L.title[2]);
+  els.productHelp.textContent = asksPlace && state.snapPlace ? L.place.sub[state.snapPlace] : (hasBabyLineProducts() && L.sub[`${tile}Next`]) || L.sub[tile] || '';
   if (step > 1 && !done) {
     const count = getRetouchCount(product), change = (to) => `<button type="button" class="text-btn" data-go="${to}">${escapeHtml(L.change)}</button>`;
     const tag = step === 2
-      ? `${count ? `<b>${escapeHtml(L.incl(count))}</b>` : ''}${tile === 'pass' ? `<b>${escapeHtml(L.passTag)}</b>` : tile === 'cp' ? `<b>${escapeHtml(L.cpTag)}</b>` : `<span>${escapeHtml(L.sample)}</span>`}`
+      ? `${count && !city ? `<b>${escapeHtml(L.incl(count))}</b>` : ''}${tile === 'pass' ? `<b>${escapeHtml(L.passTag)}</b>` : tile === 'cp' ? `<b>${escapeHtml(L.cpTag)}</b>` : `<span>${escapeHtml((asksPlace && L.place.sample[state.snapPlace]) || L.sample)}</span>`}`
       : `<p><b>${escapeHtml(product ? getDisplayProductTitle(product) : '')}</b> ${change(2)}</p><p>${escapeHtml(product ? getBarFacts(product) : '')}</p>${step === 5 ? `<p>${escapeHtml(formatDateTimeLabel(state.selectedDate, state.selectedSlot))} ${change(3)}</p>` : ''}`;
-    syncWall({ key: tile, count, mini: step > 2, lands: product?.g === 'pass' ? state.selectedCountries : [], tag });
+    syncWall({ key: product?.id === 'mz' ? 'mz' : photoKey(), route: product?.id === 'mz' ? cityRoute('mz') : '', count: city ? 0 : count, mini: step > 2, lands: product?.g === 'pass' ? state.selectedCountries : [], tag });
     syncRetouch(document.getElementById('retBox'), step === 2 && count ? tile : '', L, state.lang, tile === 'snap' || tile === 'wed' ? L.notOut : '');
     renderPlan();
   }

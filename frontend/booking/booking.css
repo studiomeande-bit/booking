@@ -73,6 +73,13 @@ h3, .detail-title { font-size: 18px; line-height: 1.45; font-weight: 500; }
 /* ---------- 사진 한 장 ---------- */
 .print { position: relative; display: block; aspect-ratio: 2 / 3; background: #fff; box-shadow: var(--hang); }
 .print img { width: 100%; height: 100%; object-fit: cover; }
+.print:has(.route) { aspect-ratio: 8 / 5; }
+.route { display: block; width: 100%; height: 100%; }
+.route .water { fill: #eceef2; } .route .walk { fill: none; stroke: var(--pen); stroke-width: 2.600; stroke-linecap: round; stroke-dasharray: 1; animation: walk 1.5s ease-in-out .5s backwards; }
+.route circle { fill: #fff; stroke: var(--ink); stroke-width: 2; } .route text { font-size: 15px; font-weight: 500; fill: var(--ink); }
+.wall.mini .route text, .order-top .route text { display: none; } .wall.mini .route .walk, .order-top .route .walk { stroke-width: 7; } .wall.mini .route circle, .order-top .route circle { r: 11px; stroke-width: 5; }
+.kit .walk-map { grid-column: 1 / -1; max-width: 400px; } .wall.mini[data-kind="mz"] .prints { height: 62px; }
+@keyframes walk { from { stroke-dashoffset: 1; } }
 .paper { display: grid; place-items: center; padding: 9%; }
 .mm { display: block; width: 100%; max-height: 100%; overflow: visible; }
 .mm .sh { fill: #fff; stroke: #c9c9d1; stroke-width: .5; }
@@ -176,6 +183,11 @@ body:is([data-step="3"], [data-step="5"]) .wall.mini { display: grid; }
 .pc-prints.many { gap: 4px 3px; }
 .pc-prints.many i { width: 16px; height: 24px; }
 .pc-facts, .pc-note, .pc-go { grid-column: 1 / -1; font-size: 14px; line-height: 1.6; color: var(--soft); }
+.place-line { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 17px; font-weight: 500; }
+.format-box .form-block { margin-top: 24px; } .format-box .event-types { padding: 12px 0 0; }
+.format-box .event-type b { display: flex; justify-content: space-between; gap: 12px; } .format-box .event-type b i { font-style: normal; font-size: 15px; font-weight: 400; white-space: nowrap; }
+.event-types.two { grid-template-columns: 1fr 1fr; gap: 20px; } .event-types.two .event-type { display: grid; grid-template-columns: 34px 1fr; gap: 0 10px; align-items: center; padding: 11px 10px; } .event-types.two .event-type > :is(b, span) { grid-column: 2; }
+.frame { grid-row: 1 / 3; justify-self: center; width: 32px; aspect-ratio: 16 / 9; border: 1.500px solid #55555e; border-radius: 2px; } .frame.portrait { width: 19px; aspect-ratio: 9 / 16; }
 .pc-go { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .b2b-lead { padding: 16px 0; font-size: 15px; }
 .event-types { display: grid; gap: 10px; padding: 18px 0 8px; }
@@ -215,8 +227,11 @@ body:is([data-step="3"], [data-step="5"]) .wall.mini { display: grid; }
 .things svg { width: 36px; height: 32px; fill: none; stroke: var(--ink); stroke-width: 1.800; stroke-linecap: round; stroke-linejoin: round; }
 .card { display: block; width: 58px; height: 88px; background: #fff; box-shadow: var(--hang); }
 .card.four { height: 74px; padding: 5px; }
-.film i { position: relative; width: 84px; aspect-ratio: 16 / 9; background: #1d1d24; box-shadow: var(--hang); }
-.film i::after { content: ""; position: absolute; left: 50%; top: 50%; border: solid transparent; border-width: 8px 0 8px 14px; border-left-color: #fff; transform: translate(-40%, -50%); }
+.pic.film i, .reel { position: relative; width: 84px; aspect-ratio: 16 / 9; background: #1d1d24; box-shadow: var(--hang); }
+.pic.film i::after, .reel::after { content: ""; position: absolute; left: 50%; top: 50%; border: solid transparent; border-width: 8px 0 8px 14px; border-left-color: #fff; transform: translate(-40%, -50%); }
+.pic.film.tall i { width: 47px; aspect-ratio: 9 / 16; }
+.reel { width: 58px; } .reel.tall { width: 34px; aspect-ratio: 9 / 16; } .reel::after { border-width: 6px 0 6px 10px; }
+.pic.clips { width: 84px; height: 72px; } .pic.clips i { position: absolute; left: 0; top: 4px; width: 60px; aspect-ratio: 16 / 9; background: #1d1d24; outline: 1.500px solid #fff; } .pic.clips i:nth-child(2) { left: 12px; top: 16px; } .pic.clips i:nth-child(3) { left: 24px; top: 28px; box-shadow: var(--hang); }
 .kit li.wide { container-type: inline-size; }
 /* 1cm 가 몇 px 인지: 선반 폭에 다 들어가는 만큼, 너무 작아지면 겹쳐 세운다 */
 .ledge { --u: min(calc(116px / var(--tall)), 5.600px, max(3.200px, calc((100cqw - 8px - var(--n) * 7px) / var(--sum)))); position: relative; display: flex; align-items: flex-end; gap: 7px; margin: 20px 0 32px; padding: 0 4px; }
@@ -268,6 +283,7 @@ body:is([data-step="3"], [data-step="5"]) .wall.mini { display: grid; }
 .toggle-chip.selected { border-color: var(--line); }
 .toggle-chip.selected::before, input[type="checkbox"]:checked { border-color: var(--pen); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232236c7' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.500c2 1.500 3.800 3.600 5 6C11.400 12 15 7 21 3'/%3E%3C/svg%3E"); background-size: 20px; }
 .toggle-chip b { font-size: 14px; color: var(--soft); }
+.toggle-chip small { display: block; margin-top: 1px; font-size: 14px; font-weight: 400; color: var(--soft); }
 input[type="checkbox"] { flex: none; appearance: none; -webkit-appearance: none; width: 24px; height: 24px; margin: 0; border: 1.4px solid #7d7d88; border-radius: 2px; background: #fff center / 0 no-repeat; cursor: pointer; transition: background-size .2s; }
 input:not([type="checkbox"]), select, textarea { width: 100%; min-height: 52px; margin-top: 8px; padding: 12px 14px; border: 1px solid #b4b4be; border-radius: 3px; background: #fff; font-size: 16px; line-height: 1.5; }
 select { appearance: none; -webkit-appearance: none; padding-right: 42px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2355555e' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 12px center / 20px no-repeat; }
@@ -483,6 +499,7 @@ details[open] > summary::after { transform: translateY(5px) rotate(-135deg); }
 .success-panel { max-width: 720px; margin: 0 auto; }
 .done-top { display: grid; gap: 22px; }
 .done-print { position: relative; width: 168px; margin: 48px auto 0; rotate: var(--sway, 0deg); transform-origin: 50% -48px; }
+.done-print:has(.route) { width: 288px; }
 .done-print::before, .done-print::after { content: ""; position: absolute; left: 24%; bottom: 100%; width: 1px; height: 48px; background: var(--wire); }
 .done-print::after { left: 76%; }
 .done-print .print { animation: let-down 1s cubic-bezier(.25, .7, .3, 1) .15s backwards; }
@@ -493,7 +510,7 @@ details[open] > summary::after { transform: translateY(5px) rotate(-135deg); }
 @keyframes draw { from { stroke-dashoffset: 900; } }
 .done-top p:last-child { font-size: 15px; color: var(--soft); }
 /* 촬영하는 모습 동의 칸(film.js). 고른 것의 연필 표시는 wall.js 가 긋는다 */
-.film { margin-top: 32px; padding: 26px 0 24px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+section.film { margin-top: 32px; padding: 26px 0 24px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .film p { margin-top: 8px; font-size: 15px; color: var(--soft); }
 .film-pick { display: grid; gap: 10px; margin-top: 18px; }
 .film-pick .survey-chip { min-height: 52px; padding: 13px 16px; font-size: 16px; }

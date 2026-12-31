@@ -44,6 +44,11 @@ const ORIGINALS_COPY = {
     ko: '디지털 파일 포함',
     en: 'Digital file included',
     de: 'Digitale Datei inklusive'
+  },
+  clips: {
+    ko: '원본 영상 클립 전체 전송',
+    en: 'All original video clips',
+    de: 'Alle Original-Videoclips'
   }
 };
 
@@ -52,6 +57,11 @@ const VIDEO_COPY = {
     ko: '3분 영상 1편',
     en: 'One 3-minute video',
     de: 'Ein 3-Minuten-Video'
+  },
+  highlight: {
+    ko: '배경음악을 넣은 1분 하이라이트 영상 1편',
+    en: 'One 1-minute highlight video with music',
+    de: 'Ein 1-minütiges Highlight-Video mit Musik'
   }
 };
 
@@ -181,6 +191,59 @@ export const PRODUCT_DELIVERY_SPECS = [
       { id: 'basic_a4', qty: 1, label: PRINT_SIZE_LABELS.a4 },
       { id: BASIC_10X15_ID, qty: 2, label: PRINT_SIZE_LABELS.basic10x15 }
     ]
+  },
+  /* 야외 스냅 확장(사장님 2026-12-31) — Code.gs SNAP_CITY_·SNAP_VIDEO_ 와 같은 구성(scripts/check-outdoor-packages.mjs). op·oprm 보다 앞(별칭은 첫 일치) */
+  {
+    id: 'mz',
+    group: 'snap',
+    aliases: ['마인츠', 'mainz'],
+    originals: ORIGINALS_COPY.colorCloud,
+    retouchCount: 10,
+    prints: [{ id: BASIC_10X15_ID, qty: 7, label: PRINT_SIZE_LABELS.basic10x15 }]
+  },
+  {
+    id: 'hd',
+    group: 'snap',
+    aliases: ['하이델베르크', 'heidelberg'],
+    originals: ORIGINALS_COPY.colorCloud,
+    retouchCount: 20,
+    prints: [{ id: BASIC_10X15_ID, qty: 10, label: PRINT_SIZE_LABELS.basic10x15 }]
+  },
+  {
+    id: 'opb',
+    group: 'snap',
+    aliases: ['야외/홈스냅 plus 사진+영상', 'outdoor/home plus photo+video', 'outdoor/home plus foto+video'],
+    originals: ORIGINALS_COPY.colorCloud,
+    retouchCount: 10,
+    video: VIDEO_COPY.highlight,
+    prints: [{ id: BASIC_10X15_ID, qty: 7, label: PRINT_SIZE_LABELS.basic10x15 }]
+  },
+  {
+    id: 'opv',
+    group: 'snap',
+    aliases: ['야외/홈스냅 plus 영상', 'outdoor/home plus video'],
+    originals: ORIGINALS_COPY.clips,
+    retouchCount: 0,
+    video: VIDEO_COPY.highlight,
+    prints: []
+  },
+  {
+    id: 'oprmb',
+    group: 'snap',
+    aliases: ['야외/홈스냅 premium 사진+영상', 'outdoor/home premium photo+video', 'outdoor/home premium foto+video'],
+    originals: ORIGINALS_COPY.colorCloud,
+    retouchCount: 20,
+    video: VIDEO_COPY.highlight,
+    prints: [{ id: BASIC_10X15_ID, qty: 10, label: PRINT_SIZE_LABELS.basic10x15 }]
+  },
+  {
+    id: 'oprmv',
+    group: 'snap',
+    aliases: ['야외/홈스냅 premium 영상', 'outdoor/home premium video'],
+    originals: ORIGINALS_COPY.clips,
+    retouchCount: 0,
+    video: VIDEO_COPY.highlight,
+    prints: []
   },
   {
     id: 'ob',
@@ -378,7 +441,7 @@ export function getProductDeliveryLines(input, lang = 'ko', options = {}) {
         : `보정본 ${spec.retouchCount}장`) + nextNote);
   }
   // 프리웨딩 Premium 의 영상은 2026년 가격(€1,100)에만 들어 있다 — 2027년 예약(€950)은 사진만, 영상은 옵션 €300. 가격을 모르는 호출(셀렉)은 그대로.
-  if (spec.video && !(Number(input?.p) > 0 && Number(input.p) < 1100)) lines.push(localize(spec.video, lang));
+  if (spec.video && !(spec.id === 'wprm' && Number(input?.p) > 0 && Number(input.p) < 1100)) lines.push(localize(spec.video, lang));
   const printSummary = getProductIncludedPrintSummary(input, lang);
   if (printSummary) {
     lines.push((lang === 'en'

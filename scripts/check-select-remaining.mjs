@@ -11,6 +11,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const gs = readFileSync(join(ROOT, 'appscript', 'Code.gs'), 'utf8');
 const pub = readFileSync(join(ROOT, 'appscript-public', 'Public.gs'), 'utf8');
 const js = readFileSync(join(ROOT, 'frontend', 'select', 'v2', 'select.js'), 'utf8');
+const admin = readFileSync(join(ROOT, 'appscript', 'AdminV2.html'), 'utf8');
 let fail = 0;
 const ok = (cond, label, got) => { if (cond) return; fail++; console.error(`  ✗ ${label}${got === undefined ? '' : ` — 실제: ${JSON.stringify(got)}`}`); };
 
@@ -42,12 +43,12 @@ const sheet = (rows, width) => ({
 const dir = mkdtempSync(join(tmpdir(), 'selrest-')), modPath = join(dir, 'code.cjs');
 writeFileSync(modPath, `${gs}
 var __S__={},__SENT__=[];
-function getSettingsMap_(){return {};} function getCachedProducts_(){return [];} function getPromoProducts_(){return [];}
+function getSettingsMap_(){return {};} function assertAdmin_(){} function getCachedProducts_(){return [];} function getPromoProducts_(){return [];}
 function sendTrackedEmail_(m){__SENT__.push(m);return true;} function logMessage_(){} function bumpCalCacheVer_(){}
 function ensureSheets_(){return {ss:{getSheetByName:function(){return __S__.sel;}},bookingSheet:__S__.bk,printSheet:__S__.pr};}
 function getSheetsReadonly_(){return ensureSheets_();} function ensureSelectSheet_(){return __S__.sel;}
 function syncSelectPickupEvent_(){return '';} function syncSelectPrintOrder_(){} function selectCompanionFeeForRow_(){return 0;} function listSelectZipBundle_(){return [];} function getSelectBookingPayMethodFromRow_(){return '';}
-module.exports={submitPhotoSelection,updatePhotoSelection,getSelectSession,selectMoreUntil_,selectFreeRetouch_,buildSelectRetouchCaps_,computeSelectExtraRetouch_,SELECT_HEADERS,SELECT_COL,BOOKING_COL,SELECT_MORE_DAYS_,SELECT_MORE_FROM_,__s:__S__,__sent:__SENT__};`);
+module.exports={getSelectDashboard,updateSelectSessionCountsAdmin,submitPhotoSelection,updatePhotoSelection,getSelectSession,selectMoreUntil_,selectFreeRetouch_,buildSelectRetouchCaps_,computeSelectExtraRetouch_,SELECT_HEADERS,SELECT_COL,BOOKING_COL,SELECT_MORE_DAYS_,SELECT_MORE_FROM_,__s:__S__,__sent:__SENT__};`);
 const M = (await import(pathToFileURL(modPath).href)).default;
 rmSync(dir, { recursive: true, force: true });
 const C = M.SELECT_COL, plus = (ymd, n) => fmt(new RealDate(RealDate.parse(ymd + 'T12:00:00Z') + n * 864e5), 'UTC', 'yyyy-MM-dd');
@@ -109,7 +110,26 @@ for (const [lang, re] of [['ko', /남은 보정을 고르실 수 있는 기간�
   row[C['추가선택기한']] = new RealDate('2027-03-30T10:00:00Z'); ok(M.selectMoreUntil_(row) === '2027-03-30', '사장님이 시트에서 고친 날짜가 이긴다', M.selectMoreUntil_(row));
   ok(f('') === '', '안 낸 세션에는 기한이 없다');
 }
-// ── 5) 화면과 서버가 같은 장수를 센다 ──
+// ── 5) ERP 셀렉 표: 같은 장수와 기한을 보이고, 고치면 그 고객 줄에만 쓴다 ──
+{
+  const row = open(), other = row.slice(), W = M.SELECT_HEADERS.length, B = 90;
+  Object.entries({ 세션ID: 'S2', 고객명: '다음 고객', 이메일: 'other@example.com', 예약장부행: 4 }).forEach(([k, v]) => { other[C[k]] = v; }); row[C['예약장부행']] = 3;
+  M.__s.sel = sheet([M.SELECT_HEADERS.slice(), row, other], W);
+  const bk = (name) => { const b = new Array(B).fill(''); Object.entries({ 예약일시: today(-9) + ' 10:00', 상태: '촬영완료', 고객명: name, 촬영종류: 'stud', 상품: '스튜디오 Basic', 인원: 1 }).forEach(([k, v]) => { b[M.BOOKING_COL[k]] = v; }); return b; };
+  M.__s.bk = sheet([new Array(B).fill('x'), new Array(B).fill(''), bk('테스트'), bk('다음 고객')], B);
+  send('submitPhotoSelection', photos('A1', 'A2')); const until = today(M.SELECT_MORE_DAYS_);
+  const table = () => { const d = M.getSelectDashboard('T'), list = Array.isArray(d) ? d : Object.values(d).find(Array.isArray); return Object.fromEntries((list || []).map((x) => [x.name, x])); };
+  let a = table(); ok(a['테스트'] && a['다음 고객'], '표에 두 고객이 나온다', Object.keys(a));
+  ok(JSON.stringify(a['테스트'].sel.rest) === JSON.stringify({ total: 3, used: 2, left: 1, until }), '포함 3장 중 2장, 남은 1장과 기한', a['테스트'].sel.rest); ok(a['다음 고객'].sel.rest === null, '아직 안 낸 고객은 비어 있다');
+  ok(a['테스트'].sel.rowIdx === 2 && a['다음 고객'].sel.rowIdx === 3, '셀렉 시트 줄 번호가 실제 줄이다(한 줄 어긋나 다음 고객 장수를 바꾸던 결함 2026-12-31)', [a['테스트'].sel.rowIdx, a['다음 고객'].sel.rowIdx]);
+  const before = JSON.stringify(other), later = today(40); M.updateSelectSessionCountsAdmin('T', { bookingRowIndex: 3, baseRetouchCount: 5, moreUntil: later });
+  ok(Number(row[C['기본보정수']]) === 5 && row[C['추가선택기한']] === later && JSON.stringify(other) === before, '장수와 기한은 그 고객 줄에만 쓰인다', [row[C['기본보정수']], row[C['추가선택기한']]]);
+  ok(table()['테스트'].sel.rest.left === 3 && M.getSelectSession('S1').moreUntil === later, '표와 고객 화면이 바뀐 값을 읽는다', table()['테스트'].sel.rest);
+  shift = 20; delete cache.selupd_cool_S1; ok(send('updatePhotoSelection', photos('A1', 'A2', 'A3')).ok, '늘려 준 기한 안에는 더 고를 수 있다'); shift = 0;
+  for (const bad of ['2027-02-30', today(-1), today(400), '내일']) { let e = ''; try { M.updateSelectSessionCountsAdmin('T', { bookingRowIndex: 3, moreUntil: bad }); } catch (x) { e = x.message; } ok(/오늘부터 1년/.test(e) && row[C['추가선택기한']] === later, `잘못된 날짜는 거절: ${bad}`, e); }
+  ok(!/updateSelectRetouchCounts/.test(gs + admin) && (admin.match(/\.updateSelectSessionCountsAdmin\(adminToken,\{\s*bookingRowIndex:/g) || []).length === 3, 'ERP 화면은 줄 번호가 아니라 예약 번호를 넘긴다(수량 저장·장수 수정·기한 저장)', (admin.match(/\.updateSelectSessionCountsAdmin\(/g) || []).length);
+}
+// ── 6) 화면과 서버가 같은 장수를 센다 ──
 {
   const fn = (name) => { const i = js.search(new RegExp(`^(?:function ${name}\\(|const ${name} = )`, 'm')); if (i < 0) throw new Error(name + ' 을 화면에서 찾지 못했다'); const line = js.slice(i, js.indexOf('\n', i)); return js.startsWith('const', i) ? js.slice(i, js.indexOf(';\n', i) + 1) : /}$/.test(line) ? line : js.slice(i, js.indexOf('\n}\n', i) + 2); };
   const names = ['PERSONS_MAX', 'money2', 'isReprintSession', 'isPerPersonRetouchSession', 'companionFee', 'normalizePersons', 'photoRetouchSlots', 'getMarketingBonusCount', 'getServiceCutCount', 'photoHasRequest', 'isRetouchRowEmpty', 'retouchAllocation', 'getRetouchExtraCount', 'unusedFreeRetouch', 'countUnusedServiceSlots', 'chosenRows', 'pickState'];
@@ -130,4 +150,4 @@ for (const [lang, re] of [['ko', /남은 보정을 고르실 수 있는 기간�
   ok(/moreUntil:selectMoreUntil_\(row\)/.test(pub) && pub.includes(`SELECT_MORE_FROM_='${M.SELECT_MORE_FROM_}'`), '셔틀(Public.gs)도 기한을 싣는다 — build-public-api 재생성 필요');
 }
 if (fail) { console.error(`\n✗ 남은 보정 검사 실패 ${fail}건`); process.exit(1); }
-console.log('✓ 남은 보정 14일 — 제출·조회·수정·메일(3개국어)·기한 뒤 거절·기한 계산·화면=서버 전부 일치');
+console.log('✓ 남은 보정 14일 — 제출·조회·수정·메일(3개국어)·기한 뒤 거절·기한 계산·ERP 표·화면=서버 전부 일치');
