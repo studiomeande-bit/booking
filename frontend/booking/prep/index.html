@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex, nofollow">
   <title>Studio mean · 촬영 준비 설문</title>
-  <link rel="icon" href="../studio-mean-logo.svg" type="image/svg+xml">
+  <link rel="icon" href="/studio-mean-logo.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&display=swap">
-  <link rel="stylesheet" href="./prep.css?v=e1b9fc8327">
+  <!-- 절대경로 — /prep?id=… (슬래시 없음)로 들어와도 열리게 -->
+  <link rel="stylesheet" href="/prep/prep.css?v=84acf906bf">
 </head>
 <body>
   <header class="topbar">
@@ -35,6 +36,7 @@
     <div id="errorCard" class="card error hidden">
       <h2 id="errorTitle">설문을 열 수 없습니다</h2>
       <p id="errorText"></p>
+      <button type="button" id="retryBtn" class="primary-btn hidden"></button>
       <p class="contact"><a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a></p>
     </div>
 
@@ -65,6 +67,7 @@
       </section>
 
       <div class="submit-row">
+        <p id="submitMsg" class="submit-msg hidden" role="alert"></p>
         <button type="button" id="submitBtn" class="primary-btn">설문 보내기</button>
       </div>
     </div>
@@ -76,7 +79,6 @@
     <nav aria-label="Legal"><a href="/impressum/">Impressum</a> · <a href="/datenschutz/">Datenschutz</a></nav>
   </footer>
 
-  <script src="/site-analytics.js?v=91301f4520"></script>
-  <script src="./prep.js?v=490408d612"></script>
+  <script src="/prep/prep.js?v=fdca3b282f"></script>
 </body>
 </html>

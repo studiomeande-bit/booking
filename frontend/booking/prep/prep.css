@@ -78,7 +78,7 @@ h1 { font-size: 24px; font-weight: 700; margin: 0 0 6px; letter-spacing: -0.01em
 .q-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .q-chip {
   font: inherit; font-size: 13.5px; line-height: 1.5;
-  padding: 9px 14px; border-radius: 999px; cursor: pointer;
+  padding: 11px 14px; min-height: 44px; border-radius: 22px; cursor: pointer;
   border: 1px solid var(--line); background: var(--paper); color: var(--ink);
   transition: background 0.15s ease, border-color 0.15s ease;
   text-align: left;
@@ -102,11 +102,15 @@ h1 { font-size: 24px; font-weight: 700; margin: 0 0 6px; letter-spacing: -0.01em
 .q-free { width: 100%; }
 
 .q input[type="url"], .q textarea {
-  width: 100%; font: inherit; font-size: 14px; color: var(--ink);
+  width: 100%; font: inherit; font-size: 16px; color: var(--ink);   /* 16px 미만이면 iOS 가 누를 때 화면을 확대한다 */
   border: 1px solid var(--line); border-radius: 10px; background: var(--paper);
   padding: 10px 12px; margin-bottom: 8px; resize: vertical;
 }
 .q input[type="url"]:focus, .q textarea:focus { outline: none; border-color: var(--accent); }
+
+.q input[aria-invalid="true"] { border-color: var(--accent); }
+.q-msg, .submit-msg { margin: 0 0 12px; font-size: 14px; color: #a13718; }
+.q { scroll-margin-top: 80px; }   /* 위에 붙은 머리글이 문항 제목을 가리지 않게 */
 
 /* 미입력 문항 강조 — 셀렉 페이지와 같은 방식으로 '어디가 문제인지' 짚어 준다 */
 .q-problem { outline: 2px solid var(--accent); outline-offset: 8px; border-radius: 8px; }

@@ -318,7 +318,10 @@
       note: '그 밖에 알려주실 것 (선택)', notePh: '자유롭게 적어 주세요.',
       submit: '설문 보내기', submitting: '보내는 중입니다...', edited: '이미 작성하신 내용을 불러왔습니다. 수정 후 다시 보내시면 됩니다.',
       doneTitle: '잘 받았습니다', doneText: '촬영 당일 이 내용을 참고해 준비하겠습니다. 바꾸실 내용이 생기면 같은 링크로 다시 들어와 수정하시면 됩니다.',
-      required: '한 가지 이상 선택해 주세요.', badUrl: '링크는 http:// 또는 https:// 로 시작해야 합니다.',
+      required: '한 가지 이상 선택해 주세요.', badUrl: '링크 주소를 다시 확인해 주세요. 예: https://www.pinterest.com/…',
+      cancelled: '취소된 예약입니다. 궁금하신 점은 아래 이메일로 알려 주세요.',
+      offTitle: '연결되지 않았습니다', offText: '인터넷 연결을 확인하고 다시 시도해 주세요.', retry: '다시 시도',
+      sendFail: '보내지 못했습니다. 연결을 확인하고 다시 눌러 주세요. 적으신 내용은 그대로 있습니다.',
       shoot: '촬영', product: '상품', people: '인원', place: '장소', optional: '선택'
     },
     en: {
@@ -331,7 +334,10 @@
       note: 'Anything else (optional)', notePh: 'Feel free to write anything.',
       submit: 'Send', submitting: 'Sending...', edited: 'We loaded what you sent before. Edit and send again.',
       doneTitle: 'Got it, thank you', doneText: 'We will prepare with this in mind. If anything changes, open the same link and edit.',
-      required: 'Please choose at least one.', badUrl: 'Links must start with http:// or https://',
+      required: 'Please choose at least one.', badUrl: 'Please check this link. It should look like https://www.pinterest.com/…',
+      cancelled: 'This booking has been canceled. If you have a question, please write to us at the address below.',
+      offTitle: 'No connection', offText: 'We couldn’t load your booking. Check your connection and try again.', retry: 'Try again',
+      sendFail: 'We couldn’t send your answers. Check your connection and tap Send again. Nothing you entered is lost.',
       shoot: 'Shoot', product: 'Session', people: 'Guests', place: 'Location', optional: 'optional'
     },
     de: {
@@ -344,12 +350,15 @@
       note: 'Sonstiges (optional)', notePh: 'Schreiben Sie gerne frei.',
       submit: 'Absenden', submitting: 'Wird gesendet...', edited: 'Ihre bisherigen Angaben wurden geladen. Bearbeiten und erneut senden.',
       doneTitle: 'Vielen Dank', doneText: 'Wir bereiten das Shooting mit diesen Angaben vor. Bei Änderungen einfach denselben Link erneut öffnen.',
-      required: 'Bitte wählen Sie mindestens eine Option.', badUrl: 'Links müssen mit http:// oder https:// beginnen.',
+      required: 'Bitte wählen Sie mindestens eine Option.', badUrl: 'Bitte prüfen Sie diesen Link. Er sollte so aussehen: https://www.pinterest.com/…',
+      cancelled: 'Diese Buchung wurde storniert. Bei Fragen schreiben Sie uns bitte an die Adresse unten.',
+      offTitle: 'Keine Verbindung', offText: 'Ihre Buchung konnte nicht geladen werden. Bitte prüfen Sie Ihre Internetverbindung und versuchen Sie es noch einmal.', retry: 'Noch einmal versuchen',
+      sendFail: 'Das Senden hat nicht geklappt. Bitte prüfen Sie Ihre Verbindung und tippen Sie noch einmal auf „Absenden“. Ihre Angaben bleiben erhalten.',
       shoot: 'Termin', product: 'Leistung', people: 'Personen', place: 'Ort', optional: 'optional'
     }
   };
 
-  var state = { id: '', lang: 'ko', ctx: null, questions: [], answers: {}, free: {}, sending: false };
+  var state = { id: '', lang: 'ko', urlLang: '', errorKind: '', ctx: null, questions: [], answers: {}, free: {}, sending: false };
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (v) {
     return String(v == null ? '' : v).replace(/[&<>"]/g, function (c) {
@@ -438,13 +447,26 @@
       var extra = String(state.free[q.id] || '').trim();
       return (q.t.ko || q.id) + ' ' + labels.join('·') + (extra ? '(' + extra.replace(/\s+/g, ' ').slice(0, 80) + ')' : '');
     }).filter(Boolean);
+    // 서버가 900자에서 자른다 — 고객이 직접 쓴 메모가 잘려 나가지 않게 맨 앞에 둔다(전문은 answers.note 에 저장)
     var note = String($('noteInput').value || '').trim();
-    if (note) parts.push('메모 ' + note.replace(/\s+/g, ' ').slice(0, 120));
+    if (note) parts.unshift('메모 ' + note.replace(/\s+/g, ' ').slice(0, 200));
     return parts.join(' / ');
   }
 
-  function collectLinks() {
-    return ['ref1', 'ref2', 'ref3'].map(function (id) { return String($(id).value || '').trim(); }).filter(Boolean);
+  var REF_IDS = ['ref1', 'ref2', 'ref3'];
+  // 'pinterest.com/pin/1' 처럼 앞을 빼고 붙여넣은 주소는 https:// 를 붙여 받는다(서버는 http(s) 만 저장한다)
+  function normalizeLink(id) {
+    var v = String($(id).value || '').trim();
+    if (v && !/^https?:\/\//i.test(v) && /^[^\s\/:@]+\.[a-z]{2,}([\/?#]\S*)?$/i.test(v)) v = 'https://' + v;
+    $(id).value = v;
+    return v;
+  }
+
+  /* 누른 자리에서 보이는 안내 — 맨 위 배너는 보내기 버튼에서 화면 몇 개만큼 떨어져 있다 */
+  function setSubmitMsg(msg) {
+    $('submitBtn').insertAdjacentElement('beforebegin', $('submitMsg'));
+    $('submitMsg').textContent = msg || '';
+    $('submitMsg').classList.toggle('hidden', !msg);
   }
 
   /* ===== 제출 ===== */
@@ -454,18 +476,36 @@
     var missing = state.questions.filter(function (q) { return !q.opt && !(state.answers[q.id] || []).length; });
     if (missing.length) {
       var el = document.querySelector('.q[data-qid="' + missing[0].id + '"]');
-      setBanner(t('required'), 'error');
       if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (!el.querySelector('.q-msg')) {
+          var msg = document.createElement('p');
+          msg.className = 'q-msg'; msg.setAttribute('role', 'alert'); msg.textContent = t('required');
+          el.querySelector('h2').insertAdjacentElement('afterend', msg);   // 하나라도 고르면 문항을 다시 그리면서 사라진다
+        }
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         el.classList.add('q-problem');
         setTimeout(function () { el.classList.remove('q-problem'); }, 2600);
       }
       return;
     }
-    var links = collectLinks();
-    var bad = links.filter(function (u) { return !/^https?:\/\//i.test(u); });
-    if (bad.length) { setBanner(t('badUrl'), 'error'); return; }
+    var links = REF_IDS.map(normalizeLink);
+    var badAt = -1;
+    links.forEach(function (u, i) {
+      var bad = !!u && !/^https?:\/\//i.test(u);
+      $(REF_IDS[i]).setAttribute('aria-invalid', String(bad));
+      if (bad && badAt < 0) badAt = i;
+    });
+    if (badAt > -1) {
+      setSubmitMsg(t('badUrl'));
+      $(REF_IDS[badAt]).insertAdjacentElement('afterend', $('submitMsg'));   // 고칠 칸 바로 아래
+      $(REF_IDS[badAt]).focus({ preventScroll: true });
+      $(REF_IDS[badAt]).scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    links = links.filter(Boolean);
+    var note = String($('noteInput').value || '').trim();
 
+    setSubmitMsg('');
     state.sending = true;
     $('submitBtn').disabled = true;
     $('submitBtn').textContent = t('submitting');
@@ -475,8 +515,8 @@
       data: {
         id: state.id, lang: state.lang,
         // 서버는 answers 만 저장한다 — 자유입력을 그 안에 넣어야 재방문 때 복원된다
-        answers: { choices: state.answers, free: state.free }, summary: buildSummary(),
-        links: links, note: String($('noteInput').value || '').trim()
+        answers: { choices: state.answers, free: state.free, note: note, links: links }, summary: buildSummary(),
+        links: links, note: note
       }
     };
     fetch(API_BASE + '?api=prep-submit&_ts=' + Date.now(), {
@@ -494,15 +534,13 @@
         state.sending = false;
         $('submitBtn').disabled = false;
         $('submitBtn').textContent = t('submit');
-        setBanner(String(e && e.message || e), 'error');
+        setSubmitMsg(t(/취소된 예약/.test(String(e && e.message || '')) ? 'cancelled' : 'sendFail'));
       });
   }
 
   function showDone() {
     $('app').classList.add('hidden');
     $('doneCard').classList.remove('hidden');
-    $('doneTitle').textContent = t('doneTitle');
-    $('doneText').textContent = t('doneText');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -512,16 +550,31 @@
     b.className = 'banner' + (msg ? ' ' + (kind || 'info') : ' hidden');
   }
 
-  function showError(msg) {
+  // kind: 'link'(잘못되었거나 만료된 링크) · 'cancelled' · 'unsupported' · 'offline'(연결 문제 — 다시 시도 가능)
+  function showError(kind) {
+    state.errorKind = kind || 'link';
     $('loadingCard').classList.add('hidden');
     $('app').classList.add('hidden');
     $('errorCard').classList.remove('hidden');
-    $('errorTitle').textContent = t('errTitle');
-    $('errorText').textContent = msg || t('errText');
+    renderError();
+  }
+  function renderError() {
+    var kind = state.errorKind;
+    if (!kind) return;
+    $('errorTitle').textContent = t(kind === 'offline' ? 'offTitle' : 'errTitle');
+    $('errorText').textContent = t({ offline: 'offText', cancelled: 'cancelled', unsupported: 'unsupported' }[kind] || 'errText');
+    $('retryBtn').textContent = t('retry');
+    $('retryBtn').classList.toggle('hidden', kind !== 'offline');
   }
 
   function applyStaticCopy() {
     document.documentElement.lang = state.lang;
+    document.title = t('title') + ' · Studio mean';
+    $('loadingText').textContent = t('loading');
+    $('doneTitle').textContent = t('doneTitle');
+    $('doneText').textContent = t('doneText');
+    renderError();
+    setSubmitMsg('');
     $('pageTitle').textContent = t('title');
     $('pageLede').textContent = t('lede');
     $('refsLabel').textContent = t('refs');
@@ -536,11 +589,11 @@
 
   function boot(ctx) {
     state.ctx = ctx;
-    state.lang = (['ko', 'en', 'de'].indexOf(ctx.lang) > -1) ? ctx.lang : 'ko';
+    state.lang = state.urlLang || ((['ko', 'en', 'de'].indexOf(ctx.lang) > -1) ? ctx.lang : 'ko');
     var group = ctx.itemGroup;
     state.questions = COMMON.head.concat(Q[group] || []).concat(COMMON.tail)
       .filter(function (q) { return typeof q.when !== 'function' || q.when(ctx); });   // 조건부 문항
-    if (!ctx.supported || !state.questions.length) { applyStaticCopy(); showError(t('unsupported')); return; }
+    if (!ctx.supported || !state.questions.length) { applyStaticCopy(); showError('unsupported'); return; }
     if (ctx.answers && typeof ctx.answers === 'object') {
       state.answers = ctx.answers.choices || ctx.answers;
       if (ctx.answers.free && typeof ctx.answers.free === 'object') state.free = ctx.answers.free;
@@ -562,30 +615,48 @@
     if (ctx.submittedAt) setBanner(t('edited'), 'info');
   }
 
+  // 예약을 읽기 전에는 예약 언어를 모른다 — 주소의 lang, 없으면 브라우저 언어로 먼저 보여 준다
+  function firstLang() {
+    var known = ['ko', 'en', 'de'];
+    var fromUrl = String(new URLSearchParams(location.search).get('lang') || '').toLowerCase();
+    if (known.indexOf(fromUrl) > -1) { state.urlLang = fromUrl; return fromUrl; }
+    var nav = String(navigator.language || '').slice(0, 2).toLowerCase();
+    return known.indexOf(nav) > -1 ? nav : 'en';
+  }
+
   function load() {
-    var params = new URLSearchParams(location.search);
-    state.id = String(params.get('id') || '').trim();
+    state.id = String(new URLSearchParams(location.search).get('id') || '').trim();
     if (!state.id) { showError(); return; }
-    $('loadingText').textContent = t('loading');
+    state.errorKind = '';
+    $('errorCard').classList.add('hidden');
+    $('loadingCard').classList.remove('hidden');
     fetch(API_BASE + '?api=prep-get&id=' + encodeURIComponent(state.id) + '&_ts=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.text(); })
       .then(function (txt) {
         var res; try { res = JSON.parse(txt); } catch (e) { res = null; }
-        if (!res || !res.ok) { showError((res && res.error && res.error.message) || ''); return; }
+        if (!res) { showError('offline'); return; }          // JSON 이 아니면 서버가 바쁜 것이지 링크 문제가 아니다
+        if (!res.ok) {
+          var code = (res.error && res.error.code) || '';
+          showError(code === 'CANCELLED' ? 'cancelled' : (code === 'NOT_FOUND' || code === 'INVALID_ARGUMENT') ? 'link' : 'offline');
+          return;
+        }
         boot(res.data || res);
       })
-      .catch(function () { showError(); });
+      .catch(function () { showError('offline'); });
   }
 
   document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.lang-btn').forEach(function (b) {
       b.addEventListener('click', function () {
-        state.lang = b.dataset.lang;
+        state.lang = state.urlLang = b.dataset.lang;
         applyStaticCopy();
         if (state.ctx) { renderContext(); renderQuestions(); }
       });
     });
     $('submitBtn').addEventListener('click', submit);
+    $('retryBtn').addEventListener('click', load);
+    state.lang = firstLang();
+    applyStaticCopy();
     load();
   });
 })();

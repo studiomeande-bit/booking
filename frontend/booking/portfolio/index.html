@@ -6,8 +6,8 @@
   <title>포트폴리오 협업 촬영 — Studio mean</title>
   <meta name="description" content="Studio mean 포트폴리오 협업 촬영(TFP) 신청. 상호 무페이, 60분 촬영, 결과물은 양측 포트폴리오에 사용합니다." />
   <meta name="robots" content="noindex" />
-  <link rel="icon" href="/favicon.ico" />
-  <link rel="stylesheet" href="./portfolio.min.css?v=8a963d62ed" />
+  <link rel="icon" href="/studio-mean-logo.png" type="image/png" />
+  <link rel="stylesheet" href="./portfolio.min.css?v=4b215f9ee8" />
 </head>
 <body>
   <header class="topbar">
@@ -24,6 +24,7 @@
       <p class="eyebrow" data-copy="eyebrow"></p>
       <h1 data-copy="heroTitle"></h1>
       <p class="hero-sub" data-copy="heroSub"></p>
+      <p class="warn hidden" id="topNotice" role="status"></p>
     </section>
 
     <section class="card terms-card">
@@ -32,7 +33,7 @@
       <p class="note" data-copy="termsNote"></p>
     </section>
 
-    <section class="card">
+    <section class="card" id="whenCard">
       <h2 data-copy="whenTitle"></h2>
       <p class="note" data-copy="whenNote"></p>
 
@@ -43,12 +44,12 @@
       </div>
       <div class="weekday-row" id="weekdayRow"></div>
       <div class="cal-grid" id="calGrid" aria-live="polite"></div>
-      <p class="cal-status" id="calStatus"></p>
+      <p class="cal-status" id="calStatus" role="status"></p>
 
       <div id="slotBox" class="slot-box hidden">
         <h3 data-copy="slotTitle"></h3>
         <div class="slot-grid" id="slotGrid"></div>
-        <p class="cal-status" id="slotStatus"></p>
+        <p class="cal-status" id="slotStatus" role="status"></p>
       </div>
     </section>
 
@@ -91,9 +92,10 @@
             <input type="checkbox" name="aiConsent" />
             <span data-copy="aiConsent"></span>
           </label>
+          <a class="privacy-link" href="/datenschutz/" target="_blank" rel="noopener" data-copy="privacyLink"></a>
         </div>
 
-        <p class="warn hidden" id="formWarn"></p>
+        <p class="warn hidden" id="formWarn" role="alert"></p>
         <button type="submit" class="submit-btn" id="submitBtn" data-copy="submitLabel"></button>
         <p class="note small" data-copy="submitNote"></p>
       </form>
@@ -111,6 +113,6 @@
     </footer>
   </main>
 
-  <script type="module" src="./portfolio.min.js?v=25aa1e8f49"></script>
+  <script type="module" src="./portfolio.min.js?v=a4d700d4f1"></script>
 </body>
 </html>

@@ -10,6 +10,18 @@
     };
   }
 
+  /* 주소에 든 열쇠(상품권 코드, 셀렉 세션, 예약 링크)는 통계로 보내지 않는다. 그 주소만 알면 열 수 있는 페이지라서다.
+     캠페인 표시(utm 등)는 그대로 남긴다. */
+  function withoutKeys(address) {
+    try {
+      const url = new URL(address);
+      ["code", "id", "ref", "token"].forEach((key) => url.searchParams.delete(key));
+      return url.href;
+    } catch {
+      return "";
+    }
+  }
+
   if (VALID_ANALYTICS_ID) {
     window.dataLayer = window.dataLayer || [];
     window.gtag = window.gtag || function gtag() {
@@ -25,6 +37,8 @@
     window.gtag("js", new Date());
     window.gtag("config", GOOGLE_ANALYTICS_ID, {
       anonymize_ip: true,
+      page_location: withoutKeys(window.location.href),
+      page_referrer: withoutKeys(document.referrer),
       send_page_view: false
     });
   }
@@ -128,7 +142,7 @@
     window.__studioMeanAnalyticsLoaded = true;
     window.gtag("event", "page_view", {
       page_title: document.title,
-      page_location: window.location.href,
+      page_location: withoutKeys(window.location.href),
       send_to: GOOGLE_ANALYTICS_ID
     });
   }

@@ -45,6 +45,45 @@ export function buildPayloadUrl(route, data = {}, extraParams = {}) {
    성공한 제출을 끊지 않도록 넉넉히 잡는다. requestId 중복 제출 가드가 있어 재시도는 안전하다. */
 const SUBMIT_TIMEOUT_MS = 120000;
 
+/* 고객이 읽는 문장은 페이지 언어(<html lang>)를 따른다. 예약·셀렉은 code 로 자기 문장을 고르고,
+   상품권·방문 접수·협업 신청은 이 문장을 그대로 보여 준다. */
+const ERROR_TEXT = {
+  submitTimeout: {
+    ko: '서버 응답이 너무 오래 걸립니다. 접수되었을 수 있으니 확인 메일을 먼저 확인해 주세요. 메일이 없으면 다시 보내 주세요.',
+    de: 'Der Server braucht zu lange für die Antwort. Ihre Anfrage ist möglicherweise trotzdem angekommen: Bitte sehen Sie zuerst in Ihrem Postfach nach. Wenn keine Bestätigung da ist, senden Sie das Formular bitte noch einmal.',
+    en: 'The server is taking too long to respond. Your request may still have gone through, so please check your email first. If no confirmation has arrived, send the form again.'
+  },
+  submitNetwork: {
+    ko: '서버에 연결되지 않았습니다. 인터넷 연결을 확인하고 다시 보내 주세요.',
+    de: 'Keine Verbindung zum Server. Bitte prüfen Sie Ihre Internetverbindung und senden Sie das Formular noch einmal.',
+    en: 'We couldn’t reach the server. Check your connection and send the form again.'
+  },
+  tooLong: {
+    ko: '내용이 너무 길어 보내지 못했습니다. 조금 줄여서 다시 보내 주세요.',
+    de: 'Ihre Eingabe ist zu lang und konnte nicht gesendet werden. Bitte kürzen Sie sie etwas und versuchen Sie es noch einmal.',
+    en: 'Your entry is too long to send. Please shorten it a little and try again.'
+  },
+  gateway: {
+    ko: '서버가 잠시 응답하지 않습니다. 조금 뒤에 다시 시도해 주세요.',
+    de: 'Der Server antwortet gerade nicht. Bitte versuchen Sie es in einem Moment noch einmal.',
+    en: 'The server is not responding right now. Please try again in a moment.'
+  },
+  readTimeout: {
+    ko: '서버 응답이 늦어지고 있습니다. 조금 뒤에 다시 시도해 주세요.',
+    de: 'Der Server antwortet gerade langsam. Bitte versuchen Sie es in einem Moment noch einmal.',
+    en: 'The server is slow to respond right now. Please try again in a moment.'
+  },
+  readNetwork: {
+    ko: '서버에 연결되지 않았습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.',
+    de: 'Keine Verbindung zum Server. Bitte prüfen Sie Ihre Internetverbindung und versuchen Sie es noch einmal.',
+    en: 'We couldn’t reach the server. Check your connection and try again.'
+  }
+};
+function errorText(key) {
+  const lang = String(globalThis.document?.documentElement?.lang || 'ko').slice(0, 2).toLowerCase();
+  return ERROR_TEXT[key][lang] || ERROR_TEXT[key].ko;
+}
+
 export async function postPayload(route, data = {}, extraParams = {}) {
   let response;
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -64,10 +103,10 @@ export async function postPayload(route, data = {}, extraParams = {}) {
        TIMEOUT·NETWORK = 닿았을 수 있음(requestId 유지, 재시도는 서버 중복가드가 거른다)
        SERVER = 서버가 명시적으로 거절(성립 안 함 → 다음 시도는 새 requestId). */
     if (error?.name === 'AbortError') {
-      throw tagged('서버 응답이 너무 오래 걸립니다. 예약이 접수되었을 수 있으니 확인 메일을 먼저 확인해 주세요. 메일이 없으면 다시 제출해 주세요.', 'TIMEOUT');
+      throw tagged(errorText('submitTimeout'), 'TIMEOUT');
     }
     if (error instanceof TypeError) {   // 네트워크 실패 — 문구는 브라우저마다 다르다(requestJson 주석 참고)
-      throw tagged('서버 연결에 실패했습니다. 네트워크 상태를 확인한 뒤 다시 제출해 주세요.', 'NETWORK');
+      throw tagged(errorText('submitNetwork'), 'NETWORK');
     }
     throw error;
   } finally {
@@ -91,9 +130,9 @@ export async function readJsonBody(response) {
   } catch {
     const status = response?.status || 0;
     if (status === 400 || status === 413 || status === 414) {
-      throw tagged('입력 내용이 너무 길어 전송하지 못했습니다. 요청사항을 조금 줄여 다시 시도해 주세요.', 'GATEWAY');
+      throw tagged(errorText('tooLong'), 'GATEWAY');
     }
-    throw tagged('서버가 일시적으로 응답하지 못했습니다. 잠시 후 다시 시도해 주세요.', 'GATEWAY');
+    throw tagged(errorText('gateway'), 'GATEWAY');
   }
 }
 
@@ -119,13 +158,13 @@ export async function requestJson(url, { timeoutMs = 0, retries = 0, parse = par
     } catch (error) {
       if (attempt < retries) continue;
       if (error?.name === 'AbortError') {
-        throw tagged('서버 응답이 늦어지고 있습니다. 잠시 후 다시 시도해 주세요.', 'TIMEOUT');
+        throw tagged(errorText('readTimeout'), 'TIMEOUT');
       }
       /* fetch 가 네트워크 단계에서 죽으면 TypeError 다 — 문구는 브라우저마다 다르다
          (Chrome 'Failed to fetch', Safari 'Load failed', Firefox 'NetworkError…'). 문구 비교로 잡으면 Safari 를 놓친다.
          URL 이 너무 길어 브라우저가 요청 자체를 못 보내는 경우도 여기로 온다(2026-08-27 실제 신고). */
       if (error instanceof TypeError) {
-        throw tagged('서버 연결에 실패했습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.', 'NETWORK');
+        throw tagged(errorText('readNetwork'), 'NETWORK');
       }
       throw error;
     } finally {

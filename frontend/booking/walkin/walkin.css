@@ -163,6 +163,17 @@ button {
   border-color: #b9dfc8;
 }
 
+.submit-msg {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--error-text);
+}
+
+form [aria-invalid="true"] {
+  border-color: var(--error-text);
+}
+
 .panel {
   margin-top: 16px;
   padding: 20px 18px;

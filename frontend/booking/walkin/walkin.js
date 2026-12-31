@@ -72,7 +72,8 @@ const COPY = {
     detailError: '예약 내용을 선택해 주세요.',
     passDetailError: '여권/비자는 필요 국가와 사용 용도를 선택해 주세요.',
     locationError: '촬영 또는 행사 장소를 선택해 주세요.',
-    securityError: '보안 확인이 준비되지 않았습니다. 잠시 후 다시 시도해 주세요.'
+    securityError: '연결을 확인하지 못했습니다. 잠시 뒤에 다시 눌러 주세요. 적으신 내용은 그대로 있습니다.',
+    submitError: '보내지 못했습니다. 잠시 뒤에 다시 눌러 주세요. 적으신 내용은 그대로 있습니다.'
   },
   en: {
     pageTitle: 'Studio mean - Walk-in Info',
@@ -142,7 +143,8 @@ const COPY = {
     detailError: 'Please select the booking details.',
     passDetailError: 'For passport / visa, please select the country and purpose.',
     locationError: 'Please select the shooting or event location.',
-    securityError: 'Security check is not ready yet. Please try again shortly.'
+    securityError: 'We couldn’t confirm the connection. Please try again in a moment. Nothing you entered is lost.',
+    submitError: 'We couldn’t send your details. Please try again in a moment. Nothing you entered is lost.'
   },
   de: {
     pageTitle: 'Studio mean - Walk-in Formular',
@@ -212,7 +214,8 @@ const COPY = {
     detailError: 'Bitte wählen Sie die Buchungsdetails aus.',
     passDetailError: 'Für Pass / Visum bitte Land und Verwendungszweck auswählen.',
     locationError: 'Bitte wählen Sie den Shooting- oder Eventort aus.',
-    securityError: 'Die Sicherheitsprüfung ist noch nicht bereit. Bitte versuchen Sie es gleich erneut.'
+    securityError: 'Die Verbindung konnte nicht geprüft werden. Bitte versuchen Sie es in einem Moment noch einmal. Ihre Angaben bleiben erhalten.',
+    submitError: 'Das Senden hat nicht geklappt. Bitte versuchen Sie es in einem Moment noch einmal. Ihre Angaben bleiben erhalten.'
   }
 };
 
@@ -372,6 +375,7 @@ const elements = {
   restartBtn: document.getElementById('restartBtn'),
   statusBanner: document.getElementById('statusBanner'),
   submitBtn: document.getElementById('submitBtn'),
+  submitMsg: document.getElementById('submitMsg'),
   serviceGroup: document.getElementById('serviceGroup'),
   formToken: document.getElementById('formToken'),
   formStartedAt: document.getElementById('formStartedAt'),
@@ -437,6 +441,7 @@ const elements = {
 const state = {
   lang: getInitialLang(),
   submitting: false,
+  error: '',          // 보내기 버튼 위에 보이는 안내 — 언어를 바꾸거나 다시 그려도 남는다
   serviceGroup: normalizeServiceParam(new URLSearchParams(window.location.search).get('service')) || '',
   formToken: '',
   formStartedAt: Date.now()
@@ -520,6 +525,26 @@ function getSelectedOptionLabel(field, value, serviceGroup = state.serviceGroup)
 
 function createRequestId(prefix = 'walkin') {
   return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/* 안내 문장은 손님이 보고 있는 자리에 둔다 — 고칠 칸이 있으면 그 칸 아래로 데려가고, 없으면(전송 실패) 보내기 버튼 위.
+   맨 위 상태 상자는 버튼에서 화면 두 개쯤 떨어져 있어 보이지 않았다. */
+function setSubmitError(message = '', fieldName = '') {
+  state.error = message;
+  elements.submitMsg.textContent = message;
+  elements.submitMsg.classList.toggle('hidden-field', !message);
+  elements.form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+  elements.submitBtn.before(elements.submitMsg);
+  if (!message) return;
+  const field = fieldName && elements.form.elements[fieldName];
+  const target = field?.type === 'hidden' ? document.getElementById(`${fieldName}Grid`)?.querySelector('button') : field;
+  if (target?.focus) {
+    target.setAttribute('aria-invalid', 'true');
+    target.focus({ preventScroll: true });
+    const box = target.closest('.form-field, .consent-item') || target;
+    if (box.matches('.consent-item')) box.after(elements.submitMsg); else box.append(elements.submitMsg);
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
 }
 
 function setStatus(message, mode = 'info') {
@@ -640,9 +665,7 @@ async function refreshSecurityToken() {
     const result = await fetchWalkinToken();
     state.formToken = String(result?.token || '');
     elements.formToken.value = state.formToken;
-  } catch (_) {
-    setStatus(getCopy().securityError, 'error');
-  }
+  } catch (_) { /* 보낼 때 다시 받아 보고, 그래도 없으면 버튼 위에 알린다(validatePayload) */ }
 }
 
 function render() {
@@ -749,19 +772,20 @@ function collectPayload() {
   };
 }
 
+/* [안내 문장, 고칠 칸 이름] — 문제가 없으면 null */
 function validatePayload(payload) {
   const copy = getCopy();
-  if (!payload.serviceGroup) return copy.serviceError;
-  if (!payload.name || !payload.phone) return copy.requiredError;
-  if (!isPersonName(payload.name)) return NAME_RULE_TEXT[state.lang] || NAME_RULE_TEXT.ko;
-  if (payload.email && !payload.email.includes('@')) return copy.emailError;
-  if (!payload.formToken) return copy.securityError;
-  if (payload.serviceGroup === 'pass' && (!payload.passCountries || !payload.passPurpose)) return copy.passDetailError;
-  if (['snap', 'wed', 'biz'].includes(payload.serviceGroup) && !payload.shootingLocation) return copy.locationError;
-  if (payload.serviceGroup === 'other' && !payload.serviceDetail) return copy.detailError;
-  if (payload.businessInvoiceNeeded && !payload.businessCompanyName) return copy.invoiceError;
-  if (!payload.gdprConsent || !payload.aiConsent) return copy.consentError;
-  return '';
+  if (!payload.serviceGroup) return [copy.serviceError, 'serviceGroup'];
+  if (!payload.name || !payload.phone) return [copy.requiredError, payload.name ? 'phone' : 'name'];
+  if (!isPersonName(payload.name)) return [NAME_RULE_TEXT[state.lang] || NAME_RULE_TEXT.ko, 'name'];
+  if (payload.email && !payload.email.includes('@')) return [copy.emailError, 'email'];
+  if (payload.serviceGroup === 'pass' && (!payload.passCountries || !payload.passPurpose)) return [copy.passDetailError, payload.passCountries ? 'passPurpose' : 'passCountries'];
+  if (['snap', 'wed', 'biz'].includes(payload.serviceGroup) && !payload.shootingLocation) return [copy.locationError, 'shootingLocation'];
+  if (payload.serviceGroup === 'other' && !payload.serviceDetail) return [copy.detailError, 'serviceDetail'];
+  if (payload.businessInvoiceNeeded && !payload.businessCompanyName) return [copy.invoiceError, 'businessCompanyName'];
+  if (!payload.gdprConsent || !payload.aiConsent) return [copy.consentError, payload.gdprConsent ? 'aiConsent' : 'gdprConsent'];
+  if (!payload.formToken) return [copy.securityError, ''];
+  return null;
 }
 
 function showSuccess(result, payload) {
@@ -799,29 +823,40 @@ function resetForm() {
 async function handleSubmit(event) {
   event.preventDefault();
   if (state.submitting) return;
-  if (!state.formToken) await refreshSecurityToken();
-  const payload = collectPayload();
-  const error = validatePayload(payload);
-  if (error) {
-    setStatus(error, 'error');
-    return;
-  }
-
+  setSubmitError('');
   state.submitting = true;
   render();
   elements.submitBtn.disabled = true;
-  setStatus(getCopy().submitting, 'info');
 
+  /* 서버의 보안 확인은 30분이면 끝난다. 현장에서 오래 열어 둔 화면이 첫 번째 누름에서 실패하지 않게 25분이 지났으면 새로 받는다.
+     서버는 받은 지 2.5초 안에 온 제출을 거르므로(자동 입력 차단) 새로 받은 직후에는 그만큼 기다린다. */
+  if (!state.formToken || Date.now() - state.formStartedAt > 25 * 60 * 1000) {
+    await refreshSecurityToken();
+    if (state.formToken) await new Promise((resolve) => setTimeout(resolve, 3200));
+  }
+  const payload = collectPayload();
+  const problem = validatePayload(payload);
+  if (problem) {
+    state.submitting = false;
+    elements.submitBtn.disabled = false;
+    render();
+    setSubmitError(...problem);
+    return;
+  }
+
+  let failure = '';
   try {
     const result = await submitWalkinIntake(payload, createRequestId('walkin'));
     showSuccess(result, payload);
   } catch (err) {
-    setStatus(err?.message || 'Submit failed', 'error');
+    /* 서버 거절 문장은 한국어뿐이다 — 다른 언어에서는 같은 뜻의 안내를 쓴다. 연결 문제는 api-core 가 언어에 맞는 문장을 준다 */
+    failure = err?.code === 'SERVER' && state.lang !== 'ko' ? getCopy().submitError : (err?.message || getCopy().submitError);
     refreshSecurityToken();
   } finally {
     state.submitting = false;
     elements.submitBtn.disabled = false;
     render();
+    if (failure) setSubmitError(failure);
   }
 }
 
@@ -832,7 +867,9 @@ function bindEvents() {
       if (!nextLang || nextLang === state.lang) return;
       state.lang = nextLang;
       setSavedLang(nextLang);
+      setSubmitError('');
       render();
+      document.dispatchEvent(new CustomEvent('studiomean:langchange'));   // 떠 있는 쿠키 안내도 같은 언어로
     });
   });
 

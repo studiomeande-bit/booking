@@ -7,14 +7,20 @@
   var API_BASE = 'https://script.google.com/macros/s/AKfycbxnHuB2u4-pDD23JDdFDpHB0ZIzGxLWm15Xgc7_-qkyOTctNpGlYDMIcQyq4KB7QC6X8w/exec';
   var params = new URLSearchParams(location.search);
   var ref = (params.get('ref') || '').trim();
-  var lang = normalizeLang(params.get('lang') || document.documentElement.lang || 'ko');
+  var KNOWN = ['ko', 'en', 'de'];
+  /* 메일 링크에는 언어가 없다 — 예약을 읽기 전에는 브라우저 언어, 읽은 뒤에는 예약 언어(d.lang)를 쓴다.
+     주소에 lang 이 있거나 손님이 직접 바꿨으면 그쪽이 이긴다. */
+  var chosenLang = KNOWN.indexOf(String(params.get('lang') || '').toLowerCase()) > -1;
+  var lang = chosenLang ? normalizeLang(params.get('lang')) : browserLang();
   var data = null;
+  var errorKind = '';   // 'link' | 'offline'
 
   var T = {
     ko: {
       loading: '예약 정보를 불러오는 중입니다…',
       errTitle: '링크를 확인할 수 없습니다',
       errText: '링크가 만료되었거나 올바르지 않습니다. 예약 확인 메일의 버튼을 다시 눌러 주세요. 문의는 아래 이메일로 부탁드립니다.',
+      offTitle: '연결되지 않았습니다', offText: '인터넷 연결을 확인하고 다시 시도해 주세요.', retry: '다시 시도',
       greet: '예약 확인',
       product: '상품', datetime: '일시', people: '인원', location: '장소',
       peopleUnit: '명', returnBadge: '재방문 고객',
@@ -57,6 +63,7 @@
       loading: 'Loading your booking…',
       errTitle: 'We couldn’t open this link',
       errText: 'The link may have expired or is invalid. Please use the button in your confirmation email again, or contact us below.',
+      offTitle: 'No connection', offText: 'We couldn’t load your booking. Check your connection and try again.', retry: 'Try again',
       greet: 'Booking overview',
       product: 'Package', datetime: 'Date & time', people: 'People', location: 'Location',
       peopleUnit: '', returnBadge: 'Returning client',
@@ -99,6 +106,7 @@
       loading: 'Ihre Buchung wird geladen…',
       errTitle: 'Link konnte nicht geöffnet werden',
       errText: 'Der Link ist möglicherweise abgelaufen oder ungültig. Bitte nutzen Sie erneut die Schaltfläche in Ihrer Bestätigungs-E-Mail oder kontaktieren Sie uns unten.',
+      offTitle: 'Keine Verbindung', offText: 'Ihre Buchung konnte nicht geladen werden. Bitte prüfen Sie Ihre Internetverbindung und versuchen Sie es noch einmal.', retry: 'Noch einmal versuchen',
       greet: 'Buchungsübersicht',
       product: 'Paket', datetime: 'Datum & Zeit', people: 'Personen', location: 'Ort',
       peopleUnit: '', returnBadge: 'Stammkunde',
@@ -178,6 +186,10 @@
     }
   };
 
+  function browserLang() {
+    var nav = String(navigator.language || '').slice(0, 2).toLowerCase();
+    return KNOWN.indexOf(nav) > -1 ? nav : 'en';
+  }
   function normalizeLang(l) {
     l = String(l || '').toLowerCase().slice(0, 2);
     return (l === 'en' || l === 'de') ? l : 'ko';
@@ -225,31 +237,44 @@
   function wireLang() {
     Array.prototype.forEach.call(document.querySelectorAll('.lang-btn'), function (btn) {
       btn.addEventListener('click', function () {
-        lang = normalizeLang(btn.dataset.lang);
-        document.documentElement.lang = lang;
-        Array.prototype.forEach.call(document.querySelectorAll('.lang-btn'), function (b) {
-          b.classList.toggle('active', b.dataset.lang === lang);
-        });
-        if (data) render(); else applyStaticLabels();
+        chosenLang = true;
+        setLang(btn.dataset.lang);
+        if (data) render();
       });
     });
-    // 언어 버튼 초기 상태
+    $('retryBtn').addEventListener('click', function () {
+      errorKind = '';
+      hide('errorCard'); show('loadingCard');
+      fetchStatus();
+    });
+    setLang(lang);
+  }
+
+  function setLang(next) {
+    lang = normalizeLang(next);
+    document.documentElement.lang = lang;
     Array.prototype.forEach.call(document.querySelectorAll('.lang-btn'), function (b) {
       b.classList.toggle('active', b.dataset.lang === lang);
     });
+    $('resendHint').textContent = ''; $('threadHint').textContent = '';   // 다른 언어로 남아 있던 안내
     applyStaticLabels();
   }
 
   function applyStaticLabels() {
     var t = T[lang];
     $('loadingText').textContent = t.loading;
-    $('errorTitle').textContent = t.errTitle;
-    $('errorText').textContent = t.errText;
+    document.title = t.greet + ' · Studio mean';
+    $('errorTitle').textContent = errorKind === 'offline' ? t.offTitle : t.errTitle;
+    $('errorText').textContent = errorKind === 'offline' ? t.offText : t.errText;
+    $('retryBtn').textContent = t.retry;
+    $('retryBtn').classList.toggle('hidden', errorKind !== 'offline');
   }
 
-  function showError(msg) {
+  // 'offline' = 연결 문제나 서버 지연 — 링크가 틀렸다고 말하지 않고 다시 시도할 수 있게 한다
+  function showError(kind) {
+    errorKind = kind || 'link';
     hide('loadingCard'); hide('statusApp'); show('errorCard');
-    if (msg) $('errorText').textContent = msg;
+    applyStaticLabels();
   }
 
   function fetchStatus() {
@@ -258,12 +283,15 @@
       .then(function (r) { return r.json(); })
       .then(function (res) {
         var d = res && (res.data || res);
-        if (!res || res.ok === false || !d || d.ok === false) { showError(); return; }
+        if (!res || res.ok === false || !d || d.ok === false) {
+          showError(res && res.error && res.error.code === 'API_ERROR' ? 'offline' : 'link');
+          return;
+        }
         data = d;
-        if (d.lang) { /* keep user-chosen lang if they switched; else use booking lang */ }
+        if (!chosenLang && KNOWN.indexOf(d.lang) > -1) setLang(d.lang);
         render();
       })
-      .catch(function () { showError(); });
+      .catch(function () { showError('offline'); });
   }
 
   function summaryItem(label, value) {
@@ -302,7 +330,9 @@
     if (Number(data.deposit) > 0) rows += payRow(t.deposit, euro(data.deposit), data.depositPaid ? 'paid' : 'unpaid');
     if (Number(data.balance) > 0) rows += payRow(t.balance, euro(data.balance), data.balancePaid ? 'paid' : 'unpaid');
     $('payRows').innerHTML = rows;
-    $('payNote').textContent = t.payNote;
+    // 계약금이 남아 있을 때만 — 다 낸 예약·취소된 예약·계약금 없는 예약에는 틀린 말이 된다
+    var depositOpen = Number(data.deposit) > 0 && !data.depositPaid && ['대기중', '확정됨', '변경대기'].indexOf(data.status) > -1;
+    $('payNote').textContent = depositOpen ? t.payNote : '';
 
     // 안내 메일 다시 받기 (확정 예약만)
     if (data.canResend) {

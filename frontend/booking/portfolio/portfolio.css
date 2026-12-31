@@ -94,13 +94,19 @@ body {
 .field span { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
 .field input, .field textarea {
   width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px;
-  font-size: 15px; font-family: inherit; color: var(--ink); background: var(--surface);
+  font-size: 16px; font-family: inherit; color: var(--ink); background: var(--surface);   /* 16px 미만이면 iOS 가 화면을 확대한다 */
 }
 .field input:focus, .field textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 
 .consents { margin: 18px 0 6px; display: grid; gap: 10px; }
 .check { display: flex; gap: 9px; align-items: flex-start; font-size: 13.5px; line-height: 1.6; }
 .check input { margin-top: 4px; flex: 0 0 auto; width: 17px; height: 17px; accent-color: var(--accent); }
+
+.privacy-link { font-size: 13px; color: var(--muted); padding: 6px 0; }
+.retry-btn {
+  min-height: 44px; margin-left: 6px; padding: 0 16px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer;
+}
 
 .warn { margin: 12px 0 0; color: #b3261e; font-size: 13.5px; }
 .submit-btn {

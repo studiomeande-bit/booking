@@ -58,6 +58,10 @@ const COPY = {
     submitting: '보내는 중…',
     submitFail: '신청에 실패했습니다. 잠시 후 다시 시도해 주세요.',
     notReady: '지금은 신청을 받을 수 없습니다. 잠시 후 다시 시도해 주세요.',
+    calFail: '달력을 불러오지 못했습니다.',
+    slotsFail: '가능한 시간을 불러오지 못했습니다.',
+    retry: '다시 시도',
+    privacyLink: '개인정보 처리방침 보기',
     weekdays: ['일', '월', '화', '수', '목', '금', '토'],
     monthLabel: (y, m) => `${y}년 ${m}월`
   },
@@ -103,6 +107,10 @@ const COPY = {
     submitting: 'Sending…',
     submitFail: 'Could not send the request. Please try again shortly.',
     notReady: 'Requests are not being accepted right now. Please try again shortly.',
+    calFail: 'We couldn’t load the calendar.',
+    slotsFail: 'We couldn’t load the available times.',
+    retry: 'Try again',
+    privacyLink: 'Read the privacy policy',
     weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
     monthLabel: (y, m) => `${['January','February','March','April','May','June','July','August','September','October','November','December'][m - 1]} ${y}`
   },
@@ -148,6 +156,10 @@ const COPY = {
     submitting: 'Wird gesendet…',
     submitFail: 'Anfrage konnte nicht gesendet werden. Bitte später erneut versuchen.',
     notReady: 'Aktuell können keine Anfragen entgegengenommen werden. Bitte später erneut versuchen.',
+    calFail: 'Der Kalender konnte nicht geladen werden.',
+    slotsFail: 'Die freien Zeiten konnten nicht geladen werden.',
+    retry: 'Noch einmal versuchen',
+    privacyLink: 'Datenschutzerklärung lesen',
     weekdays: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'],
     monthLabel: (y, m) => `${['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][m - 1]} ${y}`
   }
@@ -161,6 +173,7 @@ const state = {
   selectedDate: '',
   selectedSlot: '',
   submitting: false,
+  submitted: null,       // 접수된 { date, time } — 언어를 바꿔도 접수 화면을 그 언어로 다시 쓴다
   monthLoading: false,
   serverReady: true
 };
@@ -178,8 +191,10 @@ function readLang() {
     const url = new URLSearchParams(globalThis.location?.search || '').get('lang');
     if (url && LANGS.has(url)) return url;
     const saved = globalThis.localStorage?.getItem(LANG_KEY);
-    return saved && LANGS.has(saved) ? saved : 'ko';
-  } catch { return 'ko'; }
+    if (saved && LANGS.has(saved)) return saved;
+  } catch { /* private mode */ }
+  const nav = String(globalThis.navigator?.language || '').slice(0, 2).toLowerCase();
+  return LANGS.has(nav) ? nav : 'en';
 }
 
 function persistLang(lang) {
@@ -199,8 +214,29 @@ function renderCopy() {
   els.langSwitch.querySelectorAll('button').forEach((b) => {
     b.classList.toggle('active', b.dataset.lang === state.lang);
   });
+  document.title = `${c.heroTitle} · Studio mean`;
   renderPicked();
   renderMonthLabel();
+  if (state.submitted) els.successBody.textContent = c.pickedLine(state.submitted.date, state.submitted.time);
+  els.formWarn.classList.add('hidden');            // 다른 언어로 남아 있던 안내
+  if (!state.serverReady) showNotReady();
+}
+
+function showNotReady() {
+  els.topNotice.textContent = copy().notReady;
+  els.topNotice.classList.remove('hidden');
+  els.submitBtn.disabled = true;
+}
+
+/* 불러오기에 실패한 자리에 이유와 다시 시도 버튼을 둔다 — '빈 시간이 없습니다'로 보이면 손님이 그냥 떠난다 */
+function showLoadFail(statusEl, message, retry) {
+  statusEl.textContent = `${message} `;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'retry-btn';
+  btn.textContent = copy().retry;
+  btn.addEventListener('click', retry, { once: true });
+  statusEl.append(btn);
 }
 
 function renderMonthLabel() {
@@ -232,12 +268,12 @@ async function loadMonth(year, month) {
     const data = (res && res[`${year}_${m0}`]) || res || {};
     state.closedDates = new Set([...(data.closed || []), ...(data.unavail || [])].map(String));
     els.calStatus.textContent = '';
-  } catch {
-    state.closedDates = new Set();
-    els.calStatus.textContent = '';
-  } finally {
     state.monthLoading = false;
     renderCalendar();
+  } catch {
+    /* 쉬는 날을 모르는 채로 모든 날짜를 열어 두지 않는다 */
+    state.monthLoading = false;
+    showLoadFail(els.calStatus, copy().calFail, () => loadMonth(year, month));
   }
 }
 
@@ -287,29 +323,35 @@ async function pickDate(iso) {
       })
       .join('');
   } catch {
-    els.slotStatus.textContent = copy().noSlots;
+    showLoadFail(els.slotStatus, copy().slotsFail, () => pickDate(iso));
   }
 }
 
-function pickSlot(time) {
+function markSlot(time) {
   state.selectedSlot = time;
   els.slotGrid.querySelectorAll('.slot').forEach((b) => b.classList.toggle('active', b.dataset.time === time));
   renderPicked();
+}
+
+function pickSlot(time) {
+  markSlot(time);
+  els.formWarn.classList.add('hidden');
   els.formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+/* [안내 문장, 고칠 칸] — 문제가 없으면 null */
 function validate() {
   const c = copy();
   const f = els.form.elements;
-  if (!state.selectedDate || !state.selectedSlot) return c.warnPick;
-  if (!String(f.name.value || '').trim()) return c.warnName;
-  if (!isPersonName(f.name.value)) return NAME_RULE_TEXT[state.lang] || NAME_RULE_TEXT.ko;
+  if (!state.selectedDate || !state.selectedSlot) return [c.warnPick, null];
+  if (!String(f.name.value || '').trim()) return [c.warnName, f.name];
+  if (!isPersonName(f.name.value)) return [NAME_RULE_TEXT[state.lang] || NAME_RULE_TEXT.ko, f.name];
   const email = String(f.email.value || '').trim();
-  if (!email || email.indexOf('@') < 1) return c.warnEmail;
-  if (!String(f.phone.value || '').trim()) return c.warnPhone;
-  if (!f.usageConsent.checked) return c.warnUsage;
-  if (!f.gdprConsent.checked) return c.warnGdpr;
-  return '';
+  if (!email || email.indexOf('@') < 1) return [c.warnEmail, f.email];
+  if (!String(f.phone.value || '').trim()) return [c.warnPhone, f.phone];
+  if (!f.usageConsent.checked) return [c.warnUsage, f.usageConsent];
+  if (!f.gdprConsent.checked) return [c.warnGdpr, f.gdprConsent];
+  return null;
 }
 
 function buildPayload() {
@@ -352,23 +394,43 @@ function buildPayload() {
 async function onSubmit(event) {
   event.preventDefault();
   if (state.submitting) return;
-  const warn = validate();
-  if (warn) {
-    els.formWarn.textContent = warn;
-    els.formWarn.classList.remove('hidden');
+  const problem = validate();
+  if (problem) {
+    const [warn, field] = problem;
+    if (field) {
+      els.formWarn.textContent = warn;
+      field.closest('.field, .check').after(els.formWarn);     // 고칠 칸 바로 아래
+      els.formWarn.classList.remove('hidden');
+      field.focus({ preventScroll: true });
+      field.closest('.field, .check').scrollIntoView({ behavior: 'smooth', block: 'center' });   // 이름표와 안내까지 함께 보이게
+    } else {
+      // 날짜·시간은 버튼에서 한참 위에 있다 — 그 자리에 적고 데려간다
+      const statusEl = state.selectedDate ? els.slotStatus : els.calStatus;
+      statusEl.textContent = warn;
+      statusEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
     return;
   }
   els.formWarn.classList.add('hidden');
+  els.submitBtn.before(els.formWarn);
   state.submitting = true;
   els.submitBtn.disabled = true;
   els.submitBtn.textContent = copy().submitting;
   try {
     await submitBooking(buildPayload(), createRequestId('tfp'));
-    els.form.closest('.card').classList.add('hidden');
+    state.submitted = { date: state.selectedDate, time: state.selectedSlot };
+    els.formCard.classList.add('hidden');
+    els.whenCard.classList.add('hidden');            // 접수된 뒤에도 달력이 눌리면 아직 안 끝난 것처럼 보인다
     els.successCard.classList.remove('hidden');
     els.successBody.textContent = copy().pickedLine(state.selectedDate, state.selectedSlot);
     els.successCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (error) {
+    /* 서버가 거절했으면(대개 방금 마감된 시간) 시간을 새로 불러온다 — 고른 시간이 아직 있으면 그대로 둔다 */
+    if (error?.code === 'SERVER') {
+      const time = state.selectedSlot;
+      await pickDate(state.selectedDate);
+      if ([...els.slotGrid.querySelectorAll('.slot')].some((b) => b.dataset.time === time)) markSlot(time);
+    }
     els.formWarn.textContent = (error && error.message) || copy().submitFail;
     els.formWarn.classList.remove('hidden');
   } finally {
@@ -385,10 +447,8 @@ function shiftMonth(delta) {
   if (month < 1) { month = 12; year -= 1; }
   if (month > 12) { month = 1; year += 1; }
   const today = berlinToday();
-  const firstOfMonth = `${year}-${pad2(month)}-01`;
   const thisMonth = today.slice(0, 7);
   if (`${year}-${pad2(month)}` < thisMonth) return;   // 지난 달로는 못 간다
-  void firstOfMonth;
   loadMonth(year, month);
 }
 
@@ -409,6 +469,8 @@ async function boot() {
   els.pickedLine = document.getElementById('pickedLine');
   els.successCard = document.getElementById('successCard');
   els.successBody = document.getElementById('successBody');
+  els.whenCard = document.getElementById('whenCard');
+  els.topNotice = document.getElementById('topNotice');
 
   state.lang = readLang();
   renderCopy();
@@ -447,14 +509,12 @@ async function boot() {
     }
   } catch { /* 통신 실패는 일시적일 수 있다 — 잠그지 않는다 */ }
 
-  if (state.serverReady === false) {
-    els.formWarn.textContent = copy().notReady;
-    els.formWarn.classList.remove('hidden');
-    els.submitBtn.disabled = true;
-  }
+  if (!state.serverReady) showNotReady();
 
-  const today = berlinToday();
-  loadMonth(Number(today.slice(0, 4)), Number(today.slice(5, 7)));
+  /* 달이 사흘 안에 끝나면 다음 달을 연다 — 12월 30일에 12월을 열면 고를 날이 거의 없다(이전 달 버튼은 그대로 있다) */
+  const [y, m, d] = berlinToday().split('-').map(Number);
+  const nearEnd = new Date(y, m, 0).getDate() - d < 3;
+  loadMonth(nearEnd && m === 12 ? y + 1 : y, nearEnd ? (m % 12) + 1 : m);
 }
 
 boot();

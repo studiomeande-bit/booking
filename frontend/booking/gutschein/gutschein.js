@@ -9,6 +9,7 @@ const COPY = {
   heroLead: 'Bitte zeigen Sie im Studio den QR-Code oder den Code vor. Wir prüfen ihn direkt bei Ihrer Buchung.',
   invalidTitle: 'Das Ticket konnte nicht geladen werden.',
   invalidBody: 'Bitte prüfen Sie den Link oder den Gutscheincode erneut.',
+  retry: 'Noch einmal versuchen',
   ticketEyebrow: 'Gutschein',
   codeLabel: 'Code',
   validLabel: 'Gültig bis',
@@ -33,6 +34,7 @@ const COPY = {
   subProduct(amount) { return `Produktgutschein · Wert ${formatMoney(amount)}`; },
   states: {
     active: { badge: 'Einlösbar', lead: 'Dieses mobile Ticket ist aktuell gültig.' },
+    held: { badge: 'Reserviert', lead: 'Dieser Gutschein ist für eine Buchung vorgemerkt.' },   // 예약에 걸어 둔 상태(서버 getGutscheinDisplayState_)
     used: { badge: 'Eingelöst', lead: 'Dieses Ticket wurde bereits eingelöst.' },
     expired: { badge: 'Abgelaufen', lead: 'Die Gültigkeit dieses Tickets ist abgelaufen.' },
     inactive: { badge: 'Noch nicht aktiviert', lead: 'Dieses Ticket wurde noch nicht über den Verkauf aktiviert.' },
@@ -43,7 +45,8 @@ const COPY = {
 
 const state = {
   ticket: null,
-  error: ''
+  error: '',
+  canRetry: false      // 연결 문제일 때만 — 없는 코드는 다시 눌러도 같다
 };
 
 const els = {};
@@ -107,6 +110,8 @@ function renderStaticCopy() {
   els.heroLead.textContent = COPY.heroLead;
   els.errorTitle.textContent = COPY.invalidTitle;
   els.errorBody.textContent = state.error || COPY.invalidBody;
+  els.retryBtn.textContent = COPY.retry;
+  els.retryBtn.classList.toggle('hidden', !state.canRetry);
   els.codeLabel.textContent = COPY.codeLabel;
   els.validLabel.textContent = COPY.validLabel;
   els.issuedLabel.textContent = COPY.issuedLabel;
@@ -257,6 +262,7 @@ function maybeShowGiftIntro() {
 async function loadTicket() {
   const code = getQueryCode();
   state.error = '';
+  state.canRetry = false;
   renderStaticCopy();
   if (!code) {
     state.ticket = null;
@@ -270,6 +276,7 @@ async function loadTicket() {
   } catch (error) {
     state.ticket = null;
     state.error = error?.message || COPY.invalidBody;
+    state.canRetry = error?.code !== 'SERVER';
   } finally {
     els.loadingScreen.classList.add('hidden');
     renderTicket();
@@ -285,6 +292,12 @@ function bindUi() {
   els.errorPanel = document.querySelector('#errorPanel');
   els.errorTitle = document.querySelector('#errorTitle');
   els.errorBody = document.querySelector('#errorBody');
+  els.retryBtn = document.querySelector('#retryBtn');
+  els.retryBtn.addEventListener('click', () => {
+    els.errorPanel.classList.add('hidden');
+    els.loadingScreen.classList.remove('hidden');
+    loadTicket().then(() => { maybeShowGiftIntro(); renderStudioPanel(); });
+  });
   els.ticketPanel = document.querySelector('#ticketPanel');
   els.ticketEyebrow = document.querySelector('#ticketEyebrow');
   els.ticketValue = document.querySelector('#ticketValue');
