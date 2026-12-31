@@ -131,15 +131,12 @@ for (const [name, want, why] of [
 }
 
 /* ---------- [가격] 토요일 할증 ---------- */
-const surchargeFn = gs.slice(
-  gs.indexOf('function getWeekendSurcharge_('),
-  gs.indexOf('\n}', gs.indexOf('function getWeekendSurcharge_('))
-);
+const weekend = (gs.match(/^const WEEKEND_SURCHARGE_BY_ITEM=\{[^}]*\};/m) || [''])[0];   // 표는 함수 밖 상수다(굿샤인 안내와 같이 쓴다)
 for (const [id, amount] of [['amtp', 50], ['dolp', 50]]) {
-  if (new RegExp(`${id}\\s*:\\s*${amount}`).test(surchargeFn)) {
+  if (new RegExp(`${id}\\s*:\\s*${amount}`).test(weekend)) {
     ok(`[가격] 토요일 할증 ${id}:+€${amount} → 평일 €350 / 토요일 €400`);
   } else {
-    bad(`[가격] getWeekendSurcharge_ 에 ${id}:${amount} 이 없다 — 토요일 €400 이 깨졌을 수 있음`);
+    bad(`[가격] WEEKEND_SURCHARGE_BY_ITEM 에 ${id}:${amount} 이 없다 — 토요일 €400 이 깨졌을 수 있음`);
   }
 }
 

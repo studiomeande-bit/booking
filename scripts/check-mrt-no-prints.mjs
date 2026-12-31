@@ -23,7 +23,6 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const gs = readFileSync(join(ROOT, 'appscript', 'Code.gs'), 'utf8');
 const pub = readFileSync(join(ROOT, 'appscript-public', 'Public.gs'), 'utf8');
 const selectJs = readFileSync(join(ROOT, 'frontend', 'select', 'v2', 'select.js'), 'utf8');
-const i18nSrc = readFileSync(join(ROOT, 'frontend', 'select', 'v2', 'i18n.js'), 'utf8');
 
 const nope = (n) => new Proxy({}, { get: () => () => { throw new Error(`${n} 스텁 — 닿으면 안 되는 경로`); } });
 const fmt = (d, tz, p) => {
@@ -116,45 +115,41 @@ const body = (src, name) => { const i = src.indexOf(`function ${name}(`); return
   ok(/selectRowIsMyRealTrip_\(row\)\s*\?\s*\{ko:'<h2[^']*최종 승인이 완료되었습니다!<\/h2><p>보정본 전달을 마쳤습니다/.test(body(gs, 'approveRetouch_')), "보정본 승인 페이지: MRT 에 '인화 작업을 진행' 이라고 하지 않는다");
 }
 
-// ── 4) 셀렉 화면(소스 구조) ─────────────────────────────────────────────────
+// ── 4) 셀렉 화면 ───────────────────────────────────────────────────────────
 {
   const np = body(selectJs, 'isNoPrintSession');
   ok(/hasOwnProperty\.call\(session, 'printsDisabled'\)\) return session\.printsDisabled === true;/.test(np) && /isReprintSession\(\)\) return false;/.test(np), '화면 판정: 서버 printsDisabled 정본, 재인화 제외');
-  const go = body(selectJs, 'goStep');
-  ok(/if \(step === 3 && isNoPrintSession\(\)\) \{\s*if \(state\.step > 3\) return goStep\(2\);\s*if \(!validateStep2\(\)\) \{ showBlockedModal\(collectStepProblems\(2\)\); return; \}\s*return goStep\(4\);/.test(go), '출력 단계 건너뛰기 — 앞으로 갈 땐 2단계 검사 먼저');
-  ok(/noPrint && index === 3 \? ' hidden' : ''/.test(go), '진행 점: 출력 단계 점 숨김(goStep 이 className 을 다시 써도)');
+  /* 단계 순서와 문구 고르기는 글자를 찾지 않고 실제로 돌려 본다 */
+  const run = (name, args, noPrint, reprint) => new Function('isNoPrintSession', 'isReprintSession', 'copy', `${body(selectJs, name)}\nreturn ${name}(${args});`)(() => noPrint, () => reprint, () => ({ heroLede: 1, heroLedeNoPrint: 1, heroLedeReprint: 1, s1Title: 1 }));
+  ok(run('stepOrder', '', true, false).join() === '0,1,2,4', '출력 없는 세션은 인화 단계를 건너뛴다', run('stepOrder', '', true, false));
+  ok(run('stepOrder', '', false, false).join() === '0,1,2,3,4' && run('stepOrder', '', false, true).join() === '0,1,3,4', '일반·재인화 세션의 단계는 그대로');
+  ok(run('npKey', "'heroLede'", true, false) === 'heroLedeNoPrint' && run('npKey', "'s1Title'", true, false) === 's1Title' && run('npKey', "'heroLede'", false, false) === 'heroLede', '문구: 출력 없는 세션용이 있으면 그것을 쓴다');
+  ok(/const value = c\[npKey\(el\.dataset\.i18n\)\];/.test(body(selectJs, 'applyCopy')), '화면에 박힌 문구가 모두 npKey 를 지난다(언어 전환에도 유지)');
   ok(/if \(isNoPrintSession\(\)\) \{ state\.prints = \[\]; state\.photocard = normalizePhotocardSelection\(null\); \}/.test(body(selectJs, 'hydrateSession')), '세션 로드: 저장된 출력·포토카드 비움');
+  ok(/applyNoPrintUi\(\);/.test(body(selectJs, 'hydrateSession')) && /\[els\.processPrint, els\.reviewPrintBlock\]\.forEach\(\(el\) => el\.classList\.toggle\('hidden', isNoPrintSession\(\)\)\)/.test(body(selectJs, 'applyNoPrintUi')), "'이렇게 진행됩니다'의 인화 줄과 확인 화면의 인화 칸을 숨긴다");
   ok(/^function hasIncludedPhotocard\(\) \{\n  if \(isNoPrintSession\(\)\) return false;/m.test(selectJs), '포함 포토카드 없음');
   ok(/if \(isReprintSession\(\) \|\| isNoPrintSession\(\)\) return false;/.test(body(selectJs, 'requiresDeliverySelection')), '수령방식(픽업·우편) 선택 없음');
   ok(/^function getSessionIncludedPrintQuota\(session = state\.session\) \{\n  if \(isNoPrintSession\(\)\) return \[\];/m.test(selectJs), '포함 출력 쿼터 없음(최종 확인의 미사용 경고 포함)');
-  ok(/\.\.\.\(isNoPrintSession\(\) \? \[\] : state\.prints\)\.map\(/.test(body(selectJs, 'onSubmit')), '제출 payload 에 출력 줄 없음');
-  const ui = body(selectJs, 'applyNoPrintUi');
-  ok(/swap\(document\.getElementById\('step2NextBtn'\), 'i18n', 'step3Next'\)/.test(ui) && /'heroLedeNoPrint'/.test(ui) && /'s2CopyHtmlNoPrint'/.test(ui) && /'process4HtmlNoPrint'/.test(ui), "화면 문구: 다음 버튼·안내가 '출력' 을 말하지 않는다(i18n 키 교체 — 언어 전환에도 유지)");
-  ok(/printPickerMode === 'assign' \? c\.assignPickerTitle : c\.printPickerTitle/.test(selectJs), "보정 칸 픽커 제목이 '출력할 사진 선택' 이 아니다");
-  ok(/applyNoPrintUi\(\);/.test(body(selectJs, 'hydrateSession')), 'applyNoPrintUi 를 세션 로드 때 부른다');
-  ok(/swap\(document\.querySelector\('\[data-i18n-html="s1CopyHtml"\]'\), 'i18nHtml', 's1CopyHtmlNoPrint'\)/.test(ui), "1단계 안내(ko '보정·출력은 다음 단계에서')도 교체");
-  /* 결제수단만 MRT 인 스냅 행은 상품명으로는 '출력 포함 상품'(야외/홈스냅 Basic → 10×15 5장) — 요약·패키지 안내가 이름으로 출력을 약속하면 안 된다 */
-  ok(/^function getIncludedPrintSummary\(session = state\.session\) \{\n  if \(isNoPrintSession\(\)\) return '';/m.test(selectJs), '포함 출력 요약 없음(패키지 안내·포함 출력 콜아웃)');
-  const pkg = body(selectJs, 'renderPackageSummary');
-  ok(/const hasFixedSpec = !isNoPrintSession\(\) && productHasFixedDeliverySpec\(input\);/.test(pkg), "패키지 안내: '기본 제공 출력물' 줄 없음");
-  ok(/\.filter\(\(line\) => !isNoPrintSession\(\) \|\| !\/\^\(출력물\|Prints included\|Drucke inklusive\|No prints included\|Keine Drucke\)\/i\.test\(line\)\)/.test(pkg), "패키지 안내: 상품 전달 줄에서 '출력물:' 제거");
+  /* 결제수단만 MRT 인 스냅 행은 상품명으로는 '출력 포함 상품'(야외/홈스냅 Basic → 10×15 5장) — 요약이 이름으로 출력을 약속하면 안 된다 */
+  ok(/^function getIncludedPrintSummary\(session = state\.session\) \{\n  if \(isNoPrintSession\(\)\) return '';/m.test(selectJs), '포함 출력 요약 없음');
+  ok(/if \(isNoPrintSession\(\)\) rows\.push\(\[c\.sumPrints, c\.sumPrintsFiles\]\);/.test(selectJs), "첫 화면의 '포함된 인화' 줄은 '없음, 파일로 전달'");
+  ok(/\.\.\.\(isNoPrintSession\(\) \? \[\] : state\.prints\)\.map\(/.test(selectJs), '제출 payload 에 출력 줄 없음');
 }
 
 // ── 5) 문구 3개국어 ────────────────────────────────────────────────────────
 {
-  const keys = ['s1CopyHtmlNoPrint', 'heroLedeNoPrint', 'process4HtmlNoPrint', 's2CopyHtmlNoPrint', 'retouchIntroCopyNoPrint', 'errNothingSelectedNoPrint', 'warnReviewAgainNoPrint', 'successSummaryLineNoPrint', 'star3DescNoPrint', 'pkgServiceCutHtmlNoPrint', 'serviceCutCopyHtmlNoPrint'];
   const { COPY } = await import(pathToFileURL(join(ROOT, 'frontend', 'select', 'v2', 'i18n.js')).href);
+  const own = Object.keys(COPY.ko).filter((k) => /[a-z0-9]NoPrint$/.test(k));
+  ok(['heroLedeNoPrint', 'process4NoPrint', 'errNothingSelectedNoPrint', 'footerCopyNoPrint'].every((k) => own.includes(k)), '출력 없는 세션 문구 키', own);
   for (const L of ['ko', 'en', 'de']) {
-    const missing = keys.filter((k) => COPY[L][k] === undefined);
-    ok(!missing.length, `${L}: 출력 없는 세션 문구 키`, missing);
-    ok(typeof COPY[L].assignPickerTitle === 'string' && !/인화|출력|print|Druck/i.test(COPY[L].assignPickerTitle), `${L}: 보정 칸 픽커 제목`);
-    ok(!/carried into the retouch list|in die Retusche-Liste übernommen/.test(COPY[L].s1CopyHtml + COPY[L].s1CopyHtmlNoPrint), `${L}: 1단계 안내가 '별점 = 찜 저장만' 과 맞다(별점 사진이 전부 보정 목록으로 가지 않는다)`);
-    const all = keys.map((k) => (typeof COPY[L][k] === 'function' ? COPY[L][k](2, 'Y') : String(COPY[L][k] || ''))).join(' ')
-      .replace(/출력물\(인화\) 없이|출력물\(인화\)이 없고|do not include prints|has no prints|enthalten keine Abzüge|enthält keine Abzüge/g, '');   // '출력 없음' 고지는 허용
-    ok(!/인화|print|Druck|Abzug|Abzüge|10×15/i.test(all), `${L}: 출력 없는 세션 문구가 인화를 약속·권유하지 않는다(서비스 컷 무료 인화 포함)`, (all.match(/.{0,30}(인화|print|Druck|Abz|10×15).{0,30}/i) || [''])[0]);
+    const missing = own.filter((k) => typeof COPY[L][k] !== 'string');
+    ok(!missing.length, `${L}: 출력 없는 세션 문구가 빠졌다`, missing);
+    ok(typeof COPY[L].assignPickerTitle === 'string' && !/인화|출력|print|Druck|Abz/i.test(COPY[L].assignPickerTitle), `${L}: 보정 칸 픽커 제목`);
+    const all = own.map((k) => COPY[L][k]).join(' ').replace(/출력물\(인화\)이 없고|has no prints|enthält keine Abzüge/g, '');   // '출력 없음' 고지는 허용
+    ok(!/인화|print|Druck|Abzug|Abzüge|10×15/i.test(all), `${L}: 출력 없는 세션 문구가 인화를 약속·권유하지 않는다`, (all.match(/.{0,30}(인화|print|Druck|Abz|10×15).{0,30}/i) || [''])[0]);
   }
-  ok(/c\[npKey\('pkgServiceCutHtml'\)\]\(getServiceCutCount\(\)\)/.test(selectJs) && /c\[npKey\('serviceCutCopyHtml'\)\]/.test(selectJs), '서비스 컷 안내: 출력 없는 세션엔 무료 인화 문구 없음');
-  ok(i18nSrc.includes('successSummaryLineNoPrint: (photos, consent) =>'), '성공 요약: 출력 건수 없는 형태');
+  /* 서비스 컷의 '10×15 한 장'은 인화 단계의 수량 상자(renderPrintQuota)에서만 말한다 — 그 단계는 출력 없는 세션이 지나가지 않는다 */
+  ok(!/10×15|인화|print|Abz/i.test(['badgeService', 'badgeBonus', 'hookService'].map((k) => ['ko', 'en', 'de'].map((L) => COPY[L][k]).join(' ')).join(' ')), '서비스 컷·보너스 컷 표시가 인화를 말하지 않는다');
 }
 
 // ── 6) 보정본 최종 승인 — MRT 는 인화가 없어 승인 즉시 최종작업완료·예약 작업완료(사장님 2026-10-14) ──

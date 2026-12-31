@@ -16,7 +16,7 @@
     "build:css:gutschein": "esbuild booking/gutschein/gutschein.css --bundle --minify --outfile=booking/gutschein/gutschein.min.css",
     "build:css:walkin": "esbuild booking/walkin/walkin.css --bundle --minify --outfile=booking/walkin/walkin.min.css",
     "build:css:consultation": "esbuild booking/consultation/consultation.css --bundle --minify --outfile=booking/consultation/consultation.min.css",
-    "build:css:select:v2": "esbuild select/v2/select.css --bundle --minify --outfile=select/v2/select.min.css",
+    "build:css:select:v2": "esbuild select/v2/select.css --bundle --minify '--external:/font/*' --outfile=select/v2/select.min.css",
     "build:css:portfolio": "esbuild portfolio/portfolio.css --bundle --minify '--external:assets/font/*' --outfile=portfolio/portfolio.min.css",
     "build:css:tfp": "esbuild booking/portfolio/portfolio.css --bundle --minify --outfile=booking/portfolio/portfolio.min.css",
     "build:css:promo": "esbuild booking/promo/promo.css --bundle --minify --outfile=booking/promo/promo.min.css",

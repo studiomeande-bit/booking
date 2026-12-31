@@ -2,536 +2,394 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <!-- 선요청은 폰트 스타일시트보다 앞에 — 뒤에 두면 script 가 스타일시트 로드를 기다린다 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <!-- 선요청은 스타일시트보다 앞에 — 뒤에 두면 script 가 스타일시트 로드를 기다린다 -->
   <script src="./early-session.js?v=c26ad047c6"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
-  <title>Studio mean - Photo Select</title>
+  <link rel="preload" href="/font/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <meta name="theme-color" content="#ffffff">
+  <title>Studio mean</title>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link rel="dns-prefetch" href="https://script.google.com">
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <link rel="dns-prefetch" href="https://script.googleusercontent.com">
-  <link rel="preload" href="./select.min.css?v=2edbf8e9b7" as="style">
+  <link rel="preload" href="./select.min.css?v=c6707e2608" as="style">
   <link rel="icon" href="../studio-mean-logo.svg" type="image/svg+xml">
   <meta name="description" content="Studio mean - Photo selection and print order page for delivered shoots.">
   <meta property="og:title" content="Studio mean Select">
   <meta property="og:description" content="Retouch and print selection for your Studio mean shoot">
   <meta property="og:image" content="https://booking.studio-mean.com/studio-mean-logo.png">
   <meta property="og:type" content="website">
-  <link rel="stylesheet" href="./select.min.css?v=2edbf8e9b7">
+  <link rel="stylesheet" href="./select.min.css?v=c6707e2608">
   <script src="/site-analytics.js?v=85c791b34c"></script>
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHP3VVZ6GN"></script>
 </head>
 <body>
-  <main class="shell">
-    <div id="loadingScreen" class="loading-screen">
-      <div class="loading-card">
-      <img src="../studio-mean-logo.svg?v=20260415-logo3" alt="Studio mean" class="loading-logo" width="160" height="48">
-        <p class="loading-copy" data-i18n="loadingCopy">셀렉 정보를 불러오는 중입니다.</p>
+  <div id="loadingScreen" class="loading-screen">
+    <div class="loading-card">
+      <img src="../studio-mean-logo.svg?v=20260415-logo3" alt="Studio mean" width="160" height="48">
+      <p class="loading-copy" data-i18n="loadingCopy">사진을 준비하고 있습니다.</p>
+    </div>
+  </div>
+
+  <header class="top">
+    <div class="top-in">
+      <button type="button" id="navBack" class="nav-back" data-i18n-attr="aria-label:navPrev" aria-label="이전" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.500 7.500 12l7.500 7.500"/></svg></button>
+      <span class="logo"><img src="../studio-mean-logo.svg?v=20260415-logo3" alt="Studio mean" width="160" height="48"></span>
+      <div class="lang-panel" id="langPanel" role="group" data-i18n-attr="aria-label:langLabel" aria-label="언어 선택">
+        <button type="button" class="lang-btn" data-lang="de" lang="de" aria-label="Deutsch">DE</button>
+        <button type="button" class="lang-btn" data-lang="en" lang="en" aria-label="English">EN</button>
+        <button type="button" class="lang-btn" data-lang="ko" lang="ko" aria-label="한국어">KO</button>
       </div>
     </div>
-    <section class="hero">
-        <img src="../studio-mean-logo.svg?v=20260415-logo3" alt="Studio mean" class="brand-logo" width="160" height="48">
-      <div class="lang-panel" id="langPanel" data-i18n-attr="aria-label:langLabel" aria-label="언어 선택">
-        <button type="button" class="lang-btn" data-lang="ko">한국어</button>
-        <button type="button" class="lang-btn" data-lang="en">EN</button>
-        <button type="button" class="lang-btn" data-lang="de">DE</button>
-      </div>
-      <h1 data-i18n="heroTitle">사진 셀렉</h1>
-      <p class="lede" data-i18n="heroLede">촬영하신 사진을 살펴보며 별점으로 1차 셀렉을 하고, 보정할 사진과 상품에 포함된 출력물, 필요한 추가 인화를 차례로 확인해 주세요.</p>
-      <div id="statusBanner" class="banner loading" data-i18n="bannerLoading">세션 정보를 불러오는 중입니다.</div>
-    </section>
+    <div class="rail" id="rail" role="img" aria-label="1 / 5"><svg viewBox="0 0 400 6" preserveAspectRatio="none" aria-hidden="true"><path d="M0 3.400C52 2.200 96 4.300 158 3.100s98 .9 146-.2 70 .9 96 .3"/></svg></div>
+  </header>
+  <div id="note" class="note"><p id="statusBanner" role="status" aria-live="polite"></p><button type="button" id="noteClose" data-i18n-attr="aria-label:lbClose" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
 
-    <section id="errorPanel" class="panel hidden">
-      <div class="panel-head">
-        <h2 data-i18n="errorTitle">오류</h2>
-      </div>
-      <div id="errorMessage" class="empty-state"></div>
+  <main class="shell">
+    <section id="errorPanel" class="plain hidden">
+      <h1 data-i18n="errorTitle">페이지를 열지 못했습니다</h1>
+      <p id="errorMessage" class="lede"></p>
+      <p class="fine"><a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a></p>
     </section>
 
     <!-- 마감된 세션 안내. 오류 패널과 분리해 둔다 — 재사용하면 '오류' 제목 밑에 완료 안내가 뜬다. -->
-    <section id="donePanel" class="panel hidden">
-      <div class="panel-head">
-        <h2 id="doneTitle"></h2>
-      </div>
-      <div id="doneBody" class="empty-state"></div>
-      <a id="doneDriveBtn" class="primary-btn hidden" style="display:inline-block;margin-top:16px;" target="_blank" rel="noopener"></a>
+    <section id="donePanel" class="plain hidden">
+      <h1 id="doneTitle"></h1>
+      <p id="doneBody" class="lede"></p>
+      <a id="doneDriveBtn" class="ghost-btn hidden" target="_blank" rel="noopener"></a>
+      <div id="doneZips" class="hidden"></div>
     </section>
 
     <section id="appPanel" class="hidden">
-      <div class="progress-row">
-        <div class="step-dot active" id="dot0" data-i18n-attr="title:dot0" title="시작 안내"></div>
-        <div class="step-dot" id="dot1" data-i18n-attr="title:dot1" title="1차 셀렉(별점)"></div>
-        <div class="step-dot" id="dot2" data-i18n-attr="title:dot2" title="보정 사진 선택"></div>
-        <div class="step-dot" id="dot3" data-i18n-attr="title:dot3" title="출력 선택"></div>
-        <div class="step-dot" id="dot4" data-i18n-attr="title:dot4" title="최종 확인"></div>
-      </div>
 
-      <!-- ========================= STEP 0: 시작 안내 ========================= -->
-      <section class="panel step-panel active" data-step="0">
+      <!-- ========================= 0: 여는 화면 ========================= -->
+      <section class="step-panel" data-step="0">
+        <div id="helloWall" class="row-wall sway" aria-hidden="true"></div>
+        <div class="hello">
+          <div class="lead">
+            <h1 id="welcomeTitle" tabindex="-1"></h1>
+            <p id="welcomeSub" class="lede"></p>
+            <div id="moreBox" class="more-box hidden"></div>
+            <p id="reprintIntroBox" class="lede hidden" data-i18n="reprintIntro"></p>
+            <button id="galleryBtn" class="text-btn hidden" type="button" data-i18n="galleryAgain"></button>
+          </div>
+          <dl id="sessionSummary" class="rev"></dl>
+          <div class="guide">
+            <h2 class="gap" data-i18n="processGuideTitle"></h2>
+            <ol id="processList" class="ways">
+              <li><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M9 4h22v32H9zM20 12l2.300 5 5.400.5-4.100 3.600 1.300 5.400-4.900-2.900-4.700 3 1.200-5.500-4.200-3.500 5.500-.6z"/></svg><div><b data-i18n="process1Title"></b><span data-i18n="process1"></span></div></li>
+              <li id="processRetouch"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M2 4h44M10 4v6M18 4v6M7 10h14v21H7zM31 4v6M39 4v6"/><path d="M28 10h14v21H28z" stroke-dasharray="2.500 3"/></svg><div><b data-i18n="process2Title"></b><span id="process2Text"></span></div></li>
+              <li id="processPrint"><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M4 34h40M7 13h14v21H7zM25 5h16v29H25z"/></svg><div><b data-i18n="process3Title"></b><span id="process3Text"></span></div></li>
+              <li><svg viewBox="0 0 48 40" aria-hidden="true"><path d="M5 8h38v25H5zM5 9l19 14L43 9"/></svg><div><b data-i18n="process4Title"></b><span id="process4Text"></span></div></li>
+            </ol>
+          </div>
+          <div class="extras">
+            <div class="folds">
+              <details class="fold guide-correction">
+                <summary data-i18n="guideCorrTitle"></summary>
+                <p data-i18n="guideCorrLead"></p>
+                <h3 data-i18n="guideGoodHead"></h3>
+                <ul>
+                  <li data-i18n="guideGood1"></li>
+                  <li data-i18n="guideGood2"></li>
+                  <li class="ex-good-wrinkle" data-i18n="guideGood3"></li>
+                </ul>
+                <h3 data-i18n="guideBadHead"></h3>
+                <ul>
+                  <li data-i18n="guideBad1"></li>
+                  <li data-i18n="guideBad2"></li>
+                </ul>
+                <p class="last" data-i18n="letteringNote"></p>
+              </details>
+              <details id="retouchScopeBox" class="fold hidden"></details>
+              <details id="zipDownloadPanel" class="fold hidden"></details>
+            </div>
+            <a id="driveLink" class="link hidden" target="_blank" rel="noopener noreferrer" data-i18n="driveLink"></a>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================= 1: 전체 사진, 별 ========================= -->
+      <section class="step-panel hidden" data-step="1">
         <div class="panel-head">
-          <h2 id="welcomeTitle" data-i18n="welcomeTitle">안녕하세요!</h2>
-          <p id="welcomeSub" data-i18n="welcomeSub">셀렉 안내를 확인한 뒤 다음 단계로 진행해 주세요.</p>
+          <h1 data-i18n="s1Title" tabindex="-1"></h1>
+          <p class="lede" data-i18n="s1Copy"></p>
         </div>
-        <div id="reprintIntroBox" class="detail-box hidden"><div class="guide-copy" data-i18n="reprintIntro">이전 촬영본에서 인화만 추가로 주문하시는 페이지입니다.</div></div>
-        <div id="sessionSummary" class="summary-grid"></div>
-        <div id="packageSummary" class="detail-box"></div>
-        <div class="nav-row single">
-          <button id="startBtn" class="primary-btn" type="button" data-i18n="startBtn">셀렉 시작하기 →</button>
+        <div class="tools">
+          <div class="star-filter-bar" role="group" data-i18n-attr="aria-label:starFilterAria">
+            <button type="button" class="star-filter active" data-star-filter="all"><span data-i18n="filterAll"></span> <i></i></button>
+            <button type="button" class="star-filter" data-star-filter="rated"><span data-i18n="filterRated"></span> <i></i></button>
+            <button type="button" class="star-filter" data-star-filter="unrated"><span data-i18n="filterUnrated"></span> <i></i></button>
+            <button type="button" class="star-filter lv" data-star-filter="5"><span class="st on"></span>5 <i></i></button>
+            <button type="button" class="star-filter lv" data-star-filter="4"><span class="st on"></span>4 <i></i></button>
+            <button type="button" class="star-filter lv" data-star-filter="3"><span class="st on"></span>3 <i></i></button>
+            <button type="button" class="star-filter lv" data-star-filter="2"><span class="st on"></span>2 <i></i></button>
+            <button type="button" class="star-filter lv" data-star-filter="1"><span class="st on"></span>1 <i></i></button>
+          </div>
+          <div class="cols" role="group" data-i18n-attr="aria-label:colsAria">
+            <button type="button" id="colsLess" data-i18n-attr="aria-label:colsBigger,title:colsBigger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v16H4zM13 4h7v16h-7z"/></svg></button>
+            <button type="button" id="colsMore" data-i18n-attr="aria-label:colsSmaller,title:colsSmaller"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h4v7H4zM10 4h4v7h-4zM16 4h4v7h-4zM4 13h4v7H4zM10 13h4v7h-4zM16 13h4v7h-4z"/></svg></button>
+          </div>
+          <details class="menu">
+            <summary data-i18n="menuMore"></summary>
+            <div class="menu-in">
+              <input type="search" id="gallerySearch" data-i18n-attr="placeholder:searchPlaceholder,aria-label:searchPlaceholder" autocomplete="off">
+              <button type="button" id="gallerySelectDownloadAllBtn" class="menu-row" data-i18n="downloadAllBtn"></button>
+              <button type="button" id="galleryStarredListBtn" class="menu-row" data-i18n="starredListBtn"></button>
+              <p class="fine for-mouse" data-i18n="shortcutNote"></p>
+            </div>
+          </details>
         </div>
-        <a id="driveLink" class="drive-btn hidden" target="_blank" rel="noopener noreferrer" data-i18n="driveLink">촬영 사진 보기 (Google Drive)</a>
+        <p id="galleryStatus" class="fine gallery-status" aria-live="polite"></p>
+        <div id="galleryLoadingHint" class="empty-state"></div>
+        <div id="galleryGrid" class="gallery-grid" role="group" data-i18n-attr="aria-label:galleryAria"></div>
+        <div id="galleryEnd" aria-hidden="true"></div>
+      </section>
 
-        <details class="detail-box fold process-guide">
-          <summary data-i18n="processGuideTitle">셀렉 진행 순서 안내</summary>
-          <ol class="process-steps">
-            <li><span class="for-mouse" data-i18n-html="process1Html"><b>1차 셀렉 (별점 분류)</b> — 드라이브에 업로드된 모든 사진을 둘러보며 <b>별 1개~5개</b>로 분류해 주세요. 마우스를 올리면 큰 화면으로 미리볼 수 있고, 키보드 숫자키(1~5)로 빠르게 별점을 줄 수 있습니다.</span><span class="for-touch" data-i18n-html="process1TouchHtml"></span></li>
-            <li data-i18n-html="process2Html"><b>보정 사진 선택</b> — 별점을 준 사진들이 보정 목록에 자동으로 채워집니다. 기본 포함 장수까지는 무료, <b>기본 장수 이후</b>는 추가 보정 비용이 자동 계산됩니다. 사진별 <b>보정 요청사항</b>을 적어 주세요.</li>
-            <li data-i18n-html="process3Html"><b>출력 선택</b> — 출력할 사진을 고릅니다. <b>보정과 다른 사진</b>도 출력할 수 있고, 상품 기본 제공 출력물 수량까지는 무료, 넘는 만큼만 요금이 붙습니다.</li>
-            <li data-i18n-html="process4Html"><b>최종 확인 &amp; 수령 방식</b> — 지금까지 고른 내용을 마지막으로 확인하고, <b>스튜디오 픽업</b> 또는 <b>우편 수령</b>을 선택한 후 제출하시면 끝입니다.</li>
-          </ol>
-          <div class="guide-copy soft-note" data-i18n-html="processNoteHtml">모든 단계는 <b>언제든 이전으로 돌아가 수정</b>할 수 있으니 편하게 진행하셔도 됩니다. 제출 이후에도 마감일 전까지는 수정이 가능합니다.</div>
-        </details>
-
-        <details class="detail-box fold guide-correction">
-          <summary data-i18n="guideCorrTitle">보정 요청 작성 방법</summary>
-          <div class="guide-copy" data-i18n-html="guideCorrLeadHtml">보다 정확한 보정을 위해, 요청은 <b>가능한 한 구체적으로</b> 작성해 주세요. 아래 예시를 참고하시면 좋습니다.</div>
-          <div class="guide-examples">
-            <div class="guide-ex bad">
-              <div class="guide-ex-head" data-i18n="guideBadHead">방향을 잡기 어려운 요청</div>
+      <!-- ========================= 2: 보정받을 사진 ========================= -->
+      <section class="step-panel two pick-step hidden" data-step="2">
+        <div class="panel-head">
+          <h1 id="s2Title" tabindex="-1"></h1>
+          <p class="lede" data-i18n="s2Copy"></p>
+        </div>
+        <div class="pick-part">
+          <div class="hook-wall">
+            <div id="hooks" class="hooks sway"></div>
+            <div class="wall-tag" aria-live="polite"><p id="photoCounter"></p><p id="photoCounterSub"></p><p id="extraCost"></p></div>
+          </div>
+          <section id="starShelf">
+            <div class="shelf-head"><h2 id="shelfTitle"></h2><button id="pickRetouchBtn" type="button" class="text-btn" data-i18n="pickRetouchBtn"></button></div>
+            <div id="pickGrid" class="gallery-grid pick-grid"></div>
+          </section>
+        </div>
+        <div class="col">
+          <section id="requestBox">
+            <h2 class="gap" data-i18n="requestTitle"></h2>
+            <p class="fine" data-i18n="requestCopy"></p>
+            <button id="allBasicBtn" type="button" class="ghost-btn hidden"></button>
+            <div id="photoList"></div>
+            <button id="addPhotoBtn" type="button" class="text-btn" data-i18n="addPhotoBtn"></button>
+          </section>
+          <section id="marketingBox">
+            <h2 class="gap" id="marketingTitle" data-i18n="marketingTitle"></h2>
+            <p id="marketingCopy" class="fine"></p>
+            <div class="either" role="radiogroup" aria-labelledby="marketingTitle">
+              <label class="radio-card" id="marketingYesCard"><input type="radio" name="marketing" value="Y"><span><b data-i18n="marketingYes"></b> <small id="marketingYesBonusLabel"></small></span></label>
+              <label class="radio-card" id="marketingNoCard"><input type="radio" name="marketing" value="N"><span><b data-i18n="marketingNo"></b> <small id="marketingNoLabel"></small></span></label>
+            </div>
+          </section>
+          <!-- 보정 방향 설문(세션당 1회, 1~5 · 3=표준) — 2026-10-15. 축·선택지는 i18n 에서, 행은 renderSurvey 가 그린다 -->
+          <section id="surveyBox">
+            <h2 class="gap" data-i18n="surveyTitle"></h2>
+            <p class="fine" data-i18n="surveyCopy"></p>
+            <div id="surveyAxes" class="survey-axes"></div>
+            <h3 data-i18n="surveyKeepTitle"></h3>
+            <div id="surveyKeep" class="survey-chips"></div>
+            <input id="surveyNote" type="text" maxlength="120" autocomplete="off">
+          </section>
+          <section id="photocardBox" class="hidden"></section>
+          <div class="folds">
+            <details class="fold guide-correction">
+              <summary data-i18n="guideCorrTitle"></summary>
+              <h3 data-i18n="guideGoodHead"></h3>
               <ul>
-                <li data-i18n="guideBad1">“0001번: 자연스럽게 해주세요”</li>
-                <li data-i18n="guideBad2">“0002번: 눈/입 수정해주세요”</li>
+                <li data-i18n="guideGood1"></li>
+                <li data-i18n="guideGood2"></li>
+                <li class="ex-good-wrinkle" data-i18n="guideGood3"></li>
               </ul>
-            </div>
-            <div class="guide-ex good">
-              <div class="guide-ex-head" data-i18n="guideGoodHead">정확도가 높아지는 요청</div>
+              <h3 data-i18n="guideBadHead"></h3>
               <ul>
-                <li data-i18n="guideGood1">“0003번: 턱선을 살짝만 갸름하게 정리하고, 원래 얼굴형과 광대 볼륨은 그대로 유지해 주세요.”</li>
-                <li data-i18n="guideGood2">“0012번: 이마·콧등 번들거림을 줄이고 피부 톤을 고르게 맞춰 주세요. 점·주근깨는 지우지 말고 살려 주세요.”</li>
-                <li class="ex-good-wrinkle" data-i18n="guideGood3">“0031번: 어깨와 가슴 쪽 옷 주름만 펴 주시고, 옷의 실루엣과 재질감은 그대로 두세요.”</li>
+                <li data-i18n="guideBad1"></li>
+                <li data-i18n="guideBad2"></li>
               </ul>
-            </div>
+              <p class="last" data-i18n="letteringNote"></p>
+            </details>
+            <details id="retouchScopeBox2" class="fold hidden"></details>
           </div>
-          <div class="guide-copy lettering-note" data-i18n-html="letteringNoteHtml">
-            또한 <b>이름 · 날짜 · 짧은 문구</b> 등의 레터링 및 텍스트 디자인은 <b>무료로 제공</b>됩니다.<br>
-            원하시는 문구가 있으시면, 보정 요청과 함께 <b>정확한 표기(한글/영문/대소문자 포함)</b>로 보내주세요.
-          </div>
-        </details>
-
-        <div id="retouchScopeBox" class="detail-box guide-correction hidden"></div>
-
+        </div>
       </section>
 
-      <!-- ========================= STEP 1: 갤러리 1차 셀렉 ========================= -->
-      <section class="panel step-panel" data-step="1">
+      <!-- ========================= 3: 인화 ========================= -->
+      <section class="step-panel two print-step hidden" data-step="3">
         <div class="panel-head">
-          <h2 data-i18n="s1Title">1차 셀렉 — 별점으로 사진 분류</h2>
-          <p><span class="for-mouse" data-i18n-html="s1CopyHtml">사진 위에 마우스를 올리면 <b>큰 화면으로 미리보기</b>가 나타납니다. 사진을 클릭하거나 키보드 숫자키(<b>1~5</b>)로 별점을 주세요. <b>0</b>을 누르면 별점이 해제됩니다. 별점을 준 사진은 다음 단계에서 자동으로 보정 목록에 담깁니다.</span><span class="for-touch" data-i18n-html="s1TouchHtml"></span></p>
+          <h1 data-i18n="s3Title" tabindex="-1"></h1>
+          <p id="s3Copy" class="lede"></p>
         </div>
-
-        <div id="marketingBox" class="detail-box marketing-box">
-          <div class="detail-title"><span data-i18n="marketingTitle">마케팅 동의</span> &nbsp;<span id="marketingBonusTag" class="tag-bonus" data-i18n="marketingBonusTag">+ 보정 2장 무료 추가</span></div>
-          <p id="marketingCopy" class="detail-copy" data-i18n-html="marketingCopyHtml">선택해 주신 사진이 Studio mean의 포트폴리오·SNS 예시 이미지로 소개되어도 괜찮은지 편하게 선택해 주세요. <b>동의해 주시면 보너스 보정 2장이 무료로 추가</b>됩니다. 원치 않으시면 미동의를 선택하시면 됩니다.</p>
-          <div class="radio-grid">
-            <label class="radio-card" id="marketingYesCard">
-              <input type="radio" name="marketing" value="Y">
-              <span><span data-i18n="marketingYes">동의</span> <small id="marketingYesBonusLabel" data-i18n="marketingYesBonus">(＋ 보너스 보정 2장 무료)</small></span>
-            </label>
-            <label class="radio-card" id="marketingNoCard">
-              <input type="radio" name="marketing" value="N">
-              <span data-i18n="marketingNo">미동의</span>
-            </label>
+        <div class="col">
+          <div id="printList"></div>
+          <button id="addPrintBtn" type="button" class="ghost-btn" data-i18n="addPrintBtn"></button>
+        </div>
+        <div class="side">
+          <div id="printQuota"></div>
+          <div id="printVolumeNote" class="fine hidden"></div>
+          <div class="folds">
+            <details class="fold"><summary data-i18n="priceGuideTitle"></summary><div id="printPriceGuide"></div></details>
+            <!-- 규격·잘림 안내 — 문구는 print-tier-copy.js 의 UWG 검수본을 그대로 쓴다. 여기서 새로 쓰지 않는다. -->
+            <details id="cropNoteBox" class="fold"><summary data-i18n="cropNoteTitle"></summary><p id="cropNoteBody"></p></details>
           </div>
         </div>
-
-        <details class="detail-box fold gallery-tips">
-          <summary data-i18n="starTipsTitle">평점 기준 안내</summary>
-          <ul class="star-legend">
-            <li><span class="star-chip" data-i18n="star5">5점</span> <span data-i18n="star5Desc">꼭 보정받고 싶은 사진 (베스트 컷)</span></li>
-            <li><span class="star-chip" data-i18n="star4">4점</span> <span data-i18n="star4Desc">마음에 드는 사진 (보정 우선순위 높음)</span></li>
-            <li><span class="star-chip" data-i18n="star3">3점</span> <span data-i18n="star3Desc">괜찮은 사진 (추가 인화 후보)</span></li>
-            <li><span class="star-chip" data-i18n="star2">2점</span> <span data-i18n="star2Desc">다시 한번 고민할 사진</span></li>
-            <li><span class="star-chip" data-i18n="star1">1점</span> <span data-i18n="star1Desc">가볍게 표시만 해둔 사진</span></li>
-          </ul>
-          <div class="guide-copy soft-note for-mouse-block" data-i18n-html="shortcutNoteHtml">
-            <b>키보드 단축키:</b> <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> 평점 부여 · <kbd>0</kbd> 평점 해제 · <kbd>←</kbd> <kbd>→</kbd> 이전/다음 사진 이동 · <kbd>Space</kbd> 크게 보기
-          </div>
-        </details>
-
-        <div class="gallery-stage-toolbar">
-          <button type="button" id="gallerySelectDownloadAllBtn" class="ghost-btn" data-i18n="downloadAllBtn">전체 다운로드 (Drive ZIP)</button>
-          <button type="button" id="galleryStarredListBtn" class="ghost-btn" data-i18n="starredListBtn">찜 목록 저장 (파일명)</button>
-          <input type="search" id="gallerySearch" placeholder="파일명 검색 (예: 0023)" class="gallery-search" data-i18n-attr="placeholder:searchPlaceholder">
-          <span class="gallery-status-group">
-            <span id="galleryStatus" class="gallery-status"></span>
-            <span id="galleryCount" class="gallery-count"></span>
-          </span>
-        </div>
-        <!-- 분할 압축본 목록 — 세션에 압축본 폴더가 연결되면 select.js 가 채운다. 없으면 빈 채로 숨김 -->
-        <div id="zipDownloadPanel" class="soft-note" style="display:none;margin:10px 0 0;"></div>
-
-        <div class="star-filter-bar" role="tablist" data-i18n-attr="aria-label:starFilterAria" aria-label="별점 필터">
-          <button type="button" class="star-filter active" data-star-filter="all" data-i18n="filterAll">전체</button>
-          <button type="button" class="star-filter" data-star-filter="rated" data-i18n="filterRated">평점 선택</button>
-          <button type="button" class="star-filter" data-star-filter="5" data-i18n="star5">5점</button>
-          <button type="button" class="star-filter" data-star-filter="4" data-i18n="star4">4점</button>
-          <button type="button" class="star-filter" data-star-filter="3" data-i18n="star3">3점</button>
-          <button type="button" class="star-filter" data-star-filter="2" data-i18n="star2">2점</button>
-          <button type="button" class="star-filter" data-star-filter="1" data-i18n="star1">1점</button>
-          <button type="button" class="star-filter" data-star-filter="unrated" data-i18n="filterUnrated">미분류</button>
-        </div>
-
-        <div id="galleryLoadingHint" class="empty-state" data-i18n="galleryLoadingHint">갤러리를 불러오는 중입니다... 잠시만 기다려 주세요.</div>
-        <div id="galleryGrid" class="gallery-grid" tabindex="0" data-i18n-attr="aria-label:galleryAria" aria-label="사진 갤러리 (키보드 방향키로 이동, 숫자키로 별점)"></div>
-
-        <div class="gallery-stage-summary">
-          <div id="gallerySelectedSummary" class="guide-copy"></div>
-        </div>
-
-        <div class="nav-row">
-          <button class="ghost-btn" type="button" data-go="0" data-i18n="navPrev">← 이전</button>
-          <button id="step1NextBtn" class="primary-btn" type="button" data-go="2" data-i18n="step1Next">보정 선택으로 →</button>
-        </div>
-        <div id="step1Warning" class="step-warning"></div>
       </section>
 
-      <!-- ========================= STEP 2: 보정 사진 선택 ========================= -->
-      <section class="panel step-panel" data-step="2">
+      <!-- ========================= 4: 확인 ========================= -->
+      <section class="step-panel two review-step hidden" data-step="4">
         <div class="panel-head">
-          <h2 data-i18n="s2Title">보정 사진 선택</h2>
-          <p data-i18n-html="s2CopyHtml">1차 셀렉에서 별점을 준 사진은 보정 목록에 담깁니다. 사진별로 <b>보정 요청사항</b>을 가능한 구체적으로 적어 주세요. 기본 보정 장수를 초과한 사진은 추가 보정 비용이 계산됩니다. <b>출력물은 다음 단계에서 따로 선택</b>하며, 보정과 다른 사진도 출력할 수 있습니다.</p>
+          <h1 data-i18n="s4Title" tabindex="-1"></h1>
+          <p id="submitHint" class="lede"></p>
         </div>
-        <div class="counter-box">
-          <div>
-            <div id="photoCounter" class="counter-main"></div>
-            <div id="photoCounterSub" class="counter-sub"></div>
-          </div>
-          <div id="extraCost" class="counter-price"></div>
-        </div>
-        <button id="pickRetouchBtn" type="button" class="primary-btn" style="width:100%;margin-bottom:8px;" data-i18n="pickRetouchBtn">찜 목록에서 보정할 사진 고르기</button>
-
-        <!-- 보정 방향 설문(세션당 1회, 1~5 · 3=표준) — 2026-10-15. 축·선택지는 i18n 에서, 행은 renderSurvey 가 그린다 -->
-        <div id="surveyBox" class="detail-box survey-box">
-          <div class="detail-title" data-i18n="surveyTitle">보정 방향 (전체에 한 번)</div>
-          <p class="survey-copy" data-i18n="surveyCopy">숫자 하나로 전체 방향을 알려 주세요. 3이 스튜디오 표준입니다. 사진별 세부 요청은 아래 목록에 적고, 위치는 사진에 표시해 주세요.</p>
-          <div id="surveyAxes" class="survey-axes"></div>
-          <div class="survey-label" data-i18n="surveyKeepTitle">지켜 주셨으면 하는 것 (선택)</div>
-          <div id="surveyKeep" class="survey-chips"></div>
-          <input id="surveyNote" class="survey-note" type="text" maxlength="120" autocomplete="off">
-        </div>
-        <div id="serviceCutBox" class="service-cut-box hidden"></div>
-        <div id="retouchScopeBox2" class="retouch-scope-box hidden"></div>
-        <div id="photoList" class="list-wrap"></div>
-        <div id="photocardBox" class="detail-box photocard-select-box hidden"></div>
-        <button id="addPhotoBtn" type="button" class="ghost-btn"><span data-i18n="addPhotoBtn">＋ 사진 항목 직접 추가</span> <small style="font-weight:400;" data-i18n="addPhotoBtnNote">(기본 장수 초과 시 유료)</small></button>
-        <details class="detail-box fold guide-correction">
-          <summary data-i18n="guideEx2Title">보정 요청 작성 예시 (다시 확인)</summary>
-          <div class="guide-examples">
-            <div class="guide-ex bad">
-              <div class="guide-ex-head" data-i18n="guideBad2Head">모호한 예시</div>
-              <ul>
-                <li data-i18n="guideBad2a">“자연스럽게 해주세요”</li>
-                <li data-i18n="guideBad2b">“눈/입 수정해주세요”</li>
-              </ul>
+        <div class="col">
+          <section id="reviewRetouchBlock" class="review-block">
+            <div class="shelf-head"><h2 data-i18n="reviewRetouch"></h2><button type="button" class="text-btn" data-go="2" data-i18n="changeBtn"></button></div>
+            <div id="reviewPhotos"></div>
+            <p id="reviewSurvey" class="fine"></p>
+            <div id="reviewLeft" class="more-box hidden"></div>
+          </section>
+          <section id="reviewPhotocardBlock" class="review-block hidden">
+            <h2 data-i18n="reviewPhotocard"></h2>
+            <p id="reviewPhotocard" class="fine"></p>
+          </section>
+          <section id="reviewPrintBlock" class="review-block">
+            <div class="shelf-head"><h2 data-i18n="reviewPrints"></h2><button type="button" class="text-btn" data-go="3" data-i18n="changeBtn"></button></div>
+            <div id="reviewPrints"></div>
+          </section>
+          <section id="reviewMarketingBlock" class="review-block">
+            <div class="shelf-head"><h2 data-i18n="reviewMarketing"></h2><button type="button" class="text-btn" data-go="2" data-i18n="changeBtn"></button></div>
+            <p id="reviewMarketing" class="fine"></p>
+          </section>
+          <section id="deliveryReviewBlock" class="review-block">
+            <h2 id="deliveryTitle" data-i18n="deliveryChoiceTitle"></h2>
+            <p class="fine" data-i18n="deliveryChoiceCopy"></p>
+            <p id="framePickupOnlyNote" class="fine hidden"></p>
+            <div id="deliveryChoiceBox" class="either" role="radiogroup" aria-labelledby="deliveryTitle">
+              <label class="radio-card" id="deliveryPickupCard"><input type="radio" name="deliveryMethod" value="pickup"><span><b data-i18n="deliveryPickup"></b> <small data-i18n="deliveryPickupNote"></small></span></label>
+              <label class="radio-card" id="deliveryMailCard"><input type="radio" name="deliveryMethod" value="mail"><span><b data-i18n="deliveryMail"></b> <small data-i18n="deliveryMailNote"></small></span></label>
             </div>
-            <div class="guide-ex good">
-              <div class="guide-ex-head" data-i18n="guideGood2Head">구체적인 예시</div>
-              <ul>
-                <li data-i18n="guideGood2a">“턱선을 살짝만 갸름하게 정리하고, 원래 얼굴형은 그대로 유지해 주세요.”</li>
-                <li data-i18n="guideGood2b">“이마 번들거림을 줄이고 피부 톤을 고르게 맞춰 주세요. 점·주근깨는 살려 주세요.”</li>
-                <li class="ex-good-wrinkle" data-i18n="guideGood2c">“어깨와 가슴 쪽 옷 주름만 펴 주시고, 옷 실루엣은 그대로 두세요.”</li>
-              </ul>
+            <p id="pickupExistingLine" class="fine hidden"></p>
+            <div id="mailAddressBox" class="hidden">
+              <label class="field" for="mailNameInput"><span data-i18n="mailNameLabel"></span><input id="mailNameInput" type="text" autocomplete="name" data-i18n-attr="placeholder:mailNamePlaceholder"></label>
+              <label class="field" for="mailAddressInput"><span data-i18n="mailAddressLabel"></span><textarea id="mailAddressInput" rows="3" autocomplete="street-address" data-i18n-attr="placeholder:mailAddressPlaceholder"></textarea></label>
+              <p class="fine" data-i18n="mailAddressCopy"></p>
             </div>
-          </div>
-          <div class="guide-copy lettering-note" data-i18n-html="letteringNote2Html">
-            이름 · 날짜 · 짧은 문구 등의 <b>레터링 / 텍스트 디자인은 무료로 제공</b>됩니다. 원하시는 문구가 있으시면 <b>정확한 표기(한글/영문/대소문자 포함)</b>로 함께 적어주세요.
-          </div>
-        </details>
-
-        <div class="nav-row">
-          <button class="ghost-btn" type="button" data-go="1" data-i18n="navBackGallery">← 갤러리로</button>
-          <button id="step2NextBtn" class="primary-btn" type="button" data-go="3" data-i18n="step2Next">출력 선택으로 →</button>
+          </section>
+          <p id="reprintPickupBox" class="fine hidden" data-i18n="reprintPickupOnly"></p>
         </div>
-        <div id="step2Warning" class="step-warning"></div>
+        <div class="order">
+          <div id="reviewDue" class="due hidden" aria-live="polite"></div>
+          <!-- 급행(2026-09-29) — 판매 여부·요금은 서버 정본(session.express). 보정할 사진이 있을 때만 보인다 -->
+          <div id="expressBox" class="express hidden">
+            <label id="expressRow" class="check"><input type="checkbox" id="expressInput"><span id="expressLabel"></span></label>
+            <p id="expressNote" class="fine"></p>
+          </div>
+          <dl id="orderLines" class="order-lines"></dl>
+          <div class="total"><span><span data-i18n="totalLabel"></span> <small id="vatNote"></small></span><strong id="reviewTotal"></strong></div>
+          <!-- 유료 추가 주문의 법정 안내 — 버튼 바로 위(§ 312j Abs. 2). 문구는 서버 정본(session.legal). docs/select-widerruf-plan.md -->
+          <div id="orderLegalBox" class="legal hidden">
+            <p id="earlyStartWhy" class="fine hidden"></p>
+            <label id="earlyStartRetouchRow" class="check hidden"><input type="checkbox" id="earlyStartRetouchInput"><span id="earlyStartRetouchText"></span></label>
+            <p id="printNoWiderrufNote" class="fine hidden"></p>
+            <a id="widerrufInfoLink" class="link hidden" target="_blank" rel="noopener"></a>
+          </div>
+          <button id="submitBtn" type="button" class="btn" data-i18n="submitLabel"></button>
+        </div>
       </section>
 
-      <!-- ========================= STEP 3: 출력 선택 ========================= -->
-      <section class="panel step-panel" data-step="3">
-        <div class="panel-head">
-          <h2 data-i18n="s3Title">출력 선택</h2>
-          <p><span data-i18n-html="s3CopyHtml">출력할 사진을 선택하세요. <b>보정과 다른 사진</b>도 출력할 수 있습니다. 상품에 <b>기본 제공 출력물</b>이 있으면 그 수량까지는 무료이고, 넘는 만큼만 요금이 붙습니다. 사진 번호를 입력하면 아래에 썸네일이 표시됩니다.</span> <span id="printStepTierNote"></span></p>
+      <!-- ========================= 제출한 뒤 ========================= -->
+      <section id="successPanel" class="hidden">
+        <div id="doneWall" class="row-wall sway" aria-hidden="true"></div>
+        <div class="two">
+          <div class="lead">
+            <h1 id="successTitle" tabindex="-1"></h1>
+            <p id="successCopy" class="lede"></p>
+            <div id="successDue" class="due hidden"></div>
+            <div id="successLeft" class="more-box hidden"></div>
+          </div>
+          <div class="col">
+            <h2 data-i18n="nextGuideTitle"></h2>
+            <ol id="successNext" class="next-steps"></ol>
+            <dl id="successGuide" class="rev"></dl>
+            <a id="successDriveLink" class="link hidden" target="_blank" rel="noopener noreferrer" data-i18n="successDriveLink"></a>
+          </div>
         </div>
-        <!-- 규격·잘림 안내: 예약 페이지에만 있고 정작 인화를 주문하는 여기엔 없었다(2026-09-10).
-             문구는 print-tier-copy.js 의 UWG 검수본을 그대로 쓴다 — 여기서 새로 쓰지 않는다. -->
-        <details id="cropNoteBox" class="detail-box crop-note">
-          <summary data-i18n="cropNoteTitle">규격에 따라 사진 가장자리가 조금 잘립니다</summary>
-          <div id="cropNoteBody" class="guide-copy"></div>
-        </details>
-        <div id="printVolumeNote" class="volume-note hidden"></div>
-        <div id="printPriceGuide" class="price-guide"></div>
-        <div id="printList" class="list-wrap"></div>
-        <button id="addPrintBtn" type="button" class="ghost-btn" data-i18n="addPrintBtn">＋ 출력할 사진 추가</button>
-        <div class="nav-row">
-          <button class="ghost-btn" type="button" data-go="2" data-i18n="navBackRetouch">← 보정 선택</button>
-          <button id="step3NextBtn" class="primary-btn" type="button" data-go="4" data-i18n="step3Next">최종 확인 →</button>
-        </div>
-        <div id="step3Warning" class="step-warning"></div>
       </section>
-
-      <!-- ========================= STEP 4: 최종 확인 ========================= -->
-      <section class="panel step-panel" data-step="4">
-        <div class="panel-head">
-          <h2 data-i18n="s4Title">최종 확인</h2>
-          <p id="submitHint" data-i18n="submitHint">선택 내용을 확인하고 수령 방식을 선택한 뒤 제출해 주세요. 제출 후에도 마감일 전까지는 수정 가능합니다.</p>
-        </div>
-        <div class="review-block" id="reviewRetouchBlock">
-          <div class="review-title" data-i18n="reviewRetouch">보정 선택</div>
-          <div id="reviewSurvey" class="review-survey"></div>
-          <div id="reviewPhotos" class="review-list"></div>
-        </div>
-        <div id="reviewPhotocardBlock" class="review-block hidden">
-          <div class="review-title" data-i18n="reviewPhotocard">포토카드</div>
-          <div id="reviewPhotocard" class="review-line"></div>
-        </div>
-        <div class="review-block">
-          <div class="review-title" data-i18n="reviewPrints">출력 선택</div>
-          <div id="reviewPrints" class="review-list"></div>
-        </div>
-        <div class="review-block" id="reviewMarketingBlock">
-          <div class="review-title" data-i18n="reviewMarketing">마케팅 동의</div>
-          <div id="reviewMarketing" class="review-line"></div>
-        </div>
-        <div id="deliveryReviewBlock" class="review-block">
-          <div class="review-title" data-i18n="reviewDelivery">수령 방식</div>
-          <div id="deliveryChoiceBox" class="detail-box delivery-choice-box">
-            <div class="detail-title" data-i18n="deliveryChoiceTitle">인화 수령 방식 선택</div>
-            <div class="guide-copy" data-i18n="deliveryChoiceCopy">원하시는 수령 방식을 선택해 주세요. 우편 발송비는 저희가 부담합니다.</div>
-            <div id="framePickupOnlyNote" class="guide-copy hidden" data-i18n="framePickupOnly">액자가 포함된 주문은 스튜디오 픽업만 가능합니다 (유리 파손 위험으로 우편 발송을 하지 않습니다).</div>
-            <div class="radio-grid delivery-grid">
-              <label class="radio-card" id="deliveryPickupCard">
-                <input type="radio" name="deliveryMethod" value="pickup">
-                <span data-i18n="deliveryPickup">스튜디오 픽업</span>
-              </label>
-              <label class="radio-card" id="deliveryMailCard">
-                <input type="radio" name="deliveryMethod" value="mail">
-                <span data-i18n="deliveryMail">우편 수령</span>
-              </label>
-            </div>
-          </div>
-
-          <div id="pickupDeferredNote" class="detail-box delivery-panel hidden">
-            <div class="detail-title" data-i18n="pickupDeferredTitle">픽업 시간 예약 안내</div>
-            <div class="guide-copy" data-i18n-html="pickupDeferredCopyHtml">픽업 시간은 지금 정하지 않으셔도 됩니다. <b>인화가 완료되면</b> 픽업 시간을 예약할 수 있는 링크를 이메일로 보내드립니다.</div>
-            <div id="pickupExistingLine" class="detail-copy hidden"></div>
-          </div>
-
-          <div id="pickupScheduler" class="detail-box delivery-panel hidden">
-            <div class="detail-title" data-i18n="pickupSchedulerTitle">픽업 시간 예약</div>
-            <div class="guide-copy" data-i18n="pickupSchedulerCopy">외부 일정 때문에 스튜디오에 있는 시간에만 픽업이 가능합니다. 여권, 프로필, 스튜디오 촬영 일정이 있는 날만 열리며, 같은 날 스튜디오 일정이 여러 건이면 그 사이 가능한 시간도 함께 표시됩니다.</div>
-            <div id="pickupCalendarStatus" class="pickup-status" data-i18n="pickupCalendarStatus">픽업 가능 날짜를 불러오는 중입니다.</div>
-            <div class="pickup-calendar-shell">
-              <div class="pickup-calendar-toolbar">
-                <button id="pickupPrevMonthBtn" type="button" class="ghost-btn compact-btn" data-i18n="pickupPrevMonth">이전 달</button>
-                <strong id="pickupMonthLabel">-</strong>
-                <button id="pickupNextMonthBtn" type="button" class="ghost-btn compact-btn" data-i18n="pickupNextMonth">다음 달</button>
-              </div>
-              <div class="pickup-weekdays" id="pickupWeekdays">
-                <span>일</span>
-                <span>월</span>
-                <span>화</span>
-                <span>수</span>
-                <span>목</span>
-                <span>금</span>
-                <span>토</span>
-              </div>
-              <div id="pickupCalendarGrid" class="pickup-calendar-grid"></div>
-            </div>
-            <div id="pickupSlotHint" class="detail-copy" data-i18n="pickupSlotHint">날짜를 선택하면 픽업 가능한 시간이 표시됩니다.</div>
-            <div id="pickupSlotGrid" class="pickup-slot-grid">
-              <div class="empty-state" data-i18n="pickupNoDate">아직 선택한 날짜가 없습니다.</div>
-            </div>
-          </div>
-
-          <div id="mailAddressBox" class="detail-box delivery-panel hidden">
-            <div class="detail-title" data-i18n="mailAddressTitle">우편 수령 주소</div>
-            <div class="guide-copy" data-i18n="mailAddressCopy">인화물을 받아보실 주소를 정확히 입력해 주세요. (도로명/상세 주소 + 우편번호 + 도시)</div>
-            <label class="delivery-field" for="mailNameInput" data-i18n="mailNameLabel">받으실 분 성함</label>
-            <input id="mailNameInput" type="text" autocomplete="name" placeholder="예: Hong Gildong" data-i18n-attr="placeholder:mailNamePlaceholder">
-            <label class="delivery-field" for="mailAddressInput" data-i18n="mailAddressLabel">배송 주소</label>
-            <textarea id="mailAddressInput" rows="4" placeholder="예: Holzweg-Passage 3&#10;61440 Oberursel" data-i18n-attr="placeholder:mailAddressPlaceholder"></textarea>
-          </div>
-
-          <div id="reviewDelivery" class="review-line"></div>
-          <div id="reprintPickupBox" class="guide-copy hidden" data-i18n="reprintPickupOnly">재주문은 스튜디오 픽업으로만 수령하실 수 있습니다.</div>
-        </div>
-        <!-- 급행(2026-09-29) — 판매 여부·요금은 서버 정본(session.express). 보정할 사진이 있을 때만 보인다 -->
-        <div id="reviewDue" class="due-box hidden" aria-live="polite"></div>
-        <div id="expressBox" class="order-legal hidden">
-          <label id="expressRow" class="order-legal-check">
-            <input type="checkbox" id="expressInput">
-            <span id="expressLabel"></span>
-          </label>
-          <p id="expressNote" class="order-legal-note"></p>
-        </div>
-        <div class="total-box">
-          <span><span data-i18n="totalLabel">추가 비용 합계</span> <small id="vatNote" class="vat-note"></small></span>
-          <strong id="reviewTotal">€0</strong>
-        </div>
-        <!-- 유료 추가 주문의 법정 안내 — 버튼 바로 위(§ 312j Abs. 2). 문구는 서버 정본(session.legal). docs/select-widerruf-plan.md -->
-        <div id="orderLegalBox" class="order-legal hidden">
-          <p id="earlyStartWhy" class="order-legal-note hidden"></p>
-          <label id="earlyStartRetouchRow" class="order-legal-check hidden">
-            <input type="checkbox" id="earlyStartRetouchInput">
-            <span id="earlyStartRetouchText"></span>
-          </label>
-          <p id="printNoWiderrufNote" class="order-legal-note hidden"></p>
-          <a id="widerrufInfoLink" class="order-legal-link hidden" target="_blank" rel="noopener"></a>
-        </div>
-        <button id="submitBtn" type="button" class="primary-btn" data-i18n="submitBtn">제출하기</button>
-        <div class="nav-row">
-          <button class="ghost-btn" type="button" data-go="3" data-i18n="navPrev">← 이전</button>
-        </div>
-        <div id="step4Warning" class="step-warning"></div>
-      </section>
-
-      <section id="successPanel" class="panel success-panel hidden">
-        <div class="success-header">
-                    <h2 id="successTitle" data-i18n="successTitle">셀렉 제출이 완료되었습니다.</h2>
-          <p id="successCopy" data-i18n="successCopy">담당자가 순서대로 확인한 뒤 추가 비용과 후속 안내를 보내드립니다.</p>
-        </div>
-        <div class="summary-grid">
-          <div class="summary-item">
-            <div class="summary-label" data-i18n="sumName">고객명</div>
-            <div id="successName" class="summary-value"></div>
-          </div>
-          <div class="summary-item">
-            <div class="summary-label" data-i18n="sumProduct">상품</div>
-            <div id="successProduct" class="summary-value"></div>
-          </div>
-          <div class="summary-item">
-            <div class="summary-label" data-i18n="sumRetouch">보정 선택</div>
-            <div id="successPhotoCount" class="summary-value"></div>
-          </div>
-          <div class="summary-item">
-            <div class="summary-label" data-i18n="sumExtra">추가 비용</div>
-            <div id="successTotal" class="summary-value"></div>
-          </div>
-        </div>
-        <div id="successGuide" class="detail-box"></div>
-        <div class="detail-box next-box">
-          <div class="detail-title" data-i18n="nextGuideTitle">다음 안내</div>
-          <ul id="successNext" class="next-steps"></ul>
-        </div>
-        <a id="successDriveLink" class="drive-btn hidden" target="_blank" rel="noopener noreferrer" data-i18n="successDriveLink">촬영 사진 다시 보기</a>
-      </section>
-      <div id="stickyBar" class="sticky-bar hidden" role="region" aria-live="polite">
-        <div id="stickyText" class="sticky-text"></div>
-        <button id="stickyNext" type="button" class="primary-btn sticky-next"></button>
-      </div>
     </section>
   </main>
+
+  <div id="stickyBar" class="bar hidden">
+    <div class="bar-in">
+      <div aria-live="polite"><div id="stickyText" class="bar-main"></div><div id="stickySub" class="bar-sub"></div></div>
+      <button id="stickyNext" type="button" class="btn"></button>
+    </div>
+  </div>
+
   <footer class="site-footer" aria-label="Studio information and legal notice">
-    <div class="site-footer-inner">
-      <div class="site-footer-top">
-        <div>
-          <div class="site-footer-eyebrow">Studio mean</div>
-          <h2 class="site-footer-title" data-i18n="footerTitle">Fotostudio in Oberursel</h2>
-          <p class="site-footer-copy" data-i18n="footerCopy">Bildauswahl, Retusche und Abzüge für Ihr Shooting bei Studio mean.</p>
-        </div>
-        <nav class="site-footer-links" aria-label="Legal links">
-          <a href="../impressum/" data-i18n="footerImprint">Impressum</a>
-          <a href="../datenschutz/" data-i18n="footerPrivacy">Datenschutz</a>
-          <a id="footerWithdrawLink" class="footer-withdraw" href="https://booking.studio-mean.com/widerruf/?what=select" data-i18n="footerWithdraw">Vertrag widerrufen</a>
-          <a href="https://maps.app.goo.gl/pVtCh1R4WWGUMfD67?g_st=com.google.maps.preview.copy" target="_blank" rel="noreferrer" data-i18n="footerDirections">Anfahrt</a>
-        </nav>
-      </div>
-      <div class="site-footer-grid">
-        <section class="site-footer-block">
-          <div class="site-footer-label" data-i18n="footerResponsible">Verantwortlich</div>
-          <div class="site-footer-text">Taewoong Min<br>Studio mean</div>
-        </section>
-        <section class="site-footer-block">
-          <div class="site-footer-label" data-i18n="footerAddress">Adresse</div>
-          <div class="site-footer-text">Holzweg-passage 3<br>61440 Oberursel<br>Deutschland</div>
-        </section>
-        <section class="site-footer-block">
-          <div class="site-footer-label" data-i18n="footerContact">Kontakt</div>
-          <div class="site-footer-text"><a href="tel:+4917660939400">+49 176 6093 9400</a><br><a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a></div>
-        </section>
-        <section class="site-footer-block">
-          <div class="site-footer-label" data-i18n="footerTax">Steuerdaten</div>
-          <div class="site-footer-text">USt-IdNr. DE440009941<br>Steuernummer 003 846 66574</div>
-        </section>
-      </div>
+    <div class="site-footer-in">
+      <p data-i18n="footerCopy"></p>
+      <nav class="site-footer-links" aria-label="Legal links">
+        <a href="../impressum/">Impressum</a>
+        <a href="../datenschutz/">Datenschutz</a>
+        <a id="footerWithdrawLink" class="footer-withdraw" href="https://booking.studio-mean.com/widerruf/?what=select">Vertrag widerrufen</a>
+        <a href="https://maps.app.goo.gl/pVtCh1R4WWGUMfD67?g_st=com.google.maps.preview.copy" target="_blank" rel="noreferrer" data-i18n="footerDirections"></a>
+      </nav>
+      <address>Studio mean, Taewoong Min<br>Holzweg-Passage 3, 61440 Oberursel (Taunus)<br><a href="tel:+4917660939400">+49 176 6093 9400</a><br><a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a></address>
+      <p>USt-IdNr. DE440009941<br>Steuernummer 003 846 66574</p>
     </div>
   </footer>
 
-  <!-- 마우스오버 프리뷰 -->
-  <div id="hoverPreview" class="hover-preview" aria-hidden="true">
-    <img id="hp-img" src="" alt="">
-    <div id="hp-caption" class="hp-caption"></div>
-  </div>
+  <!-- 전체 사진에서 고르기 (보정·인화 공용). 고객 문의 2026-08-09: 별점 없는 사진도 고를 수 있어야 한다 -->
+  <dialog id="printPicker" class="sheet" aria-labelledby="printPickerTitleText">
+    <div class="sheet-head">
+      <h2 id="printPickerTitleText"></h2>
+      <button type="button" class="ghost-btn" id="printPickerClose" data-i18n="pickerDone"></button>
+      <p id="printPickerHintText" class="fine"></p>
+      <div class="sheet-tools"><div id="printPickerChips" class="star-filter-bar"></div><input id="printPickerSearch" type="search" autocomplete="off" data-i18n-attr="placeholder:printPickerSearch,aria-label:printPickerSearch"></div>
+    </div>
+    <div class="sheet-body"><div id="printPickerGrid" class="gallery-grid pick-grid"></div></div>
+  </dialog>
 
-  <!-- 라이트박스 (크게보기) -->
-  <!-- 출력용 사진 픽커: 출력 단계에서 갤러리를 다시 열어 번호 타이핑 없이 고른다.
-       (고객 문의 2026-08-09: 별점 없는 사진은 출력 단계에서 "읽지를 못 한다" — 자유입력밖에 없었다) -->
+  <!-- 크게 보기 -->
+  <dialog id="lightbox" class="viewer" data-i18n-attr="aria-label:galleryZoomAria">
+    <div class="viewer-top">
+      <div id="lb-name"></div>
+      <a class="icon-btn" id="lb-download" target="_blank" rel="noopener" data-i18n-attr="aria-label:lbDownload,title:lbDownload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></a>
+      <button type="button" class="icon-btn" id="lb-close" data-i18n-attr="aria-label:lbClose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div id="lb-stage" class="viewer-stage">
+      <div id="lb-track" class="viewer-track"><div class="slide"><img alt="" draggable="false" referrerpolicy="no-referrer"></div><div class="slide"><img id="lb-img" alt="" draggable="false" referrerpolicy="no-referrer"></div><div class="slide"><img alt="" draggable="false" referrerpolicy="no-referrer"></div></div>
+      <button type="button" class="icon-btn lb-side prev" id="lb-prev" data-i18n-attr="aria-label:lbPrev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.500 7.500 12l7.500 7.500"/></svg></button>
+      <button type="button" class="icon-btn lb-side next" id="lb-next" data-i18n-attr="aria-label:lbNext"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.500 16.500 12 9 19.500"/></svg></button>
+    </div>
+    <div class="viewer-foot">
+      <div id="lb-stars" class="cell-stars big" role="group">
+        <button type="button" class="cell-star" data-lb-star="1" data-i18n-attr="aria-label:lbStar1"></button>
+        <button type="button" class="cell-star" data-lb-star="2" data-i18n-attr="aria-label:lbStar2"></button>
+        <button type="button" class="cell-star" data-lb-star="3" data-i18n-attr="aria-label:lbStar3"></button>
+        <button type="button" class="cell-star" data-lb-star="4" data-i18n-attr="aria-label:lbStar4"></button>
+        <button type="button" class="cell-star" data-lb-star="5" data-i18n-attr="aria-label:lbStar5"></button>
+      </div>
+      <button type="button" id="lb-pick" class="btn hidden"></button>
+      <div id="lb-strip" class="strip" aria-hidden="true"></div>
+    </div>
+  </dialog>
+
   <!-- 보정 위치 표시(동그라미) — 사장님 확정 2026-10-12. 좌표는 사진 비율(%)로 저장해 화면 크기와 무관하다 -->
-  <div id="markEditor" class="lightbox print-picker mark-editor" role="dialog" aria-hidden="true">
-    <div class="print-picker-panel mark-panel">
-      <div class="print-picker-head">
-        <div class="print-picker-title" id="markTitle"></div>
-        <button type="button" class="lightbox-btn lightbox-btn-close" id="markClose" data-i18n-attr="aria-label:lbClose" aria-label="닫기">✕</button>
-      </div>
-      <div class="print-picker-hint" id="markHint"></div>
-      <div class="mark-body">
-        <div class="mark-stage" id="markStage">
-          <div class="mark-canvas" id="markCanvas">
-            <img id="markImg" alt="" referrerpolicy="no-referrer" draggable="false">
-            <div class="mark-layer" id="markLayer"></div>
-          </div>
+  <dialog id="markEditor" class="sheet mark-editor" aria-labelledby="markTitle">
+    <div class="sheet-head">
+      <h2 id="markTitle"></h2>
+      <button type="button" class="ghost-btn" id="markDone"></button>
+      <p id="markHint" class="fine"></p>
+    </div>
+    <div class="mark-body">
+      <div class="mark-stage" id="markStage">
+        <div class="mark-canvas" id="markCanvas">
+          <img id="markImg" alt="" referrerpolicy="no-referrer" draggable="false">
+          <div class="mark-layer" id="markLayer"></div>
         </div>
-        <div class="mark-list" id="markList"></div>
       </div>
-      <div class="mark-foot">
-        <button type="button" class="ghost-btn" id="markClearAll"></button>
-        <button type="button" class="primary-btn" id="markDone"></button>
-      </div>
+      <div class="mark-side"><div class="mark-list" id="markList"></div><button type="button" class="text-btn" id="markClearAll"></button></div>
     </div>
-  </div>
-  <div id="printPicker" class="lightbox print-picker" role="dialog" aria-hidden="true">
-    <div class="print-picker-panel">
-      <div class="print-picker-head">
-        <div class="print-picker-title" id="printPickerTitleText" data-i18n="printPickerTitle">출력할 사진 선택</div>
-        <input id="printPickerSearch" type="search" data-i18n-attr="placeholder:printPickerSearch" placeholder="파일명 검색">
-        <button type="button" class="lightbox-btn lightbox-btn-close" id="printPickerClose" data-i18n-attr="aria-label:lbClose" aria-label="닫기">✕</button>
-      </div>
-      <div class="print-picker-hint" id="printPickerHintText" data-i18n="printPickerHint">별점(1차 셀렉) 사진이 먼저 보여요. 별점 없는 사진도 모두 고를 수 있습니다.</div>
-      <div id="printPickerChips" class="print-picker-chips"></div>
-      <div id="printPickerGrid" class="gallery-grid print-picker-grid"></div>
-    </div>
-  </div>
+  </dialog>
 
-  <div id="lightbox" class="lightbox" role="dialog" aria-hidden="true">
-    <div class="lightbox-bar">
-      <div class="lightbox-name" id="lb-name"></div>
-      <div class="lightbox-actions">
-        <div class="lightbox-stars" id="lb-stars">
-          <button type="button" class="lb-star" data-lb-star="1" data-i18n-attr="aria-label:lbStar1" aria-label="별 1">★</button>
-          <button type="button" class="lb-star" data-lb-star="2" data-i18n-attr="aria-label:lbStar2" aria-label="별 2">★</button>
-          <button type="button" class="lb-star" data-lb-star="3" data-i18n-attr="aria-label:lbStar3" aria-label="별 3">★</button>
-          <button type="button" class="lb-star" data-lb-star="4" data-i18n-attr="aria-label:lbStar4" aria-label="별 4">★</button>
-          <button type="button" class="lb-star" data-lb-star="5" data-i18n-attr="aria-label:lbStar5" aria-label="별 5">★</button>
-        </div>
-        <a class="lightbox-btn" id="lb-download" href="#" target="_blank" rel="noopener" data-i18n-attr="aria-label:lbDownload,title:lbDownload" aria-label="원본 다운로드" title="원본 다운로드">⬇</a>
-        <button type="button" class="lightbox-btn lightbox-btn-close" id="lb-close" data-i18n-attr="aria-label:lbClose" aria-label="닫기">✕</button>
-      </div>
-    </div>
-    <button type="button" class="lightbox-nav lightbox-prev" id="lb-prev" data-i18n-attr="aria-label:lbPrev" aria-label="이전">‹</button>
-    <img class="lightbox-img" id="lb-img" src="" alt="">
-    <button type="button" class="lightbox-nav lightbox-next" id="lb-next" data-i18n-attr="aria-label:lbNext" aria-label="다음">›</button>
-  </div>
-  <script src="./select.min.js?v=778743554e"></script>
+  <!-- 묻는 창 — 내용은 select.js ask() 가 넣는다 -->
+  <dialog id="ask" class="ask" aria-labelledby="askTitle"></dialog>
+  <script src="./select.min.js?v=3faac841ea"></script>
 </body>
 </html>

@@ -168,7 +168,7 @@ eq('사진 없음 → 추가 0', extra([], 1, caps('prof')), 0);
  * "화면엔 0€ 였는데 메일엔 20€" 가 된다 — 인원 기준 과금에서 특히 어긋나기 쉽다. */
 const js = readFileSync(join(ROOT, 'frontend/select/v2/select.js'), 'utf8');
 const UI_FNS = ['isPerPersonRetouchSession', 'companionFee', 'normalizePersons', 'photoRetouchSlots', 'photoCompanions', 'companionTotals',
-  'getMarketingBonusCount', 'getServiceCutCount', 'retouchAllocation', 'getRetouchFreeLimit', 'getRetouchUsedSlots', 'getRetouchExtraCount', 'photoPaidSlots'];
+  'getMarketingBonusCount', 'getServiceCutCount', 'retouchAllocation', 'getRetouchExtraCount', 'photoPaidSlots'];
 const UI_SRC = [extractConst(js, 'PERSONS_MAX'), extractConst(js, 'money2')].concat(UI_FNS.map((n) => extractFn(js, n))).join('\n');
 // eslint-disable-next-line no-new-func
 const ui = new Function('state', `${UI_SRC}\nreturn {${UI_FNS.join(',')}};`);
