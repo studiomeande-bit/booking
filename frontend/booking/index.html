@@ -3,25 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <!-- 선요청은 폰트 스타일시트보다 앞에 — 뒤에 두면 script 가 스타일시트 로드를 기다린다 -->
+  <!-- 선요청은 스타일시트보다 앞에 — 뒤에 두면 script 가 스타일시트 로드를 기다린다 -->
   <script src="./early-init.js?v=025d2b329c"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+  <link rel="preload" href="./font/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="canonical" href="https://booking.studio-mean.com/">
+  <meta name="theme-color" content="#ffffff">
   <title>Studio mean - Fotoshooting Booking</title>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link rel="dns-prefetch" href="https://script.google.com">
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <link rel="dns-prefetch" href="https://script.googleusercontent.com">
-  <link rel="preload" href="./booking.min.css?v=a718eed3b9" as="style">
+  <link rel="preload" href="./booking.min.css?v=62fdca5f71" as="style">
   <link rel="icon" href="./studio-mean-logo.png" type="image/png">
   <meta name="description" content="Studio mean - Fotostudio in Oberursel. Passbilder, Profil, Studio und Outdoor Shooting buchen.">
   <meta property="og:title" content="Studio mean Booking">
   <meta property="og:description" content="Fotoshooting in Oberursel buchen">
   <meta property="og:image" content="https://booking.studio-mean.com/studio-mean-logo.png">
   <meta property="og:type" content="website">
-  <link rel="stylesheet" href="./booking.min.css?v=a718eed3b9">
+  <link rel="stylesheet" href="./booking.min.css?v=62fdca5f71">
   <script src="/site-analytics.js?v=91301f4520"></script>
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHP3VVZ6GN"></script>
 </head>
@@ -37,22 +36,25 @@
       </div>
     </div>
   </div>
-  <main class="shell">
-    <section class="hero">
-      <div class="hero-top">
-        <div class="brand-lockup">
-          <img class="brand-logo-image header-logo" src="./studio-mean-logo.svg?v=20260415-logo3" alt="Studio mean logo" width="160" height="48">
-        </div>
-      </div>
-      <h1 id="heroTitle">예약하기</h1>
-      <p id="heroLead" class="lede">원하시는 촬영 종류와 일정을 선택한 뒤 예약 정보를 입력해 주세요.</p>
+  <header class="top">
+    <div class="top-in">
+      <button type="button" id="navBack" class="nav-back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.500 12l7.500 7.500"/></svg></button>
+      <a id="logoLink" class="logo" href="https://studio-mean.com/ko/"><img src="./studio-mean-logo.svg?v=20260415-logo3" alt="Studio mean" width="160" height="48"></a>
       <div id="heroLangPanel" class="lang-panel" aria-label="Language selection">
-        <div class="lang-row">
-          <button type="button" class="lang-btn active" data-lang="ko">한국어</button>
-          <button type="button" class="lang-btn" data-lang="en">EN</button>
-          <button type="button" class="lang-btn" data-lang="de">DE</button>
-        </div>
+        <button type="button" class="lang-btn" data-lang="de" lang="de" aria-label="Deutsch">DE</button>
+        <button type="button" class="lang-btn" data-lang="en" lang="en" aria-label="English">EN</button>
+        <button type="button" class="lang-btn active" data-lang="ko" lang="ko" aria-label="한국어">KO</button>
       </div>
+    </div>
+    <div class="rail" id="rail" role="img" aria-label="1 / 4"><svg viewBox="0 0 400 6" preserveAspectRatio="none" aria-hidden="true"><path d="M0 3.400C52 2.200 96 4.300 158 3.100s98 .9 146-.2 70 .9 96 .3"/></svg></div>
+  </header>
+  <div id="note" class="note"><p id="statusBanner" class="banner loading" role="alert"></p><button type="button" id="noteClose" aria-label="OK"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  <main class="shell">
+    <aside id="wall" class="wall"><div class="prints" aria-hidden="true"></div><div id="wallTag" class="wall-tag"></div></aside>
+    <div class="col">
+    <section class="hero">
+      <h1 id="heroTitle">어떤 촬영을 예약하시겠습니까?</h1>
+      <p id="heroLead" class="lede"></p>
       <section id="closureBanner" class="closure-banner hidden-field" aria-live="polite">
         <div class="closure-banner-mark" aria-hidden="true"></div>
         <div class="closure-banner-copy">
@@ -61,15 +63,6 @@
           <div id="closureBannerMeta" class="closure-banner-meta"></div>
         </div>
       </section>
-      <section id="consultationCtaPanel" class="consultation-cta-panel" aria-label="Consultation form">
-        <div class="consultation-cta-copy">
-          <div id="consultationCtaTitle" class="consultation-cta-title">상담이 필요한 촬영은 먼저 알려주세요</div>
-          <p id="consultationCtaBody">웨딩, 기업행사, 영상 촬영, 방문/전화 상담은 상담 설문으로 일정과 촬영 범위를 보내 주세요.</p>
-          <div id="consultationCtaMeta" class="consultation-cta-meta">내용 확인 후 견적과 실제 예약 전환을 안내드립니다.</div>
-        </div>
-        <a id="consultationCtaLink" class="consultation-cta-button" href="https://studio-mean.com/ko/contact/">상담 설문 작성하기</a>
-      </section>
-      <div id="statusBanner" class="banner loading">초기 데이터를 불러오는 중입니다.</div>
       <section id="noticePanel" class="notice-panel hidden-field" aria-live="polite">
         <div id="noticeTitle" class="notice-title">공지사항</div>
         <div id="noticeBody" class="notice-body"></div>
@@ -99,22 +92,23 @@
 
     <section class="panel hidden-step success-panel" id="successPanel">
       <div id="resultBox" class="result-box" hidden></div>
-      <div id="voucherPromoSuccess" style="margin-top:20px;display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:18px 20px;background:var(--accent-soft);border:1px solid var(--line);border-radius:14px;">
-        <span aria-hidden="true" style="font-size:1.8rem;line-height:1;">🎁</span>
-        <div style="flex:1;min-width:200px;">
-          <h3 id="voucherPromoTitle" style="margin:0 0 4px;font-size:1.05rem;color:var(--text);"></h3>
-          <p id="voucherPromoBody" style="margin:0;font-size:.9rem;color:var(--muted);line-height:1.55;"></p>
-        </div>
-        <a id="voucherPromoCta" class="ghost-btn" href="mailto:studio.mean.de@gmail.com?subject=Gift%20Voucher%20%2F%20%EA%B8%B0%ED%94%84%ED%8A%B8%20%EB%B0%94%EC%9A%B0%EC%B2%98%20%EB%AC%B8%EC%9D%98" style="white-space:nowrap;"></a>
+      <div id="voucherPromoSuccess" class="voucher">
+        <h3 id="voucherPromoTitle"></h3>
+        <p id="voucherPromoBody"></p>
+        <a id="voucherPromoCta" href="mailto:studio.mean.de@gmail.com?subject=Gift%20Voucher%20%2F%20%EA%B8%B0%ED%94%84%ED%8A%B8%20%EB%B0%94%EC%9A%B0%EC%B2%98%20%EB%AC%B8%EC%9D%98"></a>
       </div>
     </section>
 
     <section class="panel" id="stepPanel1">
-      <div class="panel-head">
-        <h2 id="step1Title">1. 촬영 종류 선택</h2>
-        <p id="groupHelp">먼저 큰 카테고리를 선택해 주세요.</p>
+      <div id="groupGrid" class="group-grid" role="group" aria-labelledby="heroTitle"></div>
+      <div id="consultationCtaPanel" class="ask">
+        <p id="consultationCtaBody"></p>
+        <a id="consultationCtaLink" href="https://studio-mean.com/ko/contact/"></a>
       </div>
-      <div id="groupGrid" class="group-grid"></div>
+      <div id="voucherPromoStrip" class="ask ask-voucher">
+        <p id="voucherPromoBody2"></p>
+        <a id="voucherPromoCta2" href="mailto:studio.mean.de@gmail.com?subject=Gift%20Voucher%20%2F%20%EA%B8%B0%ED%94%84%ED%8A%B8%20%EB%B0%94%EC%9A%B0%EC%B2%98%20%EB%AC%B8%EC%9D%98"></a>
+      </div>
       <div class="wizard-nav">
         <div id="wizardProgress1" class="wizard-progress">1 / 4</div>
         <div class="wizard-actions">
@@ -131,6 +125,7 @@
       </div>
       <div id="productGrid" class="product-grid"></div>
       <div id="tileGuide" class="detail-box tile-guide hidden-field" role="note"></div>
+      <div id="productDetail" class="detail-box empty-state"></div>
       <div id="passportPanel" class="detail-box hidden">
         <div id="passportTitle" class="detail-title">여권/비자 옵션</div>
         <p id="passportCopy" class="detail-copy">촬영 국가를 선택하면 국가별 추가 비용을 함께 반영합니다.</p>
@@ -141,7 +136,7 @@
         </div>
       </div>
       <div id="generalPanel" class="detail-box hidden">
-        <div id="generalTitle" class="detail-title">추가 설정</div>
+        <h3 id="generalTitle" class="detail-title">추가 설정</h3>
         <p id="generalCopy" class="detail-copy">인원이나 옵션을 선택하면 예상 금액과 예약 시간이 다시 계산됩니다.</p>
         <div id="ageField" class="hidden-field form-block">
           <span id="ageFieldLabel" class="block-label">촬영 대상 연령</span>
@@ -186,7 +181,7 @@
         </div>
         <div id="passAddonField" class="hidden-field detail-box">
           <div id="passAddonTitle" class="detail-title">여권사진 추가 촬영</div>
-          <label class="checkbox-row consent-row" style="margin-top:10px;">
+          <label class="checkbox-row consent-row">
             <input type="checkbox" id="passAddonToggle">
             <span id="passAddonCopy">프로필/스튜디오와 함께 여권사진을 추가합니다.</span>
           </label>
@@ -233,13 +228,7 @@
           <span id="surveyFieldLabel" class="block-label">원하는 분위기</span>
           <div id="surveyGrid" class="survey-grid"></div>
         </div>
-        <div id="reshootingField" class="hidden-field detail-box">
-          <div id="reshootingTitle" class="detail-title">재촬영 약관 동의</div>
-          <label class="checkbox-row consent-row" style="margin-top:10px;">
-            <input type="checkbox" id="reshootingConsent">
-            <span id="reshootingText">촬영 당일 아이의 컨디션 이슈가 있으면 재촬영 정책에 동의합니다.</span>
-          </label>
-        </div>
+        
         <div id="bgField" class="hidden-field form-block">
           <span id="bgFieldLabel" class="block-label">배경 선택</span>
           <p id="bgHelp" class="muted-copy"></p>
@@ -247,8 +236,9 @@
           <div id="bgRecList" class="bg-rec-list"></div>
         </div>
       </div>
-      <div id="productDetail" class="detail-box empty-state">상품을 선택하면 설명과 예상 금액이 여기에 표시됩니다.</div>
-      <div id="quickSlotBox" class="detail-box quick-slot-box hidden-field" aria-live="polite"></div>
+      <section id="retBox" class="ret-box" hidden></section>
+      <div id="quickSlotBox" class="quick-slot-box hidden-field" aria-live="polite"></div>
+      <div id="productGuides" class="guides"></div>
       <div class="wizard-nav">
         <div id="wizardProgress2" class="wizard-progress">2 / 4</div>
         <div class="wizard-actions">
@@ -267,9 +257,9 @@
       <div class="calendar-stage">
         <div class="calendar-main">
           <div class="calendar-toolbar">
-            <button type="button" id="prevMonthBtn" class="ghost-btn">이전 달</button>
+            <button type="button" id="prevMonthBtn" class="month-btn" aria-label="이전 달"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4.5 7.500 12l7.500 7.500"/></svg></button>
             <strong id="monthLabel">-</strong>
-            <button type="button" id="nextMonthBtn" class="ghost-btn">다음 달</button>
+            <button type="button" id="nextMonthBtn" class="month-btn" aria-label="다음 달"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4.500 7.500 7.500L9 19.500"/></svg></button>
           </div>
           <div id="calendarWeekdays" class="calendar-weekdays"></div>
           <div id="calendarGrid" class="calendar-grid empty-state">상품 선택 후 달력을 불러옵니다.</div>
@@ -286,6 +276,7 @@
           <div id="slotGrid" class="slot-grid empty-state">아직 선택된 날짜가 없습니다.</div>
         </aside>
       </div>
+      <section id="planBox" class="plan-box" aria-live="polite"></section>
       <div class="wizard-nav">
         <div id="wizardProgress3" class="wizard-progress">3 / 4</div>
         <div class="wizard-actions">
@@ -301,69 +292,23 @@
         <h2 id="step5Title">4. 예약 정보</h2>
         <p id="formHelp">기본 예약 정보를 입력한 뒤 제출합니다.</p>
       </div>
-      <div id="reviewBox" class="detail-box empty-state">상품, 날짜, 시간이 선택되면 예약 요약이 표시됩니다.</div>
       <form id="bookingForm" class="booking-form" novalidate>
-        <div class="form-section-intro">
-          <div id="requiredInfoLabel" class="form-section-label">필수 예약 정보</div>
-          <p id="requiredInfoCopy" class="form-section-copy">이름, 연락처, 이메일만 먼저 입력하시면 예약을 계속 진행할 수 있습니다.</p>
-        </div>
         <label>
           <span id="nameLabel">이름</span>
           <input name="name" autocomplete="name" aria-describedby="nameWarn" required>
-          <small id="nameWarn" class="muted-copy" role="alert" style="display:none;margin-top:4px;color:#b45309;font-size:13px;font-weight:600;"></small>
+          <small id="nameWarn" class="muted-copy" role="alert" style="display:none"></small>
         </label>
         <label>
           <span id="phoneLabel">연락처</span>
-          <input name="phone" autocomplete="tel" required>
+          <input name="phone" autocomplete="tel" aria-labelledby="phoneLabel" required>
         </label>
         <label>
           <span id="emailLabel">이메일</span>
           <input name="email" type="email" autocomplete="email" required>
-          <small id="emailGmailHint" class="muted-copy" style="display:block;margin-top:4px;color:#64748b;font-size:12px;">사진 전달은 Google Drive 링크로 이루어지므로 <b>Gmail 주소</b>를 권장드립니다.</small>
-          <small id="emailGmailWarn" class="muted-copy" style="display:none;margin-top:4px;color:#b45309;font-size:12px;font-weight:600;">Gmail이 아니면 Drive 링크 수신에 문제가 생길 수 있습니다. 가능하면 Gmail 주소를 사용해 주세요.</small>
+          <small id="emailGmailHint" class="muted-copy">사진 전달은 Google Drive 링크로 이루어지므로 <b>Gmail 주소</b>를 권장드립니다.</small>
+          <small id="emailGmailWarn" class="muted-copy" style="display:none">Gmail이 아니면 Drive 링크 수신에 문제가 생길 수 있습니다. 가능하면 Gmail 주소를 사용해 주세요.</small>
         </label>
         <div id="returnNotice" class="detail-box hidden-field"></div>
-        <div class="form-section-intro optional-section-intro">
-          <div id="optionalInfoLabel" class="form-section-label">선택 입력</div>
-          <p id="optionalInfoCopy" class="form-section-copy">송장, 추가 요청, 세부 정보는 필요한 경우에만 적어 주세요.</p>
-        </div>
-        <label id="addressField">
-          <span id="addressLabel">주소 (인보이스용, 선택)</span>
-          <input name="address" autocomplete="street-address" placeholder="인보이스가 필요한 경우만 입력해 주세요">
-        </label>
-        <label id="businessInvoiceToggleRow" class="checkbox-row consent-row">
-          <input type="checkbox" name="businessInvoiceNeeded">
-          <span>
-            <b id="businessInvoiceLabel">사업자용 인보이스 필요</b>
-            <small id="businessInvoiceSub" class="consent-sub">기업/프리랜서/기관 명의의 송장이 필요한 경우에만 체크해 주세요.</small>
-          </span>
-        </label>
-        <div id="businessInvoiceFields" class="detail-box hidden-field">
-          <div id="businessInvoiceFieldsTitle" class="detail-title">기업 송장 정보</div>
-          <p id="businessInvoiceFieldsCopy" class="detail-copy">기존 예약 정보는 그대로 두고, 송장 발행에 필요한 정보만 추가로 입력합니다.</p>
-          <div class="invoice-fields-grid">
-            <label>
-              <span id="businessCompanyNameLabel">사업자명 / 회사명</span>
-              <input name="businessCompanyName" autocomplete="organization">
-            </label>
-            <label>
-              <span id="businessInvoiceEmailLabel">송장 수신 이메일</span>
-              <input name="businessInvoiceEmail" type="email" autocomplete="email">
-            </label>
-            <label class="invoice-field-full">
-              <span id="businessCompanyAddressLabel">사업자 주소</span>
-              <textarea name="businessCompanyAddress" rows="3" autocomplete="street-address"></textarea>
-            </label>
-            <label>
-              <span id="businessVatIdLabel">USt-IdNr. / VAT ID</span>
-              <input name="businessVatId" autocomplete="off">
-            </label>
-            <label>
-              <span id="businessInvoiceRefLabel">주문번호 / 참조번호</span>
-              <input name="businessInvoiceRef" autocomplete="off">
-            </label>
-          </div>
-        </div>
         <label id="payerNameField" class="hidden-field">
           <span id="payerNameLabel">입금자명 (계좌이체 시)</span>
           <input name="payerName" autocomplete="off" placeholder="예약금 입금 시 사용할 예금주명을 적어 주세요">
@@ -380,8 +325,47 @@
           <span id="memoLabel">요청사항</span>
           <textarea name="memo" rows="4"></textarea>
         </label>
-        <div id="gutscheinBox" class="gutschein-box">
-          <div id="gutscheinTitle" class="gutschein-title">🎁 상품권 / Gutschein</div>
+        <details id="extrasBox" class="fold extras">
+          <summary id="extrasSummary"></summary>
+          <label id="addressField">
+          <span id="addressLabel">주소 (인보이스용, 선택)</span>
+          <input name="address" autocomplete="street-address" placeholder="인보이스가 필요한 경우만 입력해 주세요">
+        </label>
+          <label id="businessInvoiceToggleRow" class="checkbox-row consent-row">
+          <input type="checkbox" name="businessInvoiceNeeded">
+          <span>
+            <b id="businessInvoiceLabel">사업자용 인보이스 필요</b>
+            <small id="businessInvoiceSub" class="consent-sub">회사, 프리랜서, 기관 이름으로 인보이스가 필요하실 때만 체크해 주세요.</small>
+          </span>
+        </label>
+        <div id="businessInvoiceFields" class="detail-box hidden-field">
+          <div id="businessInvoiceFieldsTitle" class="detail-title">인보이스 정보</div>
+          <p id="businessInvoiceFieldsCopy" class="detail-copy">인보이스에 들어갈 내용을 적어 주세요.</p>
+          <div class="invoice-fields-grid">
+            <label>
+              <span id="businessCompanyNameLabel">사업자명 / 회사명</span>
+              <input name="businessCompanyName" autocomplete="organization">
+            </label>
+            <label>
+              <span id="businessInvoiceEmailLabel">인보이스 받을 이메일</span>
+              <input name="businessInvoiceEmail" type="email" autocomplete="email">
+            </label>
+            <label class="invoice-field-full">
+              <span id="businessCompanyAddressLabel">사업자 주소</span>
+              <textarea name="businessCompanyAddress" rows="3" autocomplete="street-address"></textarea>
+            </label>
+            <label>
+              <span id="businessVatIdLabel">USt-IdNr. / VAT ID</span>
+              <input name="businessVatId" autocomplete="off">
+            </label>
+            <label>
+              <span id="businessInvoiceRefLabel">주문번호 / 참조번호</span>
+              <input name="businessInvoiceRef" autocomplete="off">
+            </label>
+          </div>
+        </div>
+          <div id="gutscheinBox" class="gutschein-box">
+          <div id="gutscheinTitle" class="gutschein-title">상품권 / Gutschein</div>
           <p id="gutscheinCopy" class="gutschein-copy">Studio mean 상품권(Gutschein)이 있다면 코드를 입력하고 적용해 주세요.</p>
           <div class="gutschein-input-row">
             <input id="gutscheinCodeInput" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="예: SM-XXXXXX">
@@ -389,6 +373,7 @@
           </div>
           <div id="gutscheinResult" class="gutschein-result" hidden></div>
         </div>
+        </details>
         <div id="consentBox" class="consent-box">
           <div id="consentTitle" class="consent-title">표준 촬영 계약서 및 예약 조건 / Standard-Fotovertrag und Buchungsbedingungen</div>
           <p id="consentCopy" class="consent-copy">예약을 완료하기 전 아래 표준 촬영 계약 조건을 확인해 주세요. 본 조건은 예약 시 선택 또는 입력한 촬영 상품, 일정, 장소, 비용, 납품 방식 및 별도 합의사항과 함께 적용됩니다. Bitte prüfen Sie vor Abschluss der Buchung die folgenden Standard-Vertragsbedingungen. Diese Bedingungen gelten zusammen mit dem bei der Buchung ausgewählten oder eingegebenen Shooting-Paket, Termin, Ort, Preis, Lieferart und gesonderten Vereinbarungen.</p>
@@ -432,6 +417,13 @@
                 <small id="gdprSub" class="consent-sub">Ich stimme zu, dass personenbezogene Daten zur Buchung, Zahlung, Durchführung des Shootings und Dateiübermittlung verarbeitet werden.</small>
               </span>
             </label>
+            <div id="reshootingField" class="hidden-field detail-box">
+          <div id="reshootingTitle" class="detail-title">재촬영 약관 동의</div>
+          <label class="checkbox-row consent-row">
+            <input type="checkbox" id="reshootingConsent">
+            <span id="reshootingText">촬영 당일 아이의 컨디션 이슈가 있으면 재촬영 정책에 동의합니다.</span>
+          </label>
+        </div>
           </div>
           <div id="earlyStartGroup" class="consent-group consent-group-required" hidden>
             <div id="earlyStartGroupLabel" class="consent-group-label"></div>
@@ -456,6 +448,10 @@
             <p id="prizeConsentNote" class="prize-consent-note" role="status" hidden></p>
           </div>
         </div>
+        <section class="order">
+          <h3 id="orderTitle"></h3>
+          <div id="reviewBox"></div>
+        </section>
         <input type="text" name="website" class="honeypot" tabindex="-1" autocomplete="off">
         <div class="wizard-nav form-nav">
           <div id="wizardProgress5" class="wizard-progress">4 / 4</div>
@@ -467,51 +463,28 @@
         </div>
       </form>
     </section>
-    <section id="voucherPromoStrip" aria-label="Gift voucher" style="margin:22px auto 0;padding:16px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;background:var(--accent-soft);border:1px solid var(--line);border-radius:14px;">
-      <span aria-hidden="true" style="font-size:1.5rem;line-height:1;">🎁</span>
-      <div style="flex:1;min-width:200px;">
-        <strong id="voucherPromoTitle2" style="display:block;font-size:.98rem;color:var(--text);margin-bottom:2px;"></strong>
-        <span id="voucherPromoBody2" style="font-size:.86rem;color:var(--muted);line-height:1.5;"></span>
-      </div>
-      <a id="voucherPromoCta2" class="ghost-btn" href="mailto:studio.mean.de@gmail.com?subject=Gift%20Voucher%20%2F%20%EA%B8%B0%ED%94%84%ED%8A%B8%20%EB%B0%94%EC%9A%B0%EC%B2%98%20%EB%AC%B8%EC%9D%98" style="white-space:nowrap;"></a>
-    </section>
+    </div>
   </main>
+  <div id="bar" class="bar" hidden>
+    <div class="bar-in">
+      <div class="bar-text"><p class="bar-main"><b id="barName"></b><span id="barPrice"></span></p><p id="barSub" class="bar-sub" aria-live="polite"></p></div>
+      <button type="button" id="barGo" class="btn"></button>
+    </div>
+  </div>
   <footer class="site-footer" aria-label="Studio information and legal notice">
-    <div class="site-footer-inner">
-      <div class="site-footer-top">
-        <div>
-          <div class="site-footer-eyebrow">Studio mean</div>
-          <h2 class="site-footer-title">Fotostudio in Oberursel</h2>
-          <p class="site-footer-copy">Passbilder, Portraits, Familien- und Studiofotografie sowie Videoaufnahmen in Oberursel und Frankfurt am Main.</p>
-        </div>
-        <nav class="site-footer-links" aria-label="Legal links">
-          <a href="./impressum/">Impressum</a>
-          <a href="./datenschutz/">Datenschutz</a>
-          <a href="./widerruf/" class="footer-withdraw">Vertrag widerrufen</a>
-          <a href="https://maps.app.goo.gl/pVtCh1R4WWGUMfD67?g_st=com.google.maps.preview.copy" target="_blank" rel="noreferrer">Anfahrt</a>
-        </nav>
-      </div>
-      <div class="site-footer-grid">
-        <section class="site-footer-block">
-          <div class="site-footer-label">Verantwortlich</div>
-          <div class="site-footer-text">Taewoong Min<br>Studio mean</div>
-        </section>
-        <section class="site-footer-block">
-          <div class="site-footer-label">Adresse</div>
-          <div class="site-footer-text">Holzweg-passage 3<br>61440 Oberursel<br>Deutschland</div>
-        </section>
-        <section class="site-footer-block">
-          <div class="site-footer-label">Kontakt</div>
-          <div class="site-footer-text"><a href="tel:+4917660939400">+49 176 6093 9400</a><br><a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a></div>
-        </section>
-        <section class="site-footer-block">
-          <div class="site-footer-label">Steuerdaten</div>
-          <div class="site-footer-text">USt-IdNr. DE440009941<br>Steuernummer 003 846 66574</div>
-        </section>
-      </div>
+    <div class="site-footer-in">
+      <p id="footCopy" class="site-footer-copy"></p>
+      <nav class="site-footer-links" aria-label="Legal links">
+        <a href="./impressum/">Impressum</a>
+        <a href="./datenschutz/">Datenschutz</a>
+        <a href="./widerruf/" class="footer-withdraw">Vertrag widerrufen</a>
+        <a id="footWay" href="https://maps.app.goo.gl/pVtCh1R4WWGUMfD67?g_st=com.google.maps.preview.copy" target="_blank" rel="noreferrer">Anfahrt</a>
+      </nav>
+      <address>Studio mean, Taewoong Min<br>Holzweg-Passage 3, 61440 Oberursel (Taunus)<br><a href="tel:+4917660939400">+49 176 6093 9400</a><br><a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a></address>
+      <p class="site-footer-tax">USt-IdNr. DE440009941<br>Steuernummer 003 846 66574</p>
     </div>
   </footer>
   <script src="./widerruf/widerruf-text.js?v=988727a276"></script>
-  <script src="./booking.min.js?v=46dc17325e"></script>
+  <script src="./booking.min.js?v=3c670818f7"></script>
 </body>
 </html>

@@ -46,7 +46,7 @@ export const PRINT_TIERS = {
     },
     character: {
       ko: '은은한 반광. 윤곽이 또렷하고 색이 생생하게 올라옵니다.',
-      en: 'A soft semi-gloss. Edges stay crisp, colours come up bright and alive.',
+      en: 'A soft semi-gloss. Edges stay crisp, colors come up bright and alive.',
       de: 'Feiner Seidenglanz. Klare Zeichnung, lebendige, frische Farben.'
     },
     bestFor: {
@@ -75,12 +75,12 @@ export const PRINT_TIERS = {
     },
     paperSpec: {
       ko: '매트한 파이버 질감의 파인아트지 (10×15 내추럴 화이트 · A4/A3/A3+ 웜 화이트)',
-      en: 'Matte fibre art paper (10×15 natural white · A4/A3/A3+ warm white)',
+      en: 'Matte fiber art paper (10×15 natural white · A4/A3/A3+ warm white)',
       de: 'Mattes FineArt-Papier (10×15 naturweiß · A4/A3/A3+ warmweiß)'
     },
     character: {
       ko: '매트한 파이버 질감. 빛 반사가 적고, 색이 종이 안쪽으로 가라앉듯 깊어집니다. 표백한 흰색이 아니라 종이 본래의 내추럴 화이트·웜 화이트 톤이라, 색이 차분하게 앉습니다.',
-      en: 'A matte fibre surface. Very little reflection; colours settle deep into the paper. Not a bleached white but the paper’s own natural and warm white, so the tone stays calm.',
+      en: 'A matte fiber surface. Very little reflection; colors settle deep into the paper. Not a bleached white but the paper’s own natural and warm white, so the tone stays calm.',
       de: 'Matte Faserstruktur. Kaum Reflexionen — die Farben sinken ruhig ins Papier. Kein gebleichtes Weiß, sondern das natürliche Naturweiß bzw. Warmweiß des Papiers — der Ton bleibt zurückhaltend.'
     },
     bestFor: {
@@ -90,12 +90,12 @@ export const PRINT_TIERS = {
     },
     paper: {
       ko: '매트 파이버 질감의 파인아트지 · 빛 반사가 적음',
-      en: 'Matte fibre art paper · very little reflection',
+      en: 'Matte fiber art paper · very little reflection',
       de: 'Mattes FineArt-Papier · kaum Reflexionen'
     },
     texture: {
       ko: '매트한 파이버 질감, 오래 두고 보는 종이',
-      en: 'Matte fibre surface, made for the wall',
+      en: 'Matte fiber surface, made for the wall',
       de: 'Matte Faserstruktur — für die Wand gemacht'
     }
   },
@@ -175,8 +175,8 @@ export const PRINT_METHOD_POINTS = {
     title: 'How we print',
     points: [
       {
-        head: 'The colours we edited',
-        body: 'Before printing, we check the colour profile of the edited file and match it to our printer profile.'
+        head: 'The colors we edited',
+        body: 'Before printing, we check the color profile of the edited file and match it to our printer profile.'
       },
       {
         head: 'We check the crop before we print',
@@ -184,7 +184,7 @@ export const PRINT_METHOD_POINTS = {
       },
       {
         head: 'The paper',
-        body: 'Signature uses professional semi-gloss photo paper — the same paper in both 10×15 and A4. Fine Art uses a matte fibre art paper. The two differ in surface and colour, so choose by where the print will live.'
+        body: 'Signature uses professional semi-gloss photo paper — the same paper in both 10×15 and A4. Fine Art uses a matte fiber art paper. The two differ in surface and color, so choose by where the print will live.'
       },
       {
         head: 'Checked by hand, one print at a time',
@@ -232,7 +232,7 @@ export const PRINT_MICROCOPY = {
   // 셀렉: 출력 선택 상단 한 줄
   selectIntro: {
     ko: '보정한 색 그대로, 스튜디오에서 인화합니다.',
-    en: 'Printed in the studio, in the colours we edited.',
+    en: 'Printed in the studio, in the colors we edited.',
     de: 'Im Studio gedruckt, in den bearbeiteten Farben.'
   },
   // 셀렉 Step 3 안내 문장

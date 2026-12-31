@@ -12,7 +12,7 @@
     "build:portfolio": "esbuild portfolio/portfolio.js --bundle --minify --drop:console --target=es2020 --outfile=portfolio/portfolio.min.js",
     "build:tfp": "esbuild booking/portfolio/portfolio.js --bundle --minify --drop:console --target=es2020 --outfile=booking/portfolio/portfolio.min.js",
     "build:promo": "esbuild booking/promo/promo.js --bundle --minify --drop:console --target=es2020 --outfile=booking/promo/promo.min.js",
-    "build:css:booking": "esbuild booking/booking.css --bundle --minify --outfile=booking/booking.min.css",
+    "build:css:booking": "esbuild booking/booking.css --bundle --minify '--external:font/*' --outfile=booking/booking.min.css",
     "build:css:gutschein": "esbuild booking/gutschein/gutschein.css --bundle --minify --outfile=booking/gutschein/gutschein.min.css",
     "build:css:walkin": "esbuild booking/walkin/walkin.css --bundle --minify --outfile=booking/walkin/walkin.min.css",
     "build:css:consultation": "esbuild booking/consultation/consultation.css --bundle --minify --outfile=booking/consultation/consultation.min.css",

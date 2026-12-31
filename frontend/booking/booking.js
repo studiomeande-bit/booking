@@ -1,8 +1,9 @@
 import { buildGutscheinReleaseUrl, checkPrizeCode, fetchCalendarBatch, fetchInitData, fetchQuote, fetchReturnEligibility, fetchSlots, fetchSlotsMonth, holdGutschein, joinWaitlist, lookupAddress, lookupContact, pingPartnerClick, pingSiteEvent, submitBooking } from '../shared/api-booking.js';
-import { getProductDeliveryLines, getProductIncludedPrintQuota, productHasFixedDeliverySpec } from '../shared/product-delivery.js';
+import { getProductDeliveryLines, getProductDeliverySpec, getProductIncludedPrintQuota, productHasFixedDeliverySpec } from '../shared/product-delivery.js';
 import { groupPrintCatalogByGrade, printCatalogGradeLabel, printCatalogName } from '../shared/print-catalog.js';
 import { PRINT_METHOD_POINTS, PRINT_TIERS, getPrintMicrocopy, getPrintTier } from '../shared/print-tier-copy.js';
 import { createRequestId, escapeHtml, formatMonthLabel, isPersonName, NAME_RULE_TEXT, pad2 } from '../shared/utils.js';
+import { bgPhoto, kitHtml, LOOK, pen, planHtml, showMonth, syncRetouch, syncWall, thumbs, tilePicture, trackSteps, travel, watchChoices, watchWall } from './wall.js';
 
 const LANG_STORAGE_KEY = 'studio-mean-lang';
 const SUPPORTED_LANGS = new Set(['ko', 'en', 'de']);
@@ -239,12 +240,12 @@ function getWeddingCopy() {
 }
 
 const COUNTRY_OPTIONS = [
-  { code: 'KR', flag: '🇰🇷', label: { ko: '한국', en: 'Korea', de: 'Korea' } },
-  { code: 'DE', flag: '🇩🇪', label: { ko: '독일', en: 'Germany', de: 'Deutschland' } },
-  { code: 'JP', flag: '🇯🇵', label: { ko: '일본', en: 'Japan', de: 'Japan' } },
-  { code: 'CN', flag: '🇨🇳', label: { ko: '중국', en: 'China', de: 'China' } },
-  { code: 'US', flag: '🇺🇸', label: { ko: '미국', en: 'USA', de: 'USA' } },
-  { code: 'OTHER', flag: '🌐', label: { ko: '기타', en: 'Other', de: 'Andere' } }
+  { code: 'KR', label: { ko: '한국', en: 'Korea', de: 'Korea' } },
+  { code: 'DE', label: { ko: '독일', en: 'Germany', de: 'Deutschland' } },
+  { code: 'JP', label: { ko: '일본', en: 'Japan', de: 'Japan' } },
+  { code: 'CN', label: { ko: '중국', en: 'China', de: 'China' } },
+  { code: 'US', label: { ko: '미국', en: 'USA', de: 'USA' } },
+  { code: 'OTHER', label: { ko: '기타', en: 'Other', de: 'Andere' } }
 ];
 
 const GROUP_META = {
@@ -264,8 +265,8 @@ const GROUP_META = {
     productFilter: (product) => isColorProfile(product),
     label: { ko: '컬러프로필', en: 'Color Profile', de: 'Farbporträt' },
     sub: {
-      ko: '이력서·자격증·학교 제출용 컬러 증명사진 — 현장에서 바로 받아 가요',
-      en: 'Colour ID-style portrait for CVs, certificates and school — take it home the same visit',
+      ko: '이력서·자격증·학교 제출용 컬러 증명사진: 현장에서 바로 받아 가요',
+      en: 'Colour ID-style portrait for CVs, certificates and school. Take it home the same visit',
       de: 'Porträt mit Farbhintergrund für Lebenslauf, Zertifikate und Schule – direkt vor Ort zum Mitnehmen'
     }
   },
@@ -273,8 +274,8 @@ const GROUP_META = {
     productFilter: (product) => !isColorProfile(product),
     label: { ko: '프로필', en: 'Profile', de: 'Profil' },
     sub: {
-      ko: '개인 프로필, 키즈, 시니어 — 한 사람이 주인공',
-      en: 'Personal profile, kids, seniors — one person in focus',
+      ko: '개인 프로필, 키즈, 시니어: 한 사람이 주인공',
+      en: 'Personal profile, kids, seniors. One person in focus',
       de: 'Persönliches Profil, Kinder, Senioren – eine Person im Mittelpunkt'
     }
   },
@@ -293,8 +294,8 @@ const GROUP_META = {
       de: 'Baby allein, Geschwister zubuchbar. Familienfotos im Studio-Shooting.'
     },
     subNext: {
-      ko: '아기 단독 · 가족과 함께(3인 기준) — 상차림·아기 한복 무료',
-      en: 'Baby alone or with the family (3 people) — table setup & baby hanbok included',
+      ko: '아기 단독 · 가족과 함께(3인 기준): 상차림·아기 한복 무료',
+      en: 'Baby alone or with the family (3 people). Table setup & baby hanbok included',
       de: 'Baby allein oder mit Familie (3 Personen) – Tischaufbau & Baby-Hanbok inklusive'
     }
   },
@@ -302,13 +303,13 @@ const GROUP_META = {
     productFilter: (product) => product.id !== SIBLING_SESSION_PRODUCT_ID && !isBabyLineProduct(product),
     label: { ko: '스튜디오', en: 'Studio', de: 'Studio' },
     sub: {
-      ko: '가족, 커플, 그룹 — 2명 이상 함께 (백일·돌 가족사진은 상차림 무료)',
-      en: 'Family, couple, group — two or more people together (free table setup for 100-day / 1st birthday)',
+      ko: '가족, 커플, 그룹: 2명 이상 함께 (백일·돌 가족사진은 상차림 무료)',
+      en: 'Family, couple, group. Two or more people together (free table setup for 100-day / 1st birthday)',
       de: 'Familie, Paar, Gruppe – ab zwei Personen (Tischdeko zum 100. Tag / 1. Geburtstag gratis)'
     },
     subNext: {
-      ko: '가족, 커플, 그룹 — 2명 이상 함께 (백일·돌은 "백일 · 돌"에서 예약해 주세요)',
-      en: 'Family, couple, group — two or more people together (for 100-day / 1st birthday, see "100 Days & 1st Birthday")',
+      ko: '가족, 커플, 그룹: 2명 이상 함께 (백일·돌은 "백일 · 돌"에서 예약해 주세요)',
+      en: 'Family, couple, group. Two or more people together (for 100-day / 1st birthday, see "100 Days & 1st Birthday")',
       de: 'Familie, Paar, Gruppe – ab zwei Personen (100. Tag / 1. Geburtstag bitte unter „100 Tage & 1. Geburtstag")'
     }
   },
@@ -344,9 +345,9 @@ const GROUP_META = {
     realGroup: 'biz',
     label: { ko: '웨딩 · 가족 행사', en: 'Wedding & Family Events', de: 'Hochzeit & Familienfeiern' },
     sub: {
-      ko: '결혼식(암트) 당일, 피로연·파티, 돌잔치 — 행사 현장을 촬영합니다.',
-      en: 'Civil wedding day, reception or party, first-birthday (dol) — we cover your event as it happens.',
-      de: 'Standesamtliche Trauung, Empfang oder Party, Familienfeiern — wir begleiten Ihr Fest vor Ort.'
+      ko: '결혼식(암트) 당일, 피로연·파티, 돌잔치: 행사 현장을 촬영합니다.',
+      en: 'Civil wedding day, reception or party, first-birthday (dol). We cover your event as it happens.',
+      de: 'Standesamtliche Trauung, Empfang oder Party, Familienfeiern. Wir begleiten Ihr Fest vor Ort.'
     }
   },
   b2b: {
@@ -354,9 +355,9 @@ const GROUP_META = {
     consultOnly: true,
     label: { ko: '기업 · 단체 촬영 (B2B)', en: 'Business & Corporate (B2B)', de: 'Business & Firmen (B2B)' },
     sub: {
-      ko: '기업 행사, 공연·전시, 출장 촬영(임직원 프로필·공간·제품) — 상담 후 맞춤 견적을 드립니다.',
-      en: 'Corporate events, performances & exhibitions, on-site shoots (staff portraits, spaces, products) — custom quote after a short consultation.',
-      de: 'Firmenevents, Auftritte & Ausstellungen, Vor-Ort-Shootings (Mitarbeiterporträts, Räume, Produkte) — individuelles Angebot nach kurzer Beratung.'
+      ko: '기업 행사, 공연·전시, 출장 촬영(임직원 프로필·공간·제품): 상담 후 맞춤 견적을 드립니다.',
+      en: 'Corporate events, performances & exhibitions, on-site shoots (staff portraits, spaces, products). Custom quote after a short consultation.',
+      de: 'Firmenevents, Auftritte & Ausstellungen, Vor-Ort-Shootings (Mitarbeiterporträts, Räume, Produkte). Individuelles Angebot nach kurzer Beratung.'
     }
   }
 };
@@ -380,45 +381,6 @@ const COLOR_PROFILE_PRODUCT_ID = 'cp';
 function isColorProfile(product = state.selectedProduct) {
   return product?.id === COLOR_PROFILE_PRODUCT_ID;
 }
-const GROUP_QUICK_FACTS = {
-  pass: {
-    delivery: { ko: '당일 전달', en: 'Same day', de: 'Am selben Tag' },
-    place: { ko: '오버우어젤 스튜디오', en: 'Studio in Oberursel', de: 'Studio in Oberursel' }
-  },
-  cp: {
-    delivery: { ko: '현장에서 바로 수령', en: 'Take it home the same visit', de: 'Direkt vor Ort zum Mitnehmen' },
-    place: { ko: '오버우어젤 스튜디오', en: 'Studio in Oberursel', de: 'Studio in Oberursel' }
-  },
-  prof: {
-    delivery: { ko: '원본 1주 이내 · 셀렉 후 2~3주', en: 'Originals within 1 week · finals 2–3 weeks after selection', de: 'Originale innerhalb 1 Woche · finale Bilder 2–3 Wochen nach Rückmeldung' },
-    place: { ko: '오버우어젤 스튜디오', en: 'Studio in Oberursel', de: 'Studio in Oberursel' }
-  },
-  stud: {
-    delivery: { ko: '원본 1주 이내 · 셀렉 후 2~3주', en: 'Originals within 1 week · finals 2–3 weeks after selection', de: 'Originale innerhalb 1 Woche · finale Bilder 2–3 Wochen nach Rückmeldung' },
-    place: { ko: '오버우어젤 스튜디오', en: 'Studio in Oberursel', de: 'Studio in Oberursel' }
-  },
-  snap: {
-    delivery: { ko: '원본 1주 이내 · 셀렉 후 2~3주', en: 'Originals within 1 week · finals 2–3 weeks after selection', de: 'Originale innerhalb 1 Woche · finale Bilder 2–3 Wochen nach Rückmeldung' },
-    place: { ko: '스튜디오 기준 30km 무료 · 이후 지역별 출장비', en: 'Free within 30 km of the studio · zone fee beyond', de: 'Bis 30 km ab Studio kostenlos · danach Zonenpauschale' }
-  },
-  wed: {
-    delivery: { ko: '원본 1주 이내 · 셀렉 후 2~3주', en: 'Originals within 1 week · finals 2–3 weeks after selection', de: 'Originale innerhalb 1 Woche · finale Bilder 2–3 Wochen nach Rückmeldung' },
-    place: { ko: '스튜디오 기준 30km 무료 · 이후 지역별 출장비', en: 'Free within 30 km of the studio · zone fee beyond', de: 'Bis 30 km ab Studio kostenlos · danach Zonenpauschale' }
-  },
-  biz: {
-    delivery: { ko: '납품 일정 별도 협의', en: 'Delivery by agreement', de: 'Lieferung nach Absprache' },
-    place: { ko: '출장 / 현장 진행', en: 'On location', de: 'Vor Ort' }
-  },
-  famevt: {
-    delivery: { ko: '납품 일정 협의', en: 'Delivery by agreement', de: 'Lieferung nach Absprache' },
-    place: { ko: '행사 장소로 출장', en: 'At your venue', de: 'An Ihrem Veranstaltungsort' }
-  },
-  b2b: {
-    delivery: { ko: '1–2 영업일 내 맞춤 견적', en: 'Custom quote within 1–2 business days', de: 'Angebot innerhalb von 1–2 Werktagen' },
-    place: { ko: '출장 / 현장 진행', en: 'On location', de: 'Vor Ort' }
-  }
-};
-
 const EVENT_PRODUCT_CATEGORIES = [
   {
     key: 'civil',
@@ -436,7 +398,7 @@ const EVENT_PRODUCT_CATEGORIES = [
     key: 'family',
     track: 'famevt',
     title: { ko: '돌잔치 / 가족 파티', en: 'First birthday & family party', de: 'Dol & Familienfeier' },
-    sub: { ko: '돌잔치, 생일, 가족 모임 — 가족이 주인공인 파티를 촬영합니다.', en: 'First birthdays (dol), birthdays and family gatherings.', de: 'Erster Geburtstag (Dol), Geburtstage und Familienfeiern.' }
+    sub: { ko: '돌잔치, 생일, 가족 모임을 찍습니다.', en: 'First birthdays (dol), birthdays and family gatherings.', de: 'Erster Geburtstag (Dol), Geburtstage und Familienfeiern.' }
   },
   {
     key: 'private',
@@ -495,7 +457,7 @@ const EVENT_PRODUCT_CATEGORY_OVERRIDES = {
     evp: {
       title: { ko: '가족 파티 사진 (맞춤 상담)', en: 'Family party photo (custom)', de: 'Familienfeier Foto (individuell)' },
       kicker: { ko: '2시간 초과 · 대규모', en: 'Longer or larger events', de: 'Längere / größere Feiern' },
-      summary: { ko: '2시간이 넘거나 인원·장소가 큰 파티는 내용을 보고 견적을 드립니다.', en: 'For parties longer than 2 hours or with many guests — we quote after checking the details.', de: 'Für längere Feiern oder viele Gäste — Angebot nach Absprache.' }
+      summary: { ko: '2시간이 넘거나 인원·장소가 큰 파티는 내용을 보고 견적을 드립니다.', en: 'For parties longer than 2 hours or with many guests. We quote after checking the details.', de: 'Für längere Feiern oder viele Gäste. Angebot nach Absprache.' }
     },
     evv: {
       title: { ko: '가족 파티 영상 (맞춤 상담)', en: 'Family party video (custom)', de: 'Familienfeier Video (individuell)' },
@@ -609,26 +571,26 @@ const EVENT_PRODUCT_CARD_META = {
 const OPTION_META = {
   dog: {
     groups: ['stud', 'snap'],
-    label: { ko: '반려동물 (+€15)', en: 'Pet (+€15)', de: 'Haustier (+€15)' }
+    label: { ko: '반려동물 (+€15)', en: 'Pet (+€15)', de: 'Haustier (+15 €)' }
   },
   bg: {
     groups: ['prof', 'stud'],
-    label: { ko: '배경 추가 (+€20)', en: 'Extra background (+€20)', de: 'Zusätzlicher Hintergrund (+€20)' }
+    label: { ko: '배경 추가 (+€20)', en: 'Extra background (+€20)', de: 'Zusätzlicher Hintergrund (+20 €)' }
   },
   outfit: {
     groups: ['prof', 'stud', 'snap'],
-    label: { ko: '의상 추가 (+€20)', en: 'Extra outfit (+€20)', de: 'Extra Outfit (+€20)' }
+    label: { ko: '의상 추가 (+€20)', en: 'Extra outfit (+€20)', de: 'Extra Outfit (+20 €)' }
   },
   /* 프리웨딩 영상(2026-12-09) — 3분 하이라이트 +€300, Plus·Premium. 2026 예약 Premium 은 영상 포함이라 안 판다(서버 getWeddingVideoOptionFee_). */
   video: {
     groups: ['wed'],
-    label: { ko: '🎬 3분 하이라이트 영상 (+€300)', en: '🎬 3-min highlight video (+€300)', de: '🎬 3-Min.-Highlight-Video (+€300)' }
+    label: { ko: '3분 하이라이트 영상 (+€300)', en: '3-min highlight video (+€300)', de: '3-Min.-Highlight-Video (+300 €)' }
   },
   /* 급행(2026-09-29) — 요금은 상품마다 다르다(상품가 × expressRate%). 라벨의 금액은 optionLabelFor 가 붙인다.
      서버 calculateQuote_ 가 정본이고, 판매 대상이 아니면 서버가 키를 지운다. */
   express: {
     groups: ['prof', 'stud', 'snap', 'wed'],
-    label: { ko: '⚡ 급행 — 원본 3일·보정 3일', en: '⚡ Express — originals & retouch in 3 days each', de: '⚡ Express — Originale & Retusche je in 3 Tagen' }
+    label: { ko: '급행: 원본 3일, 보정 3일', en: 'Express: originals in 3 days, retouching in 3 days', de: 'Express: Originale in 3 Tagen, Retusche in 3 Tagen' }
   }
 };
 
@@ -658,35 +620,13 @@ function getExpressFee(item) {
   if (!(rate > 0)) return 0;
   return roundCurrency(p * rate / 100);
 }
-function ymdLabel(ymd) {
-  const m = String(ymd || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!m) return '';
-  const wd = new Date(`${ymd}T12:00:00Z`).getUTCDay();
-  const W = { ko: ['일', '월', '화', '수', '목', '금', '토'], en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], de: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'] };
-  if (state.lang === 'de') return `${W.de[wd]}, ${m[3]}.${m[2]}.`;
-  if (state.lang === 'en') return `${W.en[wd]} ${Number(m[3])}/${Number(m[2])}`;
-  return `${Number(m[2])}월 ${Number(m[3])}일(${W.ko[wd]})`;
-}
-function formatDeliveryEstimate(est) {
-  if (!est || !est.originalBy) return '';
-  const o = ymdLabel(est.originalBy);
-  if (est.express) {
-    const r = ymdLabel(est.retouchBy);
-    return state.lang === 'en' ? `⚡ Originals by ${o} · retouched within 3 days of your selection (e.g. by ${r})`
-      : state.lang === 'de' ? `⚡ Originale bis ${o} · Retusche innerhalb von 3 Tagen nach Auswahl (z. B. bis ${r})`
-        : `⚡ 원본 ${o}까지 · 보정본은 셀렉 후 3일 안에(예: ${r}까지)`;
-  }
-  const a = ymdLabel(est.retouchFrom), b = ymdLabel(est.retouchTo);
-  return state.lang === 'en' ? `Originals by ${o} · retouched 2–3 weeks after your selection (e.g. ${a}–${b})`
-    : state.lang === 'de' ? `Originale bis ${o} · Retusche 2–3 Wochen nach Auswahl (z. B. ${a}–${b})`
-      : `원본 ${o}까지 · 보정본은 셀렉 후 2~3주(예: ${a}~${b})`;
-}
+function ymdLabel(ymd) { return ymd ? formatDateLabel(ymd, true) : ''; }
 function optionLabelFor(key, item) {
   const meta = OPTION_META[key];
   const label = meta ? (meta.label[state.lang] || meta.label.ko) : key;
   if (key !== 'express') return label;
   const fee = getExpressFee(item);
-  return fee > 0 ? `${label} (+€${formatEuroAmount(fee)})` : label;
+  return fee > 0 ? `${label} (+${priceText(fee)})` : label;
 }
 
 const BUSINESS_MODE_META = [
@@ -713,24 +653,24 @@ const BUSINESS_ADDON_META = [
 
 const AGE_META = [
   { key: 'baby', label: { ko: '영유아', en: 'Infant', de: 'Kleinkind' } },
-  { key: 'kids', label: { ko: '키즈 (-€10)', en: 'Kids (-€10)', de: 'Kinder (-€10)' } },
+  { key: 'kids', label: { ko: '키즈 (-€10)', en: 'Kids (-€10)', de: 'Kinder (−10 €)' } },
   { key: 'adult', label: { ko: '성인', en: 'Adult', de: 'Erwachsene' } },
   { key: 'senior', label: { ko: '시니어', en: 'Senior', de: 'Senior' } }
 ];
 
 const BABY_TYPE_META = [
-  { key: 'infant', label: { ko: '일반 영유아', en: 'General Infant', de: 'Allgemeines Baby' } },
+  { key: 'infant', label: { ko: '일반 영유아', en: 'No special occasion', de: 'Ohne besonderen Anlass' } },
   { key: 'baekil', label: { ko: '백일', en: '100 Days', de: '100 Tage' } },
   { key: 'dol', label: { ko: '돌', en: '1st Birthday', de: '1. Geburtstag' } }
 ];
 
 const BG_META = [
   { key: 'white', color: '#f6f4ef', label: { ko: '화이트', en: 'White', de: 'Weiß' } },
-  { key: 'grey', color: '#d9d9d6', label: { ko: '그레이', en: 'Grey', de: 'Grau' } },
+  { key: 'grey', color: '#d9d9d6', label: { ko: '그레이', en: 'Gray', de: 'Grau' } },
   { key: 'black', color: '#2d2a26', label: { ko: '블랙', en: 'Black', de: 'Schwarz' } },
   { key: 'beige', color: '#d9c3a3', label: { ko: '베이지', en: 'Beige', de: 'Beige' } },
   { key: 'pink', color: '#efc9d1', label: { ko: '핑크', en: 'Pink', de: 'Pink' } },
-  { key: 'sky', color: '#c9dff2', label: { ko: '하늘색', en: 'Sky Blue', de: 'Himmelblau' } }
+  { key: 'sky', color: '#c9dff2', label: { ko: '하늘색', en: 'Sky blue', de: 'Himmelblau' } }
 ];
 
 const BG_REC_META = {
@@ -894,7 +834,7 @@ const COPY = {
     submitDone: '예약 신청이 정상적으로 접수되었습니다.',
     submitCardTitle: '예약 신청이 접수되었습니다.',
     submitCardCopy: '확인 메일을 보내드렸습니다. 관리자 확인 후 순차적으로 안내드립니다.',
-    voucherPromoTitle: '소중한 추억을 선물하세요 🎁',
+    voucherPromoTitle: '소중한 추억을 선물하세요 ',
     voucherPromoBody: '사랑하는 분께 Studio mean에서의 특별한 하루를 선물해 보세요. 기프트 바우처는 이메일 또는 인스타 DM으로 편하게 문의해 주세요.',
     voucherPromoCta: '기프트 바우처 문의',
     submitCardName: '이름',
@@ -914,49 +854,49 @@ const COPY = {
     },
     productHelp: '상품을 선택하면 설명과 예약 가능 일정을 불러옵니다.',
     formHelp: '기본 예약 정보를 입력한 뒤 제출합니다.',
-    earliestSlotTitle: '가장 빠른 예약 가능',
+    earliestSlotTitle: '가장 빠른 날짜',
     earliestSlotLoading: '상품에 맞는 가장 빠른 예약 가능 시간을 찾고 있습니다.',
     earliestSlotEmpty: '현재 바로 안내할 수 있는 빠른 슬롯이 없습니다. 달력에서 다른 날짜를 확인해 주세요.',
     earliestSlotAction: '선택 후 바로 날짜와 시간을 이어서 고르실 수 있습니다.',
-    generalTitle: '추가 설정',
+    generalTitle: '촬영 정보',
     generalCopy: '인원이나 옵션을 선택하면 예상 금액이 다시 계산됩니다.',
-    passportTitle: '여권/비자 옵션',
+    passportTitle: '나라와 인원',
     passportCopy: '원하는 촬영국가와 인원 구성을 추가하면 국가별 추가 비용이 함께 반영됩니다.',
     passportHint: '기본 1개 국가는 포함되며, 추가 국가는 1개당 €5가 반영됩니다.',
     // 2026-10-06 정진호: 자녀 2명 한국+독일 · 부모 2명 독일인데 '4명 한국+독일' 한 구성으로 예약(예상 140, 실제 130)
-    passportSplitHint: "사람마다 필요한 국가가 다르면 '구성 추가하기'로 나눠 주세요(예: 자녀 2명 한국+독일 / 부모 2명 독일).",
+    passportSplitHint: '가족마다 제출할 나라가 다르면 ‘구성 추가하기’로 나눠 주세요. 예를 들어 아이 2명은 한국과 독일, 부모 2명은 독일입니다.',
     passportFamilyHint: (rate, min) => `${min}인 이상 가족·단체는 ${rate}% 할인이 자동 적용됩니다(회사·기관 청구 건 제외).`,
     sameDayRebookNote: (rate) => `촬영 당일, 촬영을 마친 뒤 다음 촬영을 예약하시면 ${rate}% 할인이 자동 적용됩니다. 같은 이름과 연락처(전화 또는 이메일)로 예약해 주세요. 여권·비자 사진은 제외입니다.`,
     passportPeopleLabel: '인원수',
     peopleCustomPlaceholder: '6명 이상 직접입력',
     passportConfigLabel: '구성 {index}',
     passportConfigAdd: '구성 추가하기',
-    passportCountryLabel: '원하는 촬영국가 선택',
+    passportCountryLabel: '제출할 나라',
     generalPeopleLabel: '인원',
     ageFieldLabel: '촬영 대상 연령',
-    ageFieldHint: '영유아(만 0~2세) · 키즈(만 3~13세) · 성인(만 14~69세) · 시니어(만 70세 이상)',
+    ageFieldHint: '영유아 만 0~2세, 키즈 만 3~13세, 성인 만 14~69세, 시니어 만 70세 이상',
     profileAgeLabel: '나이',
     profileAgePlaceholder: '예: 만 7세 / 72세',
     babyTypeFieldLabel: '백일/돌 구분',
     babyTypeHint: '분위기에서 백일/돌을 고르셨어요. 어느 쪽인지 선택해 주세요.',
-    babyStudioUpsell: (price) => `가족사진도 함께 남기실 계획이라면 <b>스튜디오 촬영</b>을 추천드려요. 프로필은 아기 단독 촬영 기준이라, 가족이 함께 나온 컷을 보정하면 아기 외 1명당 €15가 추가됩니다. 스튜디오 Basic(€${price}, 2인 기준 · 1인 추가 €30)은 백일·돌 촬영을 45분 동안 진행하고, 상차림 무료 · A4 출력 포함, 보정 컷도 가족·아기 자유롭게 고르실 수 있어요.`,
+    babyStudioUpsell: (price) => `가족사진도 찍으실 계획이면 <b>가족·커플 사진</b>으로 예약해 주세요. 프로필은 아기 혼자 찍는 구성이라, 가족이 함께 나온 사진을 보정하면 아기 외 한 분마다 €15가 추가됩니다. 스튜디오 Basic(€${price}, 2인 기준, 한 분 추가 €30)은 백일·돌 촬영을 45분 동안 하고, 상차림과 A4 인화가 포함되며, 가족사진과 아기 사진을 자유롭게 고르실 수 있습니다.`,
     siblingLabel: '형제 추가 (만 13세 이하)',
     siblingNone: '추가 안 함',
     siblingOption: (n, fee) => `${n}명 (+€${fee})`,
     siblingHint: '촬영 시간은 그대로예요. 형제 단독 보정 1장 · 함께 찍은 보정 1장 · 6x4 인화 1장 포함 (첫째 €35, 그다음부터 1명당 €30).',
-    babyTileGuide: (price) => `<b>가족사진도 함께 남기실 거라면 스튜디오 촬영을 추천드려요.</b><ul><li>가족 모두가 주인공 — 함께 나온 컷도 추가 보정비 없이 고르실 수 있어요</li><li>구도·인원 자유 (스튜디오 Basic €${price}, 2인 기준 · 1인 추가 €30)</li><li>A4 출력 포함 · 백일·돌 상차림 무료</li><li>백일·돌은 45분 동안 여유 있게 촬영해요</li><li>할머니·할아버지도 함께 오셔도 좋아요</li></ul>`,
-    babyTileStudioBtn: '스튜디오 촬영 보기',
-    babyLineGuide: (pb, pbasic, pplus) => `<b>모든 백일·돌 상품에 상차림과 아기 한복이 무료로 포함돼요.</b><ul><li>아기 단독 €${pb} — 아기 혼자, 보정 3장 · 6x4 인화 3장</li><li>베이직 €${pbasic} — 3인 기준(아기 + 보호자 2), 가족 1장 + 아기 4장 보정 · A4 1장 + 6x4 4장 · 돌잡이 소품</li><li>플러스 €${pplus} — 3인 기준, 가족 2장 + 아기 6장 보정 · A4 2장 + 6x4 6장 · 배경 2개 · 아기 의상 3벌</li></ul>인화 장수는 보정 장수와 같고, A4로 뽑을 컷은 셀렉 때 직접 고르세요. 형제·조부모 1인 추가 €30, 추가 보정 1장 €15.`,
+    babyTileGuide: (price) => `<b>가족사진도 찍으실 계획이면 ‘가족·커플 사진’으로 예약해 주세요.</b><ul><li>가족이 함께 나온 사진도 추가 보정비가 없습니다.</li><li>스튜디오 Basic은 €${price}, 2인 기준이고 한 분 추가마다 €30입니다.</li><li>백일·돌 촬영은 45분 동안 하고, 상차림과 A4 인화가 포함됩니다.</li></ul>`,
+    babyTileStudioBtn: '가족·커플 사진 보기',
+    babyLineGuide: (pb, pbasic, pplus) => `<b>모든 백일·돌 상품에 상차림과 아기 한복이 무료로 포함됩니다.</b><ul><li>아기 단독 €${pb}: 아기 혼자 찍습니다. 보정본 3장, 인화 10×15 cm 3장</li><li>베이직 €${pbasic}: 아기와 보호자 2명. 가족 1장과 아기 4장 보정, 인화 A4 1장과 10×15 cm 4장, 돌잡이 소품</li><li>플러스 €${pplus}: 아기와 보호자 2명. 가족 2장과 아기 6장 보정, 인화 A4 2장과 10×15 cm 6장, 배경 2가지, 아기 의상 3벌</li></ul>A4로 인화할 사진은 사진을 고르실 때 정하시면 됩니다. 형제나 조부모 한 분 추가는 €30, 추가 보정은 1장 €15입니다.`,
     babyLineUpsell: (price) => `백일·돌 촬영이라면 <b>'백일 · 돌' 상품</b>을 추천드려요. 상차림·아기 한복이 무료이고, 베이직(€${price}, 3인 기준)은 가족사진까지 포함돼요. 프로필 상품에는 상차림·한복이 포함되지 않아요.`,
     babyLineBtn: '백일 · 돌 상품 보기',
-    siblingTileGuide: '<b>아이들끼리만 함께 찍는 세션이에요.</b> 모두 만 2세 ~ 만 13세 · 촬영 45분 · 배경 1개 · 의상 1벌 · 보정 4장 · 인화 A4 1장 + 6x4 2장. 부모님 동반 컷과 상차림은 없어요 — 만 2세가 안 된 아기나 백일·돌 아기가 있다면 "백일 · 돌"이나 "스튜디오"에서 예약해 주세요.',
+    siblingTileGuide: '부모님이 함께 나오는 사진과 상차림은 없습니다. 만 2세가 안 된 아기나 백일·돌 아기가 있으면 ‘백일·돌 사진’이나 ‘가족·커플 사진’에서 예약해 주세요.',
     studioFamilyLabel: '가족 구성',
     studioFamilyPlaceholder: '예: 부모님 2명 + 아이 2명',
     optionFieldLabel: '추가 옵션',
     reshootingTitle: '재촬영 약관 동의',
-    passAddonTitle: '여권사진 추가 촬영',
-    passAddonCopy: '프로필/스튜디오와 함께 여권사진을 추가합니다.',
-    passAddonPeopleLabel: '여권 인원',
+    passAddonTitle: '여권사진도 같이 찍기',
+    passAddonCopy: '같은 날 여권사진도 찍습니다.',
+    passAddonPeopleLabel: '여권사진 찍으실 인원',
     locationLabel: '희망 촬영 장소',
     locationPlaceholder: '예: Frankfurt Römer, Heidelberg Old Town',
     businessLabel: '행사 상세 내용',
@@ -965,9 +905,9 @@ const COPY = {
     bizEditLabel: '영상 편집',
     bizAddonLabel: '추가 요청',
     bizAddonHelp: '추가 요청은 예약 접수 후 세부 내용에 따라 별도 비용이 안내될 수 있습니다.',
-    businessPlaceholder: '예: 돌잔치촬영 / 결혼식 / 암트결혼식 / 기업행사 · 예상 인원, 필요한 결과물을 적어 주세요.',
+    businessPlaceholder: '예: 예상 인원, 행사 순서, 꼭 남기고 싶은 장면',
     surveyFieldLabel: '원하는 분위기',
-    bgFieldLabel: '배경 선택',
+    bgFieldLabel: '배경',
     nameLabel: '이름',
     phoneLabel: '연락처',
     emailLabel: '이메일',
@@ -976,22 +916,22 @@ const COPY = {
     requiredInfoLabel: '필수 예약 정보',
     requiredInfoCopy: '이름, 연락처, 이메일만 먼저 입력하시면 예약을 계속 진행할 수 있습니다.',
     optionalInfoLabel: '선택 입력',
-    optionalInfoCopy: '송장, 추가 요청, 세부 정보는 필요한 경우에만 적어 주세요.',
+    optionalInfoCopy: '필요하실 때만 적어 주세요.',
     addressLabel: '주소 (인보이스용, 선택)',
     addressPlaceholder: '인보이스가 필요한 경우만 입력해 주세요',
-    businessInvoiceLabel: '사업자용 인보이스 필요',
-    businessInvoiceSub: '기업/프리랜서/기관 명의의 송장이 필요한 경우에만 체크해 주세요.',
-    businessInvoiceFieldsTitle: '기업 송장 정보',
-    businessInvoiceFieldsCopy: '기존 예약 정보는 그대로 두고, 송장 발행에 필요한 정보만 추가로 입력합니다.',
+    businessInvoiceLabel: '회사 이름으로 인보이스 받기',
+    businessInvoiceSub: '회사, 프리랜서, 기관 이름으로 인보이스가 필요하실 때만 체크해 주세요.',
+    businessInvoiceFieldsTitle: '인보이스 정보',
+    businessInvoiceFieldsCopy: '인보이스에 들어갈 내용을 적어 주세요.',
     businessCompanyNameLabel: '사업자명 / 회사명',
-    businessInvoiceEmailLabel: '송장 수신 이메일',
+    businessInvoiceEmailLabel: '인보이스 받을 이메일',
     businessCompanyAddressLabel: '사업자 주소',
     businessVatIdLabel: 'USt-IdNr. / VAT ID',
     businessInvoiceRefLabel: '주문번호 / 참조번호',
     payerNameLabel: '입금자명 (계좌이체 시)',
-    payerNamePlaceholder: '예약금 입금 시 사용할 예금주명을 적어 주세요',
+    payerNamePlaceholder: '통장에 적힌 이름 그대로',
     babyNameLabel: '아기 이름',
-    babyNamePlaceholder: '백일/돌 촬영 아기 이름',
+    babyNamePlaceholder: '',
     otherCountryLabel: '기타 국가명',
     otherCountryPlaceholder: '예: France',
     memoLabel: '요청사항',
@@ -1040,7 +980,7 @@ const COPY = {
     monthPrev: '이전 달',
     monthNext: '다음 달',
     slotPanelTitle: '예약 가능 시간',
-    slotGridEmpty: '아직 선택된 날짜가 없습니다.',
+    slotGridEmpty: '',
     selectProductDetailEmpty: '상품을 선택하면 설명과 예상 금액이 여기에 표시됩니다.',
     selectCategoryEmpty: '카테고리를 먼저 선택해 주세요.',
     noOptions: '추가 옵션이 없습니다.',
@@ -1056,9 +996,9 @@ const COPY = {
     reviewCountries: '촬영 국가',
     reviewProfileAge: '나이',
     reviewStudioFamily: '가족 구성',
-    reviewBusinessInvoice: '사업자용 인보이스',
+    reviewBusinessInvoice: '인보이스',
     reviewBusinessCompanyName: '사업자명',
-    reviewBusinessInvoiceEmail: '송장 이메일',
+    reviewBusinessInvoiceEmail: '인보이스 이메일',
     reviewBusinessCompanyAddress: '사업자 주소',
     reviewBusinessVatId: 'VAT 번호',
     reviewBusinessInvoiceRef: '참조번호',
@@ -1073,7 +1013,7 @@ const COPY = {
     countryRequired: '촬영 국가를 최소 1개 선택해 주세요.',
     locationRequired: '희망 촬영 장소를 입력해 주세요.',
     businessInvoiceRequired: '사업자용 인보이스를 선택한 경우 사업자명과 사업자 주소를 입력해 주세요.',
-    businessInvoiceEmailInvalid: '송장 수신 이메일 형식을 확인해 주세요.',
+    businessInvoiceEmailInvalid: '인보이스 받을 이메일 주소를 확인해 주세요.',
     consentRequired: '필수 동의 항목을 체크해 주세요.',
     slotLoadingForDate: '{date} 기준 예약 가능 시간을 불러오는 중입니다.',
     slotLoading: '예약 가능한 시간을 불러오는 중입니다.',
@@ -1147,7 +1087,7 @@ const COPY = {
     submitDone: 'Your booking request was submitted successfully.',
     submitCardTitle: 'Your booking request has been received.',
     submitCardCopy: 'A confirmation email has been sent. We will follow up after reviewing the request.',
-    voucherPromoTitle: 'Gift a cherished memory 🎁',
+    voucherPromoTitle: 'Gift a cherished memory ',
     voucherPromoBody: 'Give someone you love a special day at Studio mean. For gift vouchers, just reach out by email or Instagram DM.',
     voucherPromoCta: 'Ask about gift vouchers',
     submitCardName: 'Name',
@@ -1160,65 +1100,65 @@ const COPY = {
     submitCardAction: 'Start another booking',
     submitFail: 'Booking submission failed',
     apiError: {
-      TIMEOUT: 'The server is taking too long to respond. Your booking may already have been received — please check your email first. If there is no email, submit again.',
+      TIMEOUT: 'The server is taking too long to respond. Your booking may already have been received. Please check your email first. If there is no email, submit again.',
       NETWORK: 'Could not reach the server. Please check your connection and try again.',
       GATEWAY: 'The server did not respond properly. Please try again in a moment.'
     },
     productHelp: 'Choose a package to see the description and available schedule.',
     formHelp: 'Enter the basic booking details and submit.',
-    earliestSlotTitle: 'Earliest available booking',
+    earliestSlotTitle: 'Earliest available date',
     earliestSlotLoading: 'Checking the earliest available time for this package.',
     earliestSlotEmpty: 'No quick slot is available right now. Please review the calendar for other dates.',
     earliestSlotAction: 'After choosing the package, you can continue straight to the date and time.',
-    generalTitle: 'Additional Settings',
+    generalTitle: 'Session details',
     generalCopy: 'Changing people or options recalculates the estimated price.',
-    passportTitle: 'Passport / Visa options',
+    passportTitle: 'Countries and people',
     passportCopy: 'Add each country and people combination to reflect the correct passport / visa quote.',
     passportHint: 'One country is included. Each additional country adds €5.',
-    passportSplitHint: "If people need different countries, split them with 'Add another configuration' (e.g. 2 children Korea + Germany / 2 parents Germany).",
+    passportSplitHint: 'If not everyone needs photos for the same countries, add another group (for example, 2 children for Korea and Germany, 2 parents for Germany only).',
     passportFamilyHint: (rate, min) => `Families and groups of ${min} or more get ${rate}% off automatically (not for company invoices).`,
     sameDayRebookNote: (rate) => `Book your next session on the day of a shoot, once it has finished, and ${rate}% off is applied automatically. Please use the same name and phone or email. Passport/visa photos are excluded.`,
     passportPeopleLabel: 'People',
     peopleCustomPlaceholder: '6+ people (enter manually)',
-    passportConfigLabel: 'Configuration {index}',
-    passportConfigAdd: 'Add another configuration',
-    passportCountryLabel: 'Choose desired countries',
+    passportConfigLabel: 'Group {index}',
+    passportConfigAdd: 'Add another group',
+    passportCountryLabel: 'Countries',
     generalPeopleLabel: 'People',
-    ageFieldLabel: 'Age Group',
-    ageFieldHint: 'Infant (0-2) · Kids (3-13) · Adult (14-69) · Senior (70+)',
+    ageFieldLabel: 'Age group',
+    ageFieldHint: 'Infants 0 to 2, kids 3 to 13, adults 14 to 69, seniors 70 and over',
     profileAgeLabel: 'Age',
     profileAgePlaceholder: 'e.g. 7 years old / 72 years old',
     babyTypeFieldLabel: 'Baby Session Type',
     babyTypeHint: 'You chose Baby / Birthday as the mood. Please pick which one.',
-    babyStudioUpsell: (price) => `Planning family photos as well? We recommend a <b>Studio session</b>. Profile sessions are for the baby alone — retouching a photo with family in it costs €15 per person besides the baby. Studio Basic (€${price} for 2 people, +€30 per extra person) gives 100-day / first-birthday sessions 45 minutes, a free table setup and an A4 print, and you can freely choose family or baby shots for retouching.`,
+    babyStudioUpsell: (price) => `Planning family photos too? Then <b>Families and couples</b> suits you better. This session is for the baby alone: every other person in a retouched photo costs €15. Studio Basic (€${price} for 2 people, €30 per extra person) gives 100-day and first-birthday sessions 45 minutes, includes the table setup and an A4 print, and lets you choose freely between family and baby photos.`,
     siblingLabel: 'Add siblings (aged 13 or under)',
     siblingNone: 'No siblings',
     siblingOption: (n, fee) => `${n} (+€${fee})`,
     siblingHint: 'Session length stays the same. Includes 1 retouched photo of the sibling, 1 retouched photo together and one 6x4 print (first sibling €35, each further sibling €30).',
-    babyTileGuide: (price) => `<b>Planning family photos as well? We recommend a Studio session.</b><ul><li>Everyone is in focus — photos with family need no extra retouching fee</li><li>Free choice of composition and group size (Studio Basic €${price} for 2 people, +€30 per extra person)</li><li>A4 print included · free 100-day / first-birthday table setup</li><li>100-day and first-birthday sessions get a relaxed 45 minutes</li><li>Grandparents are welcome too</li></ul>`,
-    babyTileStudioBtn: 'See Studio sessions',
-    babyLineGuide: (pb, pbasic, pplus) => `<b>Every 100-Day & 1st Birthday package includes the table setup and a baby hanbok free of charge.</b><ul><li>Baby Only €${pb} — baby alone, 3 retouched photos · three 6x4 prints</li><li>Basic €${pbasic} — 3 people (baby + 2), 1 family + 4 baby photos retouched · 1× A4 + 4× 6x4 · props for the doljabi</li><li>Plus €${pplus} — 3 people, 2 family + 6 baby photos retouched · 2× A4 + 6× 6x4 · 2 backgrounds · 3 baby outfits</li></ul>You get as many prints as retouched photos and choose which shots become A4 during selection. Each extra person (siblings, grandparents) €30, each extra retouched photo €15.`,
+    babyTileGuide: (price) => `<b>Planning family photos too? Then please book “Families and couples”.</b><ul><li>Photos with the family are retouched at no extra cost.</li><li>Studio Basic is €${price} for 2 people, €30 for each extra person.</li><li>100-day and first-birthday sessions take 45 minutes, with the table setup and an A4 print included.</li></ul>`,
+    babyTileStudioBtn: 'See families and couples',
+    babyLineGuide: (pb, pbasic, pplus) => `<b>The table setup and a baby hanbok are free with every package.</b><ul><li>Baby Only, €${pb}: the baby alone. 3 retouched photos, 3 prints at 10×15 cm (4×6 in)</li><li>Basic, €${pbasic}: the baby and 2 people. 1 family photo and 4 baby photos retouched, 1 print at A4 and 4 at 10×15 cm, props for the doljabi</li><li>Plus, €${pplus}: the baby and 2 people. 2 family photos and 6 baby photos retouched, 2 prints at A4 and 6 at 10×15 cm, 2 backdrops, 3 baby outfits</li></ul>You decide which photos become A4 prints when you choose your photos. Each extra person (siblings, grandparents) costs €30, each extra retouched photo €15.`,
     babyLineUpsell: (price) => `For a 100-day or first-birthday shoot we recommend our <b>100 Days & 1st Birthday packages</b>: the table setup and baby hanbok are free, and Basic (€${price}, 3 people) includes family photos. Profile sessions do not include the table or hanbok.`,
     babyLineBtn: 'See 100 Days & 1st Birthday',
-    siblingTileGuide: '<b>A session just for the kids together.</b> All aged 2 to 13 · 45-minute shoot · 1 background · 1 outfit · 4 retouched photos · prints: 1× A4 + 2× 6x4. No photos with parents and no table setup — for a baby under 2 or a 100-day / first-birthday baby, please book under "100 Days & 1st Birthday" or "Studio".',
+    siblingTileGuide: 'There are no photos with parents and no table setup. With a baby under 2, or for 100 days and first birthdays, please book “100 days and 1st birthday” or “Families and couples”.',
     studioFamilyLabel: 'Family members',
     studioFamilyPlaceholder: 'e.g. 2 parents + 2 children',
-    optionFieldLabel: 'Additional Options',
-    reshootingTitle: 'Reshooting Consent',
-    passAddonTitle: 'Passport Add-on',
-    passAddonCopy: 'Add passport photos together with profile/studio.',
-    passAddonPeopleLabel: 'Passport People',
-    locationLabel: 'Preferred Location',
+    optionFieldLabel: 'Add-ons',
+    reshootingTitle: 'Reshooting consent',
+    passAddonTitle: 'Add passport photos?',
+    passAddonCopy: 'Yes, please take passport photos in the same session.',
+    passAddonPeopleLabel: 'People for passport photos',
+    locationLabel: 'Where would you like to shoot?',
     locationPlaceholder: 'e.g. Frankfurt Römer, Heidelberg Old Town',
-    businessLabel: 'Event Details',
-    bizModeLabel: 'Session Type',
+    businessLabel: 'Event details',
+    bizModeLabel: 'Session type',
     bizHoursLabel: 'Coverage',
-    bizEditLabel: 'Video Edit',
-    bizAddonLabel: 'Optional Requests',
+    bizEditLabel: 'Video edit',
+    bizAddonLabel: 'Optional requests',
     bizAddonHelp: 'Optional requests are reviewed after booking and may require an extra quote.',
-    businessPlaceholder: 'e.g. birthday party / wedding / city hall wedding / corporate event · expected guests and required deliverables',
-    surveyFieldLabel: 'Preferred Mood',
-    bgFieldLabel: 'Background Selection',
+    businessPlaceholder: 'e.g. number of guests, schedule, moments you want us to catch',
+    surveyFieldLabel: 'What mood would you like for your photos?',
+    bgFieldLabel: 'Backdrop',
     nameLabel: 'Name',
     phoneLabel: 'Phone',
     emailLabel: 'Email',
@@ -1230,20 +1170,20 @@ const COPY = {
     optionalInfoCopy: 'Invoice details and extra notes are only needed if they matter for this booking.',
     addressLabel: 'Address (optional, for invoice)',
     addressPlaceholder: 'Enter only if you need an invoice',
-    businessInvoiceLabel: 'Business invoice needed',
+    businessInvoiceLabel: 'Invoice for a company',
     businessInvoiceSub: 'Check this only if the invoice should be issued to a company, freelancer, or organization.',
-    businessInvoiceFieldsTitle: 'Business invoice details',
-    businessInvoiceFieldsCopy: 'Your booking details stay the same. Add only the information needed for invoice issuing.',
+    businessInvoiceFieldsTitle: 'Invoice details',
+    businessInvoiceFieldsCopy: 'What details should appear on the invoice?',
     businessCompanyNameLabel: 'Company name',
     businessInvoiceEmailLabel: 'Invoice email',
     businessCompanyAddressLabel: 'Company address',
     businessVatIdLabel: 'USt-IdNr. / VAT ID',
     businessInvoiceRefLabel: 'PO / reference number',
     payerNameLabel: 'Payer name (bank transfer)',
-    payerNamePlaceholder: 'Enter the account holder name used for the deposit transfer',
-    babyNameLabel: 'Baby Name',
-    babyNamePlaceholder: 'Baby name for baby / first birthday session',
-    otherCountryLabel: 'Other Country',
+    payerNamePlaceholder: 'As it appears on your bank account',
+    babyNameLabel: 'Your baby’s name',
+    babyNamePlaceholder: '',
+    otherCountryLabel: 'Other country',
     otherCountryPlaceholder: 'e.g. France',
     memoLabel: 'Notes',
     consentTitle: 'Standard photography contract and booking terms',
@@ -1290,8 +1230,8 @@ const COPY = {
     calendarMonthEmptyHint: 'Choose an available date in another month.',
     monthPrev: 'Previous month',
     monthNext: 'Next month',
-    slotPanelTitle: 'Available Times',
-    slotGridEmpty: 'No date selected yet.',
+    slotPanelTitle: 'Available times',
+    slotGridEmpty: '',
     selectProductDetailEmpty: 'Select a package to see the description and estimated price.',
     selectCategoryEmpty: 'Please choose a category first.',
     noOptions: 'No additional options available.',
@@ -1307,7 +1247,7 @@ const COPY = {
     reviewCountries: 'Country',
     reviewProfileAge: 'Age',
     reviewStudioFamily: 'Family members',
-    reviewBusinessInvoice: 'Business invoice',
+    reviewBusinessInvoice: 'Invoice',
     reviewBusinessCompanyName: 'Company name',
     reviewBusinessInvoiceEmail: 'Invoice email',
     reviewBusinessCompanyAddress: 'Company address',
@@ -1398,7 +1338,7 @@ const COPY = {
     submitDone: 'Ihre Buchungsanfrage wurde erfolgreich übermittelt.',
     submitCardTitle: 'Ihre Buchungsanfrage ist eingegangen.',
     submitCardCopy: 'Eine Bestätigungs-E-Mail wurde gesendet. Nach Prüfung melden wir uns bei Ihnen.',
-    voucherPromoTitle: 'Verschenken Sie eine schöne Erinnerung 🎁',
+    voucherPromoTitle: 'Verschenken Sie eine schöne Erinnerung ',
     voucherPromoBody: 'Schenken Sie einem lieben Menschen einen besonderen Tag bei Studio mean. Gutscheine gerne per E-Mail oder Instagram-DM anfragen.',
     voucherPromoCta: 'Gutschein anfragen',
     submitCardName: 'Name',
@@ -1411,65 +1351,65 @@ const COPY = {
     submitCardAction: 'Neue Buchung starten',
     submitFail: 'Buchung fehlgeschlagen',
     apiError: {
-      TIMEOUT: 'Der Server antwortet zu langsam. Ihre Buchung ist möglicherweise schon eingegangen — bitte prüfen Sie zuerst Ihre E-Mails. Ohne E-Mail bitte erneut absenden.',
+      TIMEOUT: 'Der Server antwortet zu langsam. Ihre Buchung ist möglicherweise schon eingegangen. Bitte prüfen Sie zuerst Ihre E-Mails. Ohne E-Mail bitte erneut absenden.',
       NETWORK: 'Keine Verbindung zum Server. Bitte prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.',
       GATEWAY: 'Der Server hat vorübergehend nicht geantwortet. Bitte versuchen Sie es in Kürze erneut.'
     },
     productHelp: 'Wählen Sie ein Paket, um Beschreibung und verfügbare Termine zu sehen.',
     formHelp: 'Geben Sie die Basisdaten ein und senden Sie die Anfrage ab.',
-    earliestSlotTitle: 'Frühester verfügbarer Termin',
+    earliestSlotTitle: 'Frühestmöglicher Termin',
     earliestSlotLoading: 'Der früheste verfügbare Termin für dieses Paket wird geprüft.',
     earliestSlotEmpty: 'Im Moment ist kein schneller Termin verfügbar. Bitte prüfen Sie weitere Daten im Kalender.',
     earliestSlotAction: 'Nach der Auswahl können Sie direkt mit Datum und Uhrzeit weitergehen.',
-    generalTitle: 'Zusätzliche Einstellungen',
+    generalTitle: 'Angaben zu Ihrem Shooting',
     generalCopy: 'Bei Änderung von Personen oder Optionen wird der geschätzte Preis neu berechnet.',
-    passportTitle: 'Pass / Visum Optionen',
+    passportTitle: 'Länder und Personen',
     passportCopy: 'Fügen Sie Land- und Personenkombinationen hinzu, damit das Angebot korrekt berechnet wird.',
-    passportHint: 'Ein Land ist inklusive. Jedes weitere Land kostet €5 extra.',
-    passportSplitHint: 'Brauchen Personen unterschiedliche Länder, teilen Sie sie mit „Weitere Konfiguration hinzufügen“ auf (z. B. 2 Kinder Korea + Deutschland / 2 Eltern Deutschland).',
+    passportHint: 'Ein Land ist inklusive. Jedes weitere Land kostet 5 € extra.',
+    passportSplitHint: 'Wenn nicht alle Fotos für dieselben Länder benötigen, fügen Sie bitte eine weitere Gruppe hinzu (zum Beispiel 2 Kinder für Korea und Deutschland, 2 Eltern nur für Deutschland).',
     passportFamilyHint: (rate, min) => `Familien und Gruppen ab ${min} Personen erhalten automatisch ${rate} % Rabatt (nicht bei Firmenrechnung).`,
     sameDayRebookNote: (rate) => `Wenn Sie am Tag Ihres Shootings – nach dessen Ende – Ihren nächsten Termin buchen, erhalten Sie automatisch ${rate} % Rabatt. Bitte mit demselben Namen und derselben Telefonnummer oder E-Mail buchen. Ausgenommen sind Pass- und Visabilder.`,
     passportPeopleLabel: 'Personenzahl',
     peopleCustomPlaceholder: 'Ab 6 Personen direkt eingeben',
-    passportConfigLabel: 'Konfiguration {index}',
-    passportConfigAdd: 'Weitere Konfiguration hinzufügen',
-    passportCountryLabel: 'Gewünschte Aufnahmeländer',
+    passportConfigLabel: 'Gruppe {index}',
+    passportConfigAdd: 'Weitere Gruppe hinzufügen',
+    passportCountryLabel: 'Länder',
     generalPeopleLabel: 'Personen',
     ageFieldLabel: 'Altersgruppe',
-    ageFieldHint: 'Säugling (0-2) · Kinder (3-13) · Erwachsene (14-69) · Senioren (ab 70)',
+    ageFieldHint: 'Kleinkinder 0 bis 2, Kinder 3 bis 13, Erwachsene 14 bis 69, Senioren ab 70 Jahren',
     profileAgeLabel: 'Alter',
     profileAgePlaceholder: 'z. B. 7 Jahre / 72 Jahre',
     babyTypeFieldLabel: 'Baby-Aufnahmetyp',
     babyTypeHint: 'Sie haben Baby / Geburtstag als Stimmung gewählt. Bitte wählen Sie, welches.',
-    babyStudioUpsell: (price) => `Sie möchten auch Familienfotos? Dann empfehlen wir ein <b>Studio-Shooting</b>. Das Profil-Shooting ist für das Baby allein gedacht – wird ein Foto mit Familie retuschiert, kommen pro Person außer dem Baby 15 € hinzu. Studio Basic (${price} € für 2 Personen, +30 € je weitere Person) bietet bei 100-Tage- und Geburtstags-Shootings 45 Minuten, einen kostenlosen Tischaufbau und einen A4-Druck; die Retusche-Auswahl zwischen Familien- und Babyfotos ist frei.`,
+    babyStudioUpsell: (price) => `Sie möchten auch Familienfotos? Dann passt <b>Familien und Paare</b> besser. Dieses Shooting ist für das Baby allein gedacht: Für jede weitere Person auf einem bearbeiteten Bild kommen 15 € hinzu. Studio Basic (${price} € für 2 Personen, 30 € je weitere Person) dauert zum 100. Tag und 1. Geburtstag 45 Minuten, Tischdeko und ein A4-Abzug sind inklusive, und Sie wählen frei zwischen Familien- und Babyfotos.`,
     siblingLabel: 'Geschwister dazubuchen (bis 13 Jahre)',
     siblingNone: 'Keine Geschwister',
     siblingOption: (n, fee) => `${n} (+${fee} €)`,
-    siblingHint: 'Die Shooting-Dauer bleibt gleich. Inklusive 1 retuschiertes Einzelfoto, 1 retuschiertes gemeinsames Foto und 1 Abzug 10x15 (erstes Geschwisterkind 35 €, jedes weitere 30 €).',
-    babyTileGuide: (price) => `<b>Sie möchten auch Familienfotos? Dann empfehlen wir ein Studio-Shooting.</b><ul><li>Alle stehen im Mittelpunkt – Fotos mit Familie ohne Retusche-Aufpreis</li><li>Freie Wahl von Bildaufbau und Personenzahl (Studio Basic ${price} € für 2 Personen, +30 € je weitere Person)</li><li>A4-Abzug inklusive · Tischdeko zum 100. Tag / 1. Geburtstag gratis</li><li>100-Tage- und Geburtstags-Shootings dauern entspannte 45 Minuten</li><li>Großeltern sind herzlich willkommen</li></ul>`,
-    babyTileStudioBtn: 'Studio-Shootings ansehen',
-    babyLineGuide: (pb, pbasic, pplus) => `<b>Alle Pakete zum 100. Tag & 1. Geburtstag enthalten Tischaufbau und Baby-Hanbok kostenlos.</b><ul><li>Nur Baby ${pb} € – Baby allein, 3 retuschierte Fotos · 3 Abzüge 10x15</li><li>Basic ${pbasic} € – 3 Personen (Baby + 2), 1 Familien- + 4 Babyfotos retuschiert · 1× A4 + 4× 10x15 · Requisiten fürs Doljabi</li><li>Plus ${pplus} € – 3 Personen, 2 Familien- + 6 Babyfotos retuschiert · 2× A4 + 6× 10x15 · 2 Hintergründe · 3 Baby-Outfits</li></ul>Sie erhalten so viele Abzüge wie retuschierte Fotos und wählen bei der Auswahl selbst, welche als A4 gedruckt werden. Jede weitere Person (Geschwister, Großeltern) 30 €, jedes weitere retuschierte Foto 15 €.`,
+    siblingHint: 'Die Shooting-Dauer bleibt gleich. Inklusive 1 retuschiertes Einzelfoto, 1 retuschiertes gemeinsames Foto und 1 Abzug 10x15 (erstes Geschwisterkind 35 €, jedes weitere 30 €).',
+    babyTileGuide: (price) => `<b>Sie möchten auch Familienfotos? Dann buchen Sie bitte „Familien und Paare“.</b><ul><li>Familienfotos bearbeiten wir ohne Aufpreis.</li><li>Studio Basic kostet ${price} € für 2 Personen, jede weitere Person 30 €.</li><li>Zum 100. Tag und 1. Geburtstag dauert das Shooting 45 Minuten, Tischdeko und ein A4-Abzug sind inklusive.</li></ul>`,
+    babyTileStudioBtn: 'Familien und Paare ansehen',
+    babyLineGuide: (pb, pbasic, pplus) => `<b>Tischdeko und Baby-Hanbok sind in allen Paketen kostenlos dabei.</b><ul><li>Nur Baby, ${pb} €: das Baby allein. 3 bearbeitete Bilder, 3 Abzüge in 10×15 cm</li><li>Basic, ${pbasic} €: das Baby und 2 Personen. 1 Familienbild und 4 Babybilder bearbeitet, 1 Abzug in A4 und 4 in 10×15 cm, Requisiten fürs Doljabi</li><li>Plus, ${pplus} €: das Baby und 2 Personen. 2 Familienbilder und 6 Babybilder bearbeitet, 2 Abzüge in A4 und 6 in 10×15 cm, 2 Hintergründe, 3 Baby-Outfits</li></ul>Welche Bilder wir in A4 drucken, bestimmen Sie bei der Bildauswahl. Jede weitere Person (Geschwister, Großeltern) kostet 30 €, jedes weitere bearbeitete Bild 15 €.`,
     babyLineUpsell: (price) => `Für den 100. Tag oder 1. Geburtstag empfehlen wir die <b>Pakete zum 100. Tag & 1. Geburtstag</b>: Tischaufbau und Baby-Hanbok sind kostenlos, und Basic (${price} €, 3 Personen) enthält Familienfotos. Profil-Shootings enthalten keinen Tisch und keinen Hanbok.`,
     babyLineBtn: '100 Tage & 1. Geburtstag ansehen',
-    siblingTileGuide: '<b>Ein Shooting nur für die Kinder.</b> Alle zwischen 2 und 13 Jahren · 45 Minuten · 1 Hintergrund · 1 Outfit · 4 retuschierte Fotos · Abzüge: 1× A4 + 2× 10x15. Keine Fotos mit Eltern und keine Tischdeko – für Babys unter 2 Jahren oder zum 100. Tag / 1. Geburtstag bitte unter „100 Tage & 1. Geburtstag" oder „Studio" buchen.',
+    siblingTileGuide: 'Fotos mit Eltern und Tischdeko gehören nicht dazu. Mit einem Baby unter 2 Jahren oder zum 100. Tag und 1. Geburtstag buchen Sie bitte „100. Tag und 1. Geburtstag“ oder „Familien und Paare“.',
     studioFamilyLabel: 'Familienmitglieder',
     studioFamilyPlaceholder: 'z. B. 2 Eltern + 2 Kinder',
-    optionFieldLabel: 'Zusätzliche Optionen',
+    optionFieldLabel: 'Extras',
     reshootingTitle: 'Einwilligung zum Nachshooting',
-    passAddonTitle: 'Passfoto-Zusatz',
-    passAddonCopy: 'Passfotos zusammen mit Profil/Studio hinzufügen.',
-    passAddonPeopleLabel: 'Passfoto Personen',
+    passAddonTitle: 'Passfotos im selben Termin?',
+    passAddonCopy: 'Ja, bitte auch Passfotos aufnehmen.',
+    passAddonPeopleLabel: 'Personen für die Passfotos',
     locationLabel: 'Gewünschter Aufnahmeort',
     locationPlaceholder: 'z. B. Frankfurt Römer, Heidelberger Altstadt',
-    businessLabel: 'Eventdetails',
+    businessLabel: 'Zum Anlass',
     bizModeLabel: 'Aufnahmetyp',
     bizHoursLabel: 'Stunden',
     bizEditLabel: 'Videoschnitt',
     bizAddonLabel: 'Zusatzanfragen',
     bizAddonHelp: 'Zusatzwünsche werden nach der Buchung geprüft und ggf. separat angeboten.',
-    businessPlaceholder: 'z. B. Geburtstag / Hochzeit / standesamtliche Trauung / Firmenevent · erwartete Personenzahl und gewünschte Ergebnisse',
-    surveyFieldLabel: 'Gewünschte Stimmung',
-    bgFieldLabel: 'Hintergrundauswahl',
+    businessPlaceholder: 'z. B. Anzahl der Gäste, Ablauf, Momente, die nicht fehlen dürfen',
+    surveyFieldLabel: 'Welche Bildstimmung wünschen Sie?',
+    bgFieldLabel: 'Hintergrund',
     nameLabel: 'Name',
     phoneLabel: 'Telefon',
     emailLabel: 'E-Mail',
@@ -1481,19 +1421,19 @@ const COPY = {
     optionalInfoCopy: 'Rechnungsdaten und zusätzliche Hinweise nur ergänzen, wenn sie für diese Buchung nötig sind.',
     addressLabel: 'Adresse (optional, für Rechnung)',
     addressPlaceholder: 'Nur eingeben, wenn eine Rechnung benötigt wird',
-    businessInvoiceLabel: 'Geschäftsrechnung erforderlich',
+    businessInvoiceLabel: 'Rechnung an eine Firma',
     businessInvoiceSub: 'Nur ankreuzen, wenn die Rechnung auf eine Firma, freiberufliche Tätigkeit oder Organisation ausgestellt werden soll.',
-    businessInvoiceFieldsTitle: 'Angaben für Geschäftsrechnung',
-    businessInvoiceFieldsCopy: 'Die Buchungsdaten bleiben unverändert. Bitte nur die für die Rechnung nötigen Angaben ergänzen.',
+    businessInvoiceFieldsTitle: 'Rechnungsdaten',
+    businessInvoiceFieldsCopy: 'Welche Angaben sollen auf der Rechnung stehen?',
     businessCompanyNameLabel: 'Firmenname',
     businessInvoiceEmailLabel: 'E-Mail für Rechnung',
     businessCompanyAddressLabel: 'Firmenadresse',
     businessVatIdLabel: 'USt-IdNr. / VAT ID',
     businessInvoiceRefLabel: 'Bestell- / Referenznummer',
     payerNameLabel: 'Name des Kontoinhabers (Überweisung)',
-    payerNamePlaceholder: 'Bitte den Kontoinhaber für die Anzahlung per Überweisung eintragen',
-    babyNameLabel: 'Babyname',
-    babyNamePlaceholder: 'Babyname für Baby- / 1. Geburtstag-Shooting',
+    payerNamePlaceholder: 'Wie bei Ihrer Bank hinterlegt',
+    babyNameLabel: 'Name Ihres Babys',
+    babyNamePlaceholder: '',
     otherCountryLabel: 'Anderes Land',
     otherCountryPlaceholder: 'z. B. Frankreich',
     memoLabel: 'Hinweise',
@@ -1542,7 +1482,7 @@ const COPY = {
     monthPrev: 'Vorheriger Monat',
     monthNext: 'Nächster Monat',
     slotPanelTitle: 'Verfügbare Zeiten',
-    slotGridEmpty: 'Noch kein Datum ausgewählt.',
+    slotGridEmpty: '',
     selectProductDetailEmpty: 'Wählen Sie ein Paket, um Beschreibung und geschätzten Preis zu sehen.',
     selectCategoryEmpty: 'Bitte zuerst eine Kategorie wählen.',
     noOptions: 'Keine zusätzlichen Optionen verfügbar.',
@@ -1558,7 +1498,7 @@ const COPY = {
     reviewCountries: 'Land',
     reviewProfileAge: 'Alter',
     reviewStudioFamily: 'Familienmitglieder',
-    reviewBusinessInvoice: 'Geschäftsrechnung',
+    reviewBusinessInvoice: 'Rechnung',
     reviewBusinessCompanyName: 'Firmenname',
     reviewBusinessInvoiceEmail: 'Rechnungs-E-Mail',
     reviewBusinessCompanyAddress: 'Firmenadresse',
@@ -1954,6 +1894,7 @@ function hideLoadingScreen() {
 }
 
 function wireEvents() {
+  wireLook();
   els.prevMonthBtn.addEventListener('click', () => changeMonth(-1));
   els.nextMonthBtn.addEventListener('click', () => changeMonth(1));
   els.form.addEventListener('submit', onSubmit);
@@ -2025,7 +1966,12 @@ function wireEvents() {
       state.bookingRequestId = null;
       updateSubmitState();
     }
-    els.calendarHint.textContent = `${getProductLabel(state.selectedProduct)} · ${getCopy().calendarLoadedHint}`;
+    if (!state.selectedDate && state.earliestSlotInfo?.dateKey) {   // 이번 달이 다 찼으면 빈 날이 있는 달부터 보여 준다
+      const [year, month] = state.earliestSlotInfo.dateKey.split('-').map(Number);
+      state.calendarYear = year;
+      state.calendarMonth = month - 1;
+    }
+    els.calendarHint.textContent = getCopy().calendarLoadedHint;
     setBanner(getCopy().loadCalendar, 'loading');
     await loadCalendar();
   });
@@ -2430,7 +2376,7 @@ function setLang(lang) {
   renderReview();
   refreshStepLocks();
   if (state.selectedProduct) {
-    els.calendarHint.textContent = `${getProductLabel(state.selectedProduct)} · ${getCopy().calendarLoadedHint}`;
+    els.calendarHint.textContent = getCopy().calendarLoadedHint;
   }
 }
 
@@ -2438,7 +2384,7 @@ function updateLangQueryParam(lang) {
   try {
     const url = new URL(globalThis.location.href);
     url.searchParams.set('lang', lang);
-    globalThis.history?.replaceState(null, '', url.toString());
+    globalThis.history?.replaceState(globalThis.history.state, '', url.toString());
   } catch {
     // Keep language switching functional even if history state is unavailable.
   }
@@ -2529,23 +2475,18 @@ function fillCopy(template, vars = {}) {
   return Object.entries(vars).reduce((acc, [key, value]) => acc.replaceAll(`{${key}}`, String(value)), template);
 }
 
-function formatDateLabel(dateKey) {
+function formatDateLabel(dateKey, short = false) {
   const [year, month, day] = String(dateKey || '').split('-').map(Number);
   if (!year || !month || !day) return String(dateKey || '');
   const date = new Date(year, month - 1, day);
-  if (state.lang === 'en') {
-    return new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric' }).format(date);
-  }
-  if (state.lang === 'de') {
-    return new Intl.DateTimeFormat('de-DE', { year: 'numeric', month: 'short', day: 'numeric' }).format(date);
-  }
-  return `${year}-${pad2(month)}-${pad2(day)}`;
+  if (state.lang === 'ko') return `${short ? '' : `${year}년 `}${month}월 ${day}일(${'일월화수목금토'[date.getDay()]})`;
+  return new Intl.DateTimeFormat(state.lang === 'de' ? 'de-DE' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric', ...(short ? {} : { year: 'numeric' }) }).format(date);
 }
 
 function formatDateTimeLabel(dateKey, timeLabel) {
   const datePart = formatDateLabel(dateKey);
   const timePart = String(timeLabel || '').trim();
-  return timePart ? `${datePart} · ${timePart}` : datePart;
+  return timePart ? `${datePart} ${timePart}` : datePart;
 }
 
 function getBusinessInvoiceFormData(source = null) {
@@ -2581,36 +2522,13 @@ function applyCopy() {
   const copy = getCopy();
   document.documentElement.lang = state.lang;
   syncLanguageControls();
-  if (els.heroTitle) els.heroTitle.textContent = copy.heroTitle;
+  applyLookCopy();
   const gutscheinTitle = document.getElementById('gutscheinTitle');
-  if (gutscheinTitle) gutscheinTitle.textContent = state.lang === 'en' ? '🎁 Gift voucher' : state.lang === 'de' ? '🎁 Gutschein' : '🎁 상품권 / Gutschein';
+  if (gutscheinTitle) gutscheinTitle.textContent = state.lang === 'en' ? 'Gift voucher' : state.lang === 'de' ? 'Gutschein' : '상품권 / Gutschein';
   if (els.noticeTitle) els.noticeTitle.textContent = copy.noticeTitle;
   renderClosureBanner();
-  els.heroLead.textContent = copy.hero;
   if (els.loadingCopy) els.loadingCopy.textContent = copy.loadingCopy;
-  setText('consultationCtaTitle', copy.consultationCtaTitle);
-  setText('consultationCtaBody', copy.consultationCtaBody);
-  setText('consultationCtaMeta', copy.consultationCtaMeta);
-  setText('consultationCtaLink', copy.consultationCtaButton);
-  setText('voucherPromoTitle', copy.voucherPromoTitle);
-  setText('voucherPromoBody', copy.voucherPromoBody);
-  setText('voucherPromoCta', copy.voucherPromoCta);
-  setText('voucherPromoTitle2', copy.voucherPromoTitle);
-  setText('voucherPromoBody2', copy.voucherPromoBody);
-  setText('voucherPromoCta2', copy.voucherPromoCta);
   syncConsultationLinks();
-  setText('requiredInfoLabel', copy.requiredInfoLabel);
-  setText('requiredInfoCopy', copy.requiredInfoCopy);
-  setText('optionalInfoLabel', copy.optionalInfoLabel);
-  setText('optionalInfoCopy', copy.optionalInfoCopy);
-  setText('step1Title', copy.step1Title);
-  setText('step2Title', copy.step2Title);
-  setText('step3Title', copy.step3Title);
-  setText('step4Title', copy.step4Title);
-  setText('step5Title', copy.step5Title);
-  if (els.groupHelp) els.groupHelp.textContent = copy.groupHelp;
-  els.productHelp.textContent = copy.productHelp;
-  els.formHelp.textContent = copy.formHelp;
   setText('generalTitle', copy.generalTitle);
   setText('generalCopy', copy.generalCopy);
   setText('passportTitle', copy.passportTitle);
@@ -2676,9 +2594,9 @@ function applyCopy() {
   setText('gdprSub', copy.gdprSub);
   syncMarketingConsentCopy(copy);
   renderPassportHint();
-  els.prevMonthBtn.textContent = copy.monthPrev;
-  els.nextMonthBtn.textContent = copy.monthNext;
-  els.monthLabel.textContent = formatMonthLabel(state.calendarYear, state.calendarMonth, state.lang);
+  els.prevMonthBtn.setAttribute('aria-label', copy.monthPrev);
+  els.nextMonthBtn.setAttribute('aria-label', copy.monthNext);
+  showMonth(els.monthLabel, formatMonthLabel(state.calendarYear, state.calendarMonth, state.lang));
   if (els.slotPanelTitle) els.slotPanelTitle.textContent = copy.slotPanelTitle;
   setText('legendFullLabel', copy.legendFullLabel);
   setText('legendClosedLabel', copy.legendClosedLabel);
@@ -2719,17 +2637,17 @@ function applyCopy() {
   renderEarliestSlotBox();
   if (els.locationInfo) {
     els.locationInfo.textContent = state.lang === 'en'
-      ? 'Travel is free within 30 km of our studio (Oberursel) — this covers all of Frankfurt. 30–60 km +€30, 60–100 km +€70, beyond 100 km by consultation. Any travel fee is confirmed with your booking confirmation.'
+      ? 'Travel is free within 30 km of our studio (Oberursel). This covers all of Frankfurt. 30–60 km +€30, 60–100 km +€70, beyond 100 km by consultation. Any travel fee is confirmed with your booking confirmation.'
       : state.lang === 'de'
-        ? 'Bis 30 km ab Studio (Oberursel) ist die Anfahrt kostenlos — ganz Frankfurt inklusive. 30–60 km +30 €, 60–100 km +70 €, über 100 km nach Absprache. Eine etwaige Anfahrtspauschale bestätigen wir mit der Buchungsbestätigung.'
-        : '스튜디오(오버우어젤) 기준 30km까지 출장비 무료입니다 — 프랑크푸르트 전 지역 포함. 30–60km +€30, 60–100km +€70, 100km 초과는 상담으로 안내드려요. 출장비는 예약 확정 메일에서 함께 확정됩니다.';
+        ? 'Bis 30 km ab Studio (Oberursel) ist die Anfahrt kostenlos. Ganz Frankfurt inklusive. 30–60 km +30 €, 60–100 km +70 €, über 100 km nach Absprache. Eine etwaige Anfahrtspauschale bestätigen wir mit der Buchungsbestätigung.'
+        : '스튜디오(오버우어젤)에서 30km까지는 출장비가 없습니다. 프랑크푸르트 전 지역이 여기에 들어갑니다. 30~60km는 €30, 60~100km는 €70이 추가되고, 100km가 넘으면 상담으로 안내드립니다. 출장비는 예약 확정 메일에 함께 적어 드립니다.';
   }
   if (els.reshootingText) {
     els.reshootingText.textContent = state.lang === 'en'
-      ? 'Reshooting Policy (Required) — If the child cannot continue due to shyness or condition issues, a reshoot may be arranged within 4 weeks at 30% of the original shoot fee.'
+      ? 'Reshooting Policy (Required). If the child cannot continue due to shyness or condition issues, a reshoot may be arranged within 4 weeks at 30% of the original shoot fee.'
       : state.lang === 'de'
-        ? 'Nachshooting-Einwilligung (Pflicht) — Wenn das Kind am Drehtag wegen Schüchternheit oder Verfassung nicht normal mitmachen kann, kann innerhalb von 4 Wochen ein Nachshooting für 30% des Ursprungspreises vereinbart werden.'
-        : '재촬영 약관 동의 (필수) — 촬영 당일 아이의 낯가림이나 컨디션 난조로 정상 진행이 어려울 경우, 원 촬영 비용의 30%를 추가 지불하고 4주 이내 재촬영 일정을 잡을 수 있습니다.';
+        ? 'Nachshooting-Einwilligung (Pflicht). Wenn das Kind am Drehtag wegen Schüchternheit oder Verfassung nicht normal mitmachen kann, kann innerhalb von 4 Wochen ein Nachshooting für 30% des Ursprungspreises vereinbart werden.'
+        : '재촬영 약관 동의 (필수): 촬영 당일 아이의 낯가림이나 컨디션 난조로 정상 진행이 어려울 경우, 원 촬영 비용의 30%를 추가 지불하고 4주 이내 재촬영 일정을 잡을 수 있습니다.';
   }
   // 굿샤인 입력 UI — EN/DE 고객에게 한국어 그대로 노출되던 부분(2026-08-31)
   setText('gutscheinCopy', state.lang === 'en'
@@ -2773,9 +2691,9 @@ function syncMarketingConsentCopy(copy = getCopy()) {
 
 function getLocalizedNoticeText() {
   const settings = state.init?.settings || {};
-  if (state.lang === 'en') return String(settings.en || '').trim();
-  if (state.lang === 'de') return String(settings.de || '').trim();
-  return String(settings.ko || '').trim();
+  const text = String((state.lang === 'en' ? settings.en : state.lang === 'de' ? settings.de : settings.ko) || '').trim();
+  // 설정 시트의 공지에는 끝나는 날이 없다. '2026년 12월 31일까지'라고 적힌 가격 안내는 그날이 지나면 띄우지 않는다
+  return berlinTodayStr() > '2026-12-31' && /2026년 12월 31일|31 December 2026|31\. Dezember 2026/.test(text) ? '' : text;
 }
 
 /* 한국 일정 휴무 공지 — 종료일이 지나면 자동으로 사라진다(수동 정리 불필요).
@@ -2816,7 +2734,7 @@ function renderNoticePanel() {
     return;
   }
   els.noticePanel.classList.remove('hidden-field');
-  els.noticeBody.innerHTML = notice ? escapeHtml(notice).replace(/\n/g, '<br>') : '';
+  els.noticeBody.innerHTML = notice ? escapeHtml(notice.replace(/[\p{Extended_Pictographic}\uFE0F]\s?/gu, '').trim()).replace(/\n/g, '<br>') : '';
 }
 
 function getPromoOverrideCopy() {
@@ -2872,7 +2790,7 @@ function renderPromoHighlightPanel() {
   const lead = String(override?.heroLead || '').trim();
   const period = formatPromoPeriodLabel(settings.promoStart, settings.promoEnd);
   const defaultBody = typeof copy.promoHighlightBody === 'function'
-    ? copy.promoHighlightBody(titleFromProduct ? '' : productLabels.join(' · '))
+    ? copy.promoHighlightBody(titleFromProduct ? '' : productLabels.join(', '))
     : String(copy.promoHighlightBody || '').trim();
 
   if (els.promoHighlightEyebrow) els.promoHighlightEyebrow.textContent = eyebrow;
@@ -2902,8 +2820,6 @@ function renderPromoHighlightPanel() {
 }
 
 function syncHeroIntroPanels() {
-  const isIntroStep = isHeroIntroStepVisible();
-  els.heroLangPanel?.classList.toggle('hidden-field', !isIntroStep);
   renderPromoHighlightPanel();
 }
 
@@ -2963,7 +2879,7 @@ function getContractQuoteLabel() {
 }
 
 function formatContractBruttoAmount(value) {
-  return `€${formatEuroAmount(value)} brutto`;
+  return `${priceText(value)} brutto`;
 }
 
 function getContractPriceSnapshot() {
@@ -3044,10 +2960,10 @@ const GUTSCHEIN_MSG = {
     HELD: '다른 예약에서 사용 중인 코드입니다. 15분 후 다시 시도해 주세요.',
     PRODUCT_MISMATCH: '이 상품에는 사용할 수 없는 상품권입니다.',
     error: '적용에 실패했습니다. 잠시 후 다시 시도해 주세요.',
-    applied: (code, d) => `✅ ${code} 적용됨 — 할인 -€${d}`,
+    applied: (code, d) => `${code} 적용됨: 할인 -€${d}`,
     holdNote: '예약 제출 전까지 아래 시간 동안 코드가 확보됩니다.',
-    holdExpired: '⏳ 적용 시간이 만료되었습니다. [적용]을 다시 눌러 주세요.',
-    consumed: '✅ 상품권이 예약에 적용되었습니다. 감사합니다!',
+    holdExpired: '적용 시간이 만료되었습니다. [적용]을 다시 눌러 주세요.',
+    consumed: '상품권이 예약에 적용되었습니다. 감사합니다!',
     PRIZE_NOT_FOUND: '당첨 코드를 찾을 수 없습니다. 다시 확인해 주세요.',
     PRIZE_USED: '이미 사용된 당첨 코드입니다.',
     PRIZE_CANCELLED: '사용할 수 없는 당첨 코드입니다. 스튜디오에 문의해 주세요.',
@@ -3055,16 +2971,16 @@ const GUTSCHEIN_MSG = {
     PRIZE_PRODUCT_MISMATCH: '이 상품에는 사용할 수 없는 당첨 코드입니다. 당첨된 상품을 골라 주세요.',
     PRIZE_DATE_RANGE: '당첨 코드는 2027년 6월 30일까지의 촬영에만 쓸 수 있어요. 날짜를 다시 골라 주세요.',
     PRIZE_WEEKDAY: '당첨 코드는 화~금요일 촬영에만 쓸 수 있어요. 날짜를 다시 골라 주세요.',
-    prizeApplied: (code) => `🎉 ${code} 이벤트 당첨 적용 — 상품 금액 €0`,
+    prizeApplied: (code) => `${code} 이벤트 당첨 적용: 상품 금액 €0`,
     prizeNote: '화~금요일, 2027년 6월 30일까지 촬영할 수 있어요. 추가 인원·옵션은 기존 금액대로예요.',
     prizeConsent: '이벤트 당첨 예약은 사진 소개 동의가 필요해요.',
-    prizeConsumed: '🎉 당첨 예약이 접수되었습니다. 감사합니다!',
+    prizeConsumed: '당첨 예약이 접수되었습니다. 감사합니다!',
     remove: '제거'
   },
   en: {
     empty: 'Please enter a voucher code.',
     noProduct: 'Please choose a service and time first.',
-    noPrice: 'This service is quoted after consultation — the voucher can be applied during the consultation.',
+    noPrice: 'This service is quoted after consultation. The voucher can be applied during the consultation.',
     checking: 'Checking…',
     NOT_FOUND: 'Code not found. Please check again.',
     USED: 'This voucher has already been used.',
@@ -3074,10 +2990,10 @@ const GUTSCHEIN_MSG = {
     HELD: 'This code is currently in use by another booking. Please try again in 15 minutes.',
     PRODUCT_MISMATCH: 'This voucher cannot be used for the selected service.',
     error: 'Could not apply the voucher. Please try again shortly.',
-    applied: (code, d) => `✅ ${code} applied — discount −€${d}`,
+    applied: (code, d) => `${code} applied. Discount −€${d}`,
     holdNote: 'The code is reserved for you for the time below until you submit.',
-    holdExpired: '⏳ The reservation time expired. Please press [Apply] again.',
-    consumed: '✅ Your voucher was applied to the booking. Thank you!',
+    holdExpired: 'The reservation time expired. Please press [Apply] again.',
+    consumed: 'Your voucher was applied to the booking. Thank you!',
     PRIZE_NOT_FOUND: 'Prize code not found. Please check again.',
     PRIZE_USED: 'This prize code has already been used.',
     PRIZE_CANCELLED: 'This prize code is no longer valid. Please contact the studio.',
@@ -3085,16 +3001,16 @@ const GUTSCHEIN_MSG = {
     PRIZE_PRODUCT_MISMATCH: 'This prize code is not valid for the selected service. Please choose the service you won.',
     PRIZE_DATE_RANGE: 'The prize code is valid for shoots until 30 June 2027. Please choose another date.',
     PRIZE_WEEKDAY: 'The prize code is valid Tuesday–Friday only. Please choose another date.',
-    prizeApplied: (code) => `🎉 ${code} prize applied — service price €0`,
+    prizeApplied: (code) => `${code} prize applied. Service price €0`,
     prizeNote: 'Bookable Tuesday–Friday until 30 June 2027. Extra people and options are charged as usual.',
     prizeConsent: 'Prize bookings require consent to feature the photos.',
-    prizeConsumed: '🎉 Your prize booking was received. Thank you!',
+    prizeConsumed: 'Your prize booking was received. Thank you!',
     remove: 'Remove'
   },
   de: {
     empty: 'Bitte geben Sie einen Gutscheincode ein.',
     noProduct: 'Bitte wählen Sie zuerst Leistung und Termin.',
-    noPrice: 'Diese Leistung wird nach Beratung angeboten — der Gutschein kann bei der Beratung angerechnet werden.',
+    noPrice: 'Diese Leistung wird nach Beratung angeboten. Der Gutschein kann bei der Beratung angerechnet werden.',
     checking: 'Wird geprüft…',
     NOT_FOUND: 'Code nicht gefunden. Bitte erneut prüfen.',
     USED: 'Dieser Gutschein wurde bereits eingelöst.',
@@ -3104,10 +3020,10 @@ const GUTSCHEIN_MSG = {
     HELD: 'Dieser Code wird gerade in einer anderen Buchung verwendet. Bitte in 15 Minuten erneut versuchen.',
     PRODUCT_MISMATCH: 'Dieser Gutschein gilt nicht für die gewählte Leistung.',
     error: 'Der Gutschein konnte nicht angewendet werden. Bitte später erneut versuchen.',
-    applied: (code, d) => `✅ ${code} angewendet — Rabatt −€${d}`,
+    applied: (code, d) => `${code} angewendet. Rabatt −€${d}`,
     holdNote: 'Der Code ist bis zum Absenden für die unten angezeigte Zeit reserviert.',
-    holdExpired: '⏳ Die Reservierungszeit ist abgelaufen. Bitte erneut auf [Anwenden] klicken.',
-    consumed: '✅ Ihr Gutschein wurde auf die Buchung angewendet. Vielen Dank!',
+    holdExpired: 'Die Reservierungszeit ist abgelaufen. Bitte erneut auf [Anwenden] klicken.',
+    consumed: 'Ihr Gutschein wurde auf die Buchung angewendet. Vielen Dank!',
     PRIZE_NOT_FOUND: 'Gewinncode nicht gefunden. Bitte erneut prüfen.',
     PRIZE_USED: 'Dieser Gewinncode wurde bereits eingelöst.',
     PRIZE_CANCELLED: 'Dieser Gewinncode ist nicht mehr gültig. Bitte kontaktieren Sie das Studio.',
@@ -3115,10 +3031,10 @@ const GUTSCHEIN_MSG = {
     PRIZE_PRODUCT_MISMATCH: 'Dieser Gewinncode gilt nicht für die gewählte Leistung. Bitte wählen Sie die gewonnene Leistung.',
     PRIZE_DATE_RANGE: 'Der Gewinncode gilt für Shootings bis 30.06.2027. Bitte wählen Sie ein anderes Datum.',
     PRIZE_WEEKDAY: 'Der Gewinncode gilt nur dienstags bis freitags. Bitte wählen Sie ein anderes Datum.',
-    prizeApplied: (code) => `🎉 ${code} Gewinn angewendet — Leistung €0`,
+    prizeApplied: (code) => `${code} Gewinn angewendet. Leistung €0`,
     prizeNote: 'Buchbar dienstags bis freitags bis 30.06.2027. Zusätzliche Personen und Optionen werden wie üblich berechnet.',
     prizeConsent: 'Für Gewinn-Buchungen ist die Einwilligung zur Fotoverwendung nötig.',
-    prizeConsumed: '🎉 Ihre Gewinn-Buchung ist eingegangen. Vielen Dank!',
+    prizeConsumed: 'Ihre Gewinn-Buchung ist eingegangen. Vielen Dank!',
     remove: 'Entfernen'
   }
 };
@@ -3247,7 +3163,7 @@ function renderGutscheinResult(kind, extra) {
     box.innerHTML = `
       <div class="gs-line gs-strong">${escapeHtml(t.applied(gs.code, formatEuroAmount(gs.discountAmount)))}</div>
       <div class="gs-line">${escapeHtml(t.holdNote)}</div>
-      <div class="gs-line gs-timer">⏳ <span id="gutscheinCountdown">--:--</span>
+      <div class="gs-line gs-timer"><span id="gutscheinCountdown">--:--</span>
         <button type="button" id="gutscheinRemoveBtn" class="gs-remove">${escapeHtml(t.remove)}</button>
       </div>`;
     document.getElementById('gutscheinRemoveBtn')?.addEventListener('click', () => removeGutschein(true));
@@ -3479,11 +3395,7 @@ function renderReturnNotice() {
     if (state.returnNoticeTimer) clearTimeout(state.returnNoticeTimer);
     return;
   }
-  box.textContent = state.lang === 'en'
-    ? 'Checking same-day reshoot discount eligibility...'
-    : state.lang === 'de'
-      ? 'Prüfe Rabatt für erneute Aufnahme...'
-      : '재촬영 할인 대상 여부를 확인하는 중입니다...';
+  if (!state.returnEligible) box.classList.add('hidden-field');
   if (state.returnNoticeTimer) clearTimeout(state.returnNoticeTimer);
   const token = ++state.returnNoticeToken;
   state.returnNoticeTimer = setTimeout(async () => {
@@ -3647,36 +3559,29 @@ function syncWiderrufConsent() {
   }
 }
 
+let groupsHtml = '';
 function renderGroups() {
+  const L = look();
   const groups = Object.keys(GROUP_META).filter((key) => !GROUP_META[key].hideIfEmpty || getGroupProducts(key).length);
-  els.groupGrid.innerHTML = groups.map((groupKey) => {
-    const meta = GROUP_META[groupKey];
-    const label = meta.label[state.lang] || meta.label.ko;
-    const subSrc = (hasBabyLineProducts() && meta.subNext) || meta.sub;
-    const sub = subSrc?.[state.lang] || subSrc?.ko || '';
-    const facts = GROUP_QUICK_FACTS[groupKey] || GROUP_QUICK_FACTS[meta.realGroup] || {};
-    const isSelected = state.tileKey
-      ? state.tileKey === groupKey
-      : (meta.realGroup ? (state.selectedGroup === meta.realGroup && state.bizTrack === groupKey) : state.selectedGroup === groupKey);
-    const selected = isSelected ? ' selected' : '';
-    const quickItems = [
-      [getCopy().groupMetaPriceLabel, getGroupPriceMeta(groupKey)],
-      [getCopy().groupMetaDurationLabel, getGroupDurationMeta(groupKey)],
-      [getCopy().groupMetaDeliveryLabel, facts.delivery?.[state.lang] || facts.delivery?.ko || ''],
-      [getCopy().groupMetaPlaceLabel, facts.place?.[state.lang] || facts.place?.ko || '']
-    ].filter(([, value]) => value);
+  const html = groups.map((key, i) => {
+    const on = getTileKey() === key;
     return `
-      <button type="button" class="group-card${selected}" data-group="${escapeHtml(groupKey)}">
-        <div class="group-card-title">${escapeHtml(label)}</div>
-        <div class="group-card-sub">${escapeHtml(sub)}</div>
-        <div class="group-card-meta">
-          ${quickItems.map(([metaLabel, value]) => `<span class="group-card-meta-item"><span class="group-card-meta-label">${escapeHtml(metaLabel)}</span><strong>${escapeHtml(value)}</strong></span>`).join('')}
-        </div>
-      </button>
-    `;
+      <button type="button" class="group-card${on ? ' selected' : ''}" style="--i:${i}" data-group="${escapeHtml(key)}" aria-pressed="${on}">
+        ${tilePicture(key)}
+        <span class="g-name">${escapeHtml(L.names[key])}</span>
+        ${getTileFacts(key).map((line) => `<span class="g-facts">${escapeHtml(line)}</span>`).join('')}
+        <span class="g-price">${escapeHtml(getTilePrice(key))}</span>
+      </button>`;
   }).join('');
+  if (html === groupsHtml) return;   // 같은 화면을 다시 그리면 사진이 깜빡이고 걸리는 움직임이 되풀이된다
+  const ask = document.getElementById('consultationCtaPanel') || renderGroups.ask;
+  renderGroups.ask = ask;
+  if (!groupsHtml && getInitProducts().length) els.groupGrid.classList.add('arrive');
+  if (getInitProducts().length) groupsHtml = html;
+  els.groupGrid.innerHTML = html;
+  if (groups.length % 2) els.groupGrid.append(ask); else els.groupGrid.after(ask);   // 타일이 홀수면 빈자리에 문의 쪽지가 걸린다
   els.groupGrid.querySelectorAll('[data-group]').forEach((button) => {
-    button.addEventListener('click', () => selectGroup(button.dataset.group));
+    button.addEventListener('click', () => travel(button, () => selectGroup(button.dataset.group)));
   });
 }
 
@@ -3691,51 +3596,6 @@ function getGroupProducts(groupKey) {
   if (groupKey === 'famevt') list = list.filter((product) => FAMEVT_PRODUCT_IDS.includes(product.id));
   if (groupKey === 'b2b') list = []; // 상담형 — 가격/시간 메타는 "상담 견적/유동적" 폴백
   return list;
-}
-
-function getGroupPriceMeta(groupKey) {
-  const prices = getGroupProducts(groupKey)
-    .map((product) => Number(product?.p || 0))
-    .filter((value) => Number.isFinite(value) && value > 0)
-    .sort((a, b) => a - b);
-
-  if (!prices.length) {
-    if (state.lang === 'en') return 'Quote on request';
-    if (state.lang === 'de') return 'Angebot auf Anfrage';
-    return '상담 견적';
-  }
-
-  const minPrice = formatEuroAmount(prices[0]);
-  const hasRange = prices.length > 1 && prices[0] !== prices[prices.length - 1];
-  if (!hasRange) return `€${minPrice}`;
-  if (state.lang === 'en') return `From €${minPrice}`;
-  if (state.lang === 'de') return `Ab €${minPrice}`;
-  return `€${minPrice}부터`;
-}
-
-function getGroupDurationMeta(groupKey) {
-  const durations = getGroupProducts(groupKey)
-    .map((product) => Number(product?.d || 0))
-    .filter((value) => Number.isFinite(value) && value > 0)
-    .sort((a, b) => a - b);
-
-  if (!durations.length) {
-    if (state.lang === 'en') return 'Flexible';
-    if (state.lang === 'de') return 'Flexibel';
-    return '유동적';
-  }
-
-  const minDuration = durations[0];
-  const maxDuration = durations[durations.length - 1];
-  if (minDuration === maxDuration) {
-    if (state.lang === 'en') return `${minDuration} min`;
-    if (state.lang === 'de') return `${minDuration} Min.`;
-    return `촬영 ${minDuration}분`;
-  }
-
-  if (state.lang === 'en') return `${minDuration}–${maxDuration} min`;
-  if (state.lang === 'de') return `${minDuration}–${maxDuration} Min.`;
-  return `촬영 ${minDuration}~${maxDuration}분`;
 }
 
 function renderWeekdayHeader() {
@@ -3762,6 +3622,7 @@ function syncStepPanels() {
   updateWizardButtons(maxStep);
   renderStepWarnings();   // 버튼과 그 이유 문구는 항상 같이 맞춘다 — 따로 두면 날짜를 고른 뒤에도 '날짜를 선택해야…'가 남았다
   syncHeroIntroPanels();
+  syncLook();
 }
 
 function refreshStepLocks() {
@@ -3934,24 +3795,24 @@ function getStep2MissingMessage(missingFields) {
   const missing = new Set(missingFields || []);
   if (missing.has('eventCategory')) {
     return state.lang === 'en'
-      ? 'Choose the event type first.'
+      ? 'Please choose what you are celebrating.'
       : state.lang === 'de'
-        ? 'Wählen Sie zuerst den Event-Typ aus.'
-        : '행사 유형을 먼저 선택해 주세요.';
+        ? 'Bitte wählen Sie, was gefeiert wird.'
+        : '어떤 행사인지 골라 주세요.';
   }
   if (missing.has('babyType')) {
     return state.lang === 'en'
-      ? 'Choose whether this is a 100-day session or a 1st birthday session.'
+      ? 'Is this for 100 days or for the first birthday?'
       : state.lang === 'de'
-        ? 'Bitte wählen Sie, ob es ein 100-Tage- oder 1. Geburtstags-Shooting ist.'
+        ? 'Ist das Shooting zum 100. Tag oder zum 1. Geburtstag?'
         : '백일 촬영인지 돌 촬영인지 선택해 주세요.';
   }
   if (missing.has('location') && missing.has('business')) {
     return state.lang === 'en'
-      ? 'Enter the shooting location and event details to continue.'
+      ? 'Please tell us the location and what the event is.'
       : state.lang === 'de'
-        ? 'Geben Sie den Aufnahmeort und die Veranstaltungsdetails ein.'
-        : '촬영 장소와 행사 상세 내용을 입력해야 다음으로 넘어갈 수 있습니다.';
+        ? 'Bitte nennen Sie uns den Ort und den Anlass.'
+        : '촬영 장소와 행사 내용을 적어 주세요.';
   }
   if (missing.has('location')) return getCopy().locationRequired;
   if (missing.has('business')) return getBusinessDetailsRequiredMessage();
@@ -3984,13 +3845,9 @@ function getMaxUnlockedStep() {
   return 5;
 }
 
-function scrollToStepTop(step = state.activeStep) {
-  const panel = els.stepPanels[`step${step}`];
-  const target = panel || document.querySelector('.hero') || document.querySelector('.shell');
-  if (!target) return;
-  const offset = window.innerWidth <= 768 ? 12 : 24;
-  const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset);
-  window.scrollTo({ top, behavior: 'smooth' });
+function scrollToStepTop() {
+  window.scrollTo(0, 0);
+  if (state.activeStep > 1) els.stepPanels[`step${state.activeStep}`]?.querySelector('h2')?.focus({ preventScroll: true });
 }
 
 function goToStep(step) {
@@ -4024,22 +3881,22 @@ function renderStepWarnings() {
   let step2Message = '';
   if (state.bizTrack === 'b2b') {
     step2Message = state.lang === 'en'
-      ? 'Business shoots are quoted individually — please continue with the consultation form above.'
+      ? 'Please choose what you need. We reply with a quote.'
       : state.lang === 'de'
-        ? 'Business-Shootings werden individuell angeboten — bitte über das Beratungsformular oben fortfahren.'
-        : '기업·단체 촬영은 맞춤 견적으로 진행됩니다 — 위의 상담 설문으로 이어서 작성해 주세요.';
+        ? 'Bitte wählen Sie aus, was Sie brauchen. Wir antworten mit einem Angebot.'
+        : '필요하신 촬영을 고르시면 견적을 보내 드립니다.';
   } else if (state.selectedGroup === 'biz' && !state.eventCategory) {
     step2Message = state.lang === 'en'
-      ? 'Choose the event type first.'
+      ? 'Please choose what you are celebrating.'
       : state.lang === 'de'
-        ? 'Wählen Sie zuerst den Event-Typ aus.'
-        : '행사 유형을 먼저 선택해 주세요.';
+        ? 'Bitte wählen Sie, was gefeiert wird.'
+        : '어떤 행사인지 골라 주세요.';
   } else if (state.selectedGroup && !product) {
     step2Message = state.lang === 'en'
-      ? 'Choose a detailed package first.'
+      ? 'Please choose a package.'
       : state.lang === 'de'
-        ? 'Wählen Sie zuerst ein detailliertes Paket aus.'
-        : '세부 상품을 모두 선택해야 다음 단계가 활성화됩니다.';
+        ? 'Bitte wählen Sie ein Paket.'
+        : '구성을 골라 주세요.';
   } else if (isPass && !hasPassportCountrySelections()) {
     step2Message = getCopy().countryRequired;
   } else if (isPass && state.selectedCountries.includes('OTHER') && !String(els.form.elements.otherCountry?.value || '').trim()) {
@@ -4055,16 +3912,16 @@ function renderStepWarnings() {
   let step3Message = '';
   if (!state.selectedDate) {
     step3Message = state.lang === 'en'
-      ? 'Select an available date first.'
+      ? 'Please choose a date.'
       : state.lang === 'de'
-        ? 'Wählen Sie zuerst ein verfügbares Datum.'
-        : '날짜를 선택해야 시간 선택이 완료됩니다.';
+        ? 'Bitte wählen Sie ein Datum.'
+        : '날짜를 골라 주세요.';
   } else if (!state.selectedSlot) {
     step3Message = state.lang === 'en'
-      ? 'Select an available time to continue.'
+      ? 'Please choose a time.'
       : state.lang === 'de'
-        ? 'Wählen Sie eine verfügbare Uhrzeit aus.'
-        : '예약 가능한 시간을 선택해야 다음 단계가 활성화됩니다.';
+        ? 'Bitte wählen Sie eine Uhrzeit.'
+        : '시간을 골라 주세요.';
   }
 
   const formData = new FormData(els.form);
@@ -4078,10 +3935,10 @@ function renderStepWarnings() {
   let step5Message = '';
   if (!String(formData.get('name') || '').trim() || !String(formData.get('phone') || '').trim() || !email) {
     step5Message = state.lang === 'en'
-      ? 'Fill in name, phone, and email to enable booking.'
+      ? 'Please enter your name, phone number, and email address.'
       : state.lang === 'de'
-        ? 'Name, Telefonnummer und E-Mail müssen ausgefüllt sein.'
-        : '이름, 연락처, 이메일을 모두 입력해야 예약 제출이 활성화됩니다.';
+        ? 'Bitte geben Sie Ihren Namen, Ihre Telefonnummer und Ihre E-Mail-Adresse an.'
+        : '이름, 연락처, 이메일을 적어 주세요.';
   } else if (!isPersonName(formData.get('name'))) {
     step5Message = NAME_RULE_TEXT[state.lang] || NAME_RULE_TEXT.ko;
   } else if (!emailOk) {
@@ -4092,22 +3949,22 @@ function renderStepWarnings() {
         : '올바른 이메일 형식을 입력해 주세요.';
   } else if (!contractOk || !gdprOk) {
     step5Message = state.lang === 'en'
-      ? 'Required consent items must be checked.'
+      ? 'Please check the required boxes.'
       : state.lang === 'de'
-        ? 'Die erforderlichen Zustimmungspunkte müssen aktiviert werden.'
-        : '필수 동의 항목을 체크해야 예약 제출이 가능합니다.';
+        ? 'Bitte setzen Sie noch die erforderlichen Häkchen.'
+        : '필수 동의 항목에 체크해 주세요.';
   } else if (!babyNameOk) {
     step5Message = state.lang === 'en'
-      ? 'Enter the baby name for 100-day / 1st birthday sessions.'
+      ? 'Please enter your baby’s name.'
       : state.lang === 'de'
-        ? 'Geben Sie den Babynamen für 100-Tage- oder 1. Geburtstags-Shootings ein.'
-        : '백일/돌 촬영은 아기 이름 입력이 필요합니다.';
+        ? 'Bitte geben Sie noch den Namen Ihres Babys an.'
+        : '아기 이름을 적어 주세요.';
   } else if (!reshootingOk) {
     step5Message = state.lang === 'en'
-      ? 'Check the reshooting policy consent to continue.'
+      ? 'Please accept the reshoot terms.'
       : state.lang === 'de'
-        ? 'Stimmen Sie der Richtlinie für erneute Aufnahmen zu.'
-        : '재촬영 약관 동의가 필요합니다.';
+        ? 'Bitte bestätigen Sie noch die Bedingungen für ein erneutes Shooting.'
+        : '재촬영 조건에 동의해 주세요.';
   } else if (!earlyStartOk) {
     step5Message = getCopy().earlyStartMissing;
   } else if (getActivePrize() && formData.get('marketing') !== 'on') {
@@ -4173,22 +4030,22 @@ function renderAgeChips() {
     const disabled = isPb && item.key === 'baby';
     if (isPb && item.key === 'senior') {
       label += state.lang === 'en'
-        ? ' · Weekday Free'
+        ? ', free on weekdays'
         : state.lang === 'de'
-          ? ' · Werktags kostenlos'
-          : ' · 평일 무료';
+          ? ', werktags kostenlos'
+          : ', 평일 무료';
     } else if ((isPbus || isPp) && item.key === 'senior') {
       label += state.lang === 'en'
-        ? ' · Weekday -€50'
+        ? ', €50 off on weekdays'
         : state.lang === 'de'
-          ? ' · Werktags -50€'
-          : ' · 평일 -50€';
+          ? ', werktags 50 € weniger'
+          : ', 평일 €50 할인';
     }
     if (disabled) {
       label += state.lang === 'en'
-        ? ' · Not available'
+        ? ', not available'
         : state.lang === 'de'
-          ? ' · Nicht verfügbar'
+          ? ', nicht möglich'
           : ' · 선택 불가';
     }
     const selected = state.ageGroup === item.key ? ' subtle-selected' : '';
@@ -4461,21 +4318,21 @@ function renderBgChips() {
   const limit = getBgSelectionLimit(state.selectedProduct);
   if (limit === -1) {
     els.bgHelp.textContent = state.lang === 'en'
-      ? 'This package supports unlimited background selections.'
+      ? 'Choose as many backdrops as you like.'
       : state.lang === 'de'
-        ? 'Dieses Paket unterstützt unbegrenzte Hintergrundauswahl.'
-        : '이 상품은 배경 선택 개수 제한이 없습니다.';
+        ? 'Sie können so viele Hintergründe wählen, wie Sie möchten.'
+        : '배경은 원하시는 만큼 고르실 수 있습니다.';
   } else {
     els.bgHelp.textContent = state.lang === 'en'
-      ? `You can select up to ${Math.max(limit, 1)} background${limit > 1 ? 's' : ''}.`
+      ? (limit > 1 ? `Choose up to ${limit} backdrops.` : 'Choose 1 backdrop.')
       : state.lang === 'de'
-        ? `Sie können bis zu ${Math.max(limit, 1)} Hintergründe wählen.`
-        : `이 상품은 최대 ${Math.max(limit, 1)}개의 배경을 선택할 수 있습니다.`;
+        ? (limit > 1 ? `Sie können bis zu ${limit} Hintergründe wählen.` : 'Sie können einen Hintergrund wählen.')
+        : (limit > 1 ? `배경을 ${limit}가지까지 고르실 수 있습니다.` : '배경을 1가지 고르실 수 있습니다.');
   }
   els.bgGrid.innerHTML = BG_META.map((item) => {
     const label = item.label[state.lang] || item.label.ko;
     const selected = state.bgColors.includes(item.key) ? ' subtle-selected' : '';
-    return `<button type="button" class="survey-chip${selected}" data-bg="${item.key}"><span class="bg-chip-preview" style="background:${item.color};${item.key==='black' ? 'border-color:#555;' : ''}"></span>${escapeHtml(label)}</button>`;
+    return `<button type="button" class="survey-chip bg-roll${selected}" data-bg="${item.key}" aria-pressed="${!!selected}" style="--c:${item.color}"><i aria-hidden="true"></i><span>${escapeHtml(label)}</span></button>`;
   }).join('');
   els.bgGrid.querySelectorAll('[data-bg]').forEach((button) => {
     button.addEventListener('click', () => {
@@ -4508,11 +4365,6 @@ function renderBgRecommendations() {
     els.bgRecList.innerHTML = '';
     return;
   }
-  const titleBase = state.lang === 'en'
-    ? 'Background'
-    : state.lang === 'de'
-      ? 'Hintergrund'
-      : '배경';
   const outfitPrefix = state.lang === 'en'
     ? 'Recommended outfit'
     : state.lang === 'de'
@@ -4530,13 +4382,10 @@ function renderBgRecommendations() {
     const label = bg.label[state.lang] || bg.label.ko;
     const outfits = rec.outfits[state.lang] || rec.outfits.ko;
     const desc = rec.desc[state.lang] || rec.desc.ko;
-    const guide = rec.guide[state.lang] || rec.guide.ko;
     return `
       <div class="bg-rec-card">
-        <div class="bg-rec-title">${escapeHtml(titleBase)} ${index + 1} · ${escapeHtml(label)}</div>
-        <div class="bg-rec-outfits">👗 ${escapeHtml(outfitPrefix)}: ${escapeHtml(outfits)}</div>
-        <div class="bg-rec-desc">${escapeHtml(desc)}</div>
-        <div class="bg-rec-guide">💡 <strong>${escapeHtml(guide)}</strong><br>${escapeHtml(guideLead)}</div>
+        ${bgPhoto(key, look())}
+        <div><b>${escapeHtml(label)}</b><p>${escapeHtml(desc)}</p><p><b>${escapeHtml(outfitPrefix)}</b> ${escapeHtml(outfits)}</p>${index ? '' : `<p class="fine">${escapeHtml(guideLead)}</p>`}</div>
       </div>
     `;
   }).join('');
@@ -4565,9 +4414,9 @@ function getProductDurationLabel(duration) {
 function getCompositionCopy() {
   if (state.lang === 'en') {
     return {
-      title: 'Package Includes',
+      title: 'What’s included',
       included: 'Included',
-      notes: 'Options / conditions',
+      notes: 'Extras and conditions',
       price: 'Price',
       shootTime: 'Shoot time',
       studioA4: '1 A4 print included',
@@ -4577,9 +4426,9 @@ function getCompositionCopy() {
   }
   if (state.lang === 'de') {
     return {
-      title: 'Paketumfang',
+      title: 'Das ist dabei',
       included: 'Inklusive',
-      notes: 'Optionen / Bedingungen',
+      notes: 'Aufpreise und Bedingungen',
       price: 'Preis',
       shootTime: 'Shootingzeit',
       studioA4: '1 A4-Abzug inklusive',
@@ -4588,9 +4437,9 @@ function getCompositionCopy() {
     };
   }
   return {
-    title: '상품 기본 구성',
+    title: '이 구성에 들어 있는 것',
     included: '포함',
-    notes: '추가 / 조건',
+    notes: '추가 요금과 조건',
     price: '금액',
     shootTime: '촬영 시간',
     studioA4: '시그니처 A4 1장 포함',
@@ -4706,33 +4555,10 @@ function getProductCardCompositionItems(product) {
     .slice(0, 4);
 }
 
-function renderProductCardComposition(product) {
-  const items = getProductCardCompositionItems(product);
-  if (!items.length) return '';
-  return `
-    <div class="product-card-summary" aria-label="${escapeHtml(getCompositionCopy().included)}">
-      ${items.map((item) => `<span>${escapeHtml(item)}</span>`).join('')}
-    </div>
-  `;
-}
-
 function getCompositionPartKey(value) {
   return normalizeCompositionPart(value)
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, '');
-}
-
-// 스냅 계열(야외/홈스냅·마이리얼트립) 기본 보정 = 간단 보정 — 예약 전 안내 (셀렉 정책과 동일 문구)
-function getSnapRetouchScopeNote(product) {
-  const g = String(product?.g || '').trim().toLowerCase();
-  if (g !== 'snap' && g !== '마이리얼트립') return '';
-  if (state.lang === 'en') {
-    return '✂️ Retouching scope: basic retouching covers simple work only (skin, brightening, stray hairs, clothing silhouette, color/tone). Detailed compositing — body reshaping, sky replacement, removing people, wrinkle removal on clothing — is not included; we quote it separately if needed.';
-  }
-  if (state.lang === 'de') {
-    return '✂️ Retusche-Umfang: Die Basis-Retusche umfasst nur einfache Arbeiten (Haut, Aufhellung, fliegende Haare, Silhouette, Farbstimmung). Detailarbeiten wie Körper-/Himmelscompositing, Entfernen von Personen oder Faltenretusche an Kleidung sind nicht enthalten — auf Wunsch bieten wir sie separat an.';
-  }
-  return '✂️ 보정 안내: 기본 보정은 간단 보정(피부·미백·잔머리·옷 라인·색감) 기준입니다. 신체·하늘 합성, 사람 제거(합성), 의상 주름 제거 같은 디테일 작업은 포함되지 않아요 — 필요하시면 개별 안내드립니다.';
 }
 
 function getProductDetailIntro(product, desc, composition) {
@@ -4767,20 +4593,12 @@ function isCompositionPeopleBasisPart(product, part) {
 }
 
 function renderProductCompositionPanel(product) {
-  if (!product) return '';
+  if (!product || product.g === 'pass') return '';   // 여권은 나라를 고르면 그 아래에 무엇을 받는지 적힌다
+  const kit = !isQuoteOnlyProduct(product);
   const copy = getCompositionCopy();
   const composition = getProductComposition(product);
   const detailIncluded = composition.included.filter((part) => !isCompositionPeopleBasisPart(product, part));
   const detailNotes = composition.notes.filter((part) => !isCompositionPeopleBasisPart(product, part));
-  const quoteOnly = !!state.quote?.isQuoteOnly || isQuoteOnlyProduct(product);
-  const priceLabel = `€${formatEuroAmount(getEstimatedPrice())} brutto`;
-  const shootDuration = getShootDuration() || Number(product.d || 0);
-  const metaItems = quoteOnly
-    ? [[copy.shootTime, getProductDurationLabel(shootDuration)]]
-    : [
-        [copy.price, priceLabel],
-        [copy.shootTime, getProductDurationLabel(shootDuration)]
-      ];
   if (!detailIncluded.length && !detailNotes.length) return '';
   const printGradeNote = getCompositionPrintGradeNote(product, copy);
   const printGradeNoteHtml = printGradeNote
@@ -4789,20 +4607,9 @@ function renderProductCompositionPanel(product) {
   return `
     <section class="package-composition-panel">
       <div class="package-composition-title">${escapeHtml(copy.title)}</div>
-      <div class="package-composition-meta">
-        ${metaItems.map(([label, value]) => `
-          <div class="package-composition-meta-item">
-            <span>${escapeHtml(label)}</span>
-            <strong>${escapeHtml(value)}</strong>
-          </div>
-        `).join('')}
-      </div>
-      ${detailIncluded.length ? `
+      ${kit || detailIncluded.length ? `
         <div class="package-composition-section">
-          <div class="package-composition-label">${escapeHtml(copy.included)}</div>
-          <ul class="package-composition-list">
-            ${detailIncluded.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
-          </ul>
+          ${kit ? renderKit(product) : `<ul class="package-composition-list">${detailIncluded.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`}
           ${printGradeNoteHtml}
         </div>
       ` : printGradeNoteHtml}
@@ -4810,7 +4617,7 @@ function renderProductCompositionPanel(product) {
         <div class="package-composition-section muted">
           <div class="package-composition-label">${escapeHtml(copy.notes)}</div>
           <ul class="package-composition-list">
-            ${detailNotes.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
+            ${detailNotes.map((item) => `<li>${escapeHtml(state.lang === 'de' ? item.replace(/(\d) ?€/g, '$1\u00a0€') : item)}</li>`).join('')}
           </ul>
         </div>
       ` : ''}
@@ -4821,21 +4628,11 @@ function renderProductCompositionPanel(product) {
 function getProductPriceLabel(product) {
   if (!product) return '';
   if (product.id === 'amtp') {
-    if (state.lang === 'en') return 'Weekday €350 brutto · Sat €400 brutto';
-    if (state.lang === 'de') return 'Wochentag 350€ brutto · Sa 400€ brutto';
-    return '평일 €350 brutto · 토 €400 brutto';
+    if (state.lang === 'en') return 'Weekdays €350, Sat €400';
+    if (state.lang === 'de') return 'Mo bis Fr 350 €, Sa 400 €';
+    return '평일 €350, 토요일 €400';
   }
-  return isQuoteOnlyProduct(product) ? getQuotePriceLabel() : `€${formatEuroAmount(product.p)} brutto`;
-}
-
-function getEventProductCardTimingLabel(product) {
-  if (!product) return '';
-  if (isQuoteOnlyProduct(product)) {
-    if (state.lang === 'en') return 'Schedule checked after request';
-    if (state.lang === 'de') return 'Ablauf nach Anfrage';
-    return '일정 확인 후 안내';
-  }
-  return getProductDurationLabel(product.d);
+  return isQuoteOnlyProduct(product) ? getQuotePriceLabel() : priceText(product.p);
 }
 
 function getSelectedEventCategoryMeta() {
@@ -4920,15 +4717,6 @@ function getGeneralPanelHelpCopy(product) {
   return getCopy().generalCopy;
 }
 
-function getProductDetailEmptyCopy() {
-  if (state.selectedGroup === 'biz') {
-    if (state.lang === 'en') return 'Select an event option to see the consultation guide.';
-    if (state.lang === 'de') return 'Wählen Sie eine Event-Option, um die Beratungshinweise zu sehen.';
-    return '행사 옵션을 선택하면 상담 안내가 여기에 표시됩니다.';
-  }
-  return getCopy().selectProductDetailEmpty;
-}
-
 function getProductDescription(product) {
   if (!product) return '';
   const text = (state.lang === 'en' ? product.descEn : state.lang === 'de' ? product.descDe : '') || product.descKo || product.descEn || '';
@@ -4982,7 +4770,7 @@ function getPeopleOptionLabel(count, product) {
     return state.lang === 'en'
       ? '1 person (-€30)'
       : state.lang === 'de'
-        ? '1 Person (-30€)'
+        ? '1 Person (−30 €)'
         : '1명(-€30)';
   }
   const baseLabel = state.lang === 'en'
@@ -4992,7 +4780,7 @@ function getPeopleOptionLabel(count, product) {
       : `${count}${copy.peopleUnit}`;
   if (!product) return baseLabel;
   const surcharge = getExtraPeopleFee(product, count);
-  if (surcharge > 0) return `${baseLabel} (+€${formatEuroAmount(surcharge)})`;
+  if (surcharge > 0) return `${baseLabel} (+${priceText(surcharge)})`;
   return baseLabel;
 }
 
@@ -5106,20 +4894,20 @@ function getPeoplePricingNote(product, people) {
       return (state.lang === 'en'
         ? `${people} people selected: +€${formatEuroAmount(extra)} extra person fee applied.`
         : state.lang === 'de'
-          ? `${people} Personen gewählt: Aufpreis +€${formatEuroAmount(extra)} angewendet.`
+          ? `${people} Personen gewählt: Aufpreis +${formatEuroAmount(extra)} € angewendet.`
           : `${people}명 선택: 인원 추가비 €${formatEuroAmount(extra)}가 반영되었습니다.`) + groupDiscountNote;
     }
     if (base === 1) {
       return state.lang === 'en'
         ? 'Base price is for the baby alone. Parents or siblings joining: +€30 per person (retouching a family photo: +€15 per photo at selection). With the family, the Basic package is usually better value.'
         : state.lang === 'de'
-          ? 'Der Grundpreis gilt nur fürs Baby. Eltern oder Geschwister dazu: +€30 pro Person (Retusche eines Familienfotos: +€15 pro Foto bei der Auswahl). Mit Familie ist das Basic-Paket meist günstiger.'
+          ? 'Der Grundpreis gilt nur fürs Baby. Eltern oder Geschwister dazu: +30 € pro Person (Retusche eines Familienfotos: +15 € pro Foto bei der Auswahl). Mit Familie ist das Basic-Paket meist günstiger.'
           : '기본가는 아기 혼자 기준이에요. 부모님·형제가 함께 찍으면 1인당 €30 (가족컷 보정은 셀렉 때 1장당 €15). 가족과 함께라면 베이직이 더 유리해요.';
     }
     return state.lang === 'en'
       ? `Base price includes ${base} people (baby + 2). Each additional person (siblings, grandparents): +€30.`
       : state.lang === 'de'
-        ? `Der Grundpreis gilt für ${base} Personen (Baby + 2). Jede weitere Person (Geschwister, Großeltern): +€30.`
+        ? `Der Grundpreis gilt für ${base} Personen (Baby + 2). Jede weitere Person (Geschwister, Großeltern): +30 €.`
         : `기본가는 ${base}인 기준(아기 + 보호자 2)이에요. 형제·조부모 등 1인 추가마다 €30.`;
   }
   if (product.t === 'group') {
@@ -5127,14 +4915,14 @@ function getPeoplePricingNote(product, people) {
       return state.lang === 'en'
         ? 'Base price includes up to 2 people. From the 3rd person: +€30 each.'
         : state.lang === 'de'
-          ? 'Der Grundpreis gilt für bis zu 2 Personen. Ab der 3. Person: +€30 pro Person.'
+          ? 'Der Grundpreis gilt für bis zu 2 Personen. Ab der 3. Person: +30 € pro Person.'
           : '기본가는 2인 기준입니다. 3인부터 1인당 €30가 추가됩니다.';
     }
     const extra = formatEuroAmount(getExtraPeopleFee(product, people));
     return (state.lang === 'en'
       ? `${people} people selected: +€${extra} extra person fee applied.`
       : state.lang === 'de'
-        ? `${people} Personen gewählt: Aufpreis +€${extra} angewendet.`
+        ? `${people} Personen gewählt: Aufpreis +${extra} € angewendet.`
         : `${people}명 선택: 인원 추가비 €${extra}가 반영되었습니다.`) + groupDiscountNote;
   }
   if (product.t === 'snap') {
@@ -5142,29 +4930,29 @@ function getPeoplePricingNote(product, people) {
       return state.lang === 'en'
         ? 'Base price includes 2 people. 1 person gets -€30, 3+ people add +€30 each.'
         : state.lang === 'de'
-          ? 'Der Grundpreis gilt für 2 Personen. 1 Person: -€30, ab 3 Personen: +€30 pro Person.'
+          ? 'Der Grundpreis gilt für 2 Personen. 1 Person: −30 €, ab 3 Personen: +30 € pro Person.'
           : '기본가는 2인 기준입니다. 1인은 -€30, 3인부터 1인당 €30가 추가됩니다.';
     }
     if (people === 1) {
       return state.lang === 'en'
         ? 'Solo outdoor booking discount -€30 applied.'
         : state.lang === 'de'
-          ? 'Outdoor-Einzelbuchung: Rabatt -30€ angewendet.'
+          ? 'Outdoor-Einzelbuchung: Rabatt −30 € angewendet.'
           : '야외스냅 1인 할인 -€30이 적용되었습니다.';
     }
     const extra = formatEuroAmount(getExtraPeopleFee(product, people));
     return (state.lang === 'en'
       ? `${people} people selected: +€${extra} extra person fee applied.`
       : state.lang === 'de'
-        ? `${people} Personen gewählt: Aufpreis +€${extra} angewendet.`
+        ? `${people} Personen gewählt: Aufpreis +${extra} € angewendet.`
         : `${people}명 선택: 인원 추가비 €${extra}가 반영되었습니다.`) + groupDiscountNote;
   }
   if (product.g === 'pass') {
     return state.lang === 'en'
-      ? `Current quote is based on ${people} applicant${people > 1 ? 's' : ''}.`
+      ? `Price shown is for ${people} ${people > 1 ? 'people' : 'person'}.`
       : state.lang === 'de'
-        ? `Das aktuelle Angebot basiert auf ${people} Antragsteller${people > 1 ? 'n' : ''}.`
-        : `현재 금액은 ${people}명 기준으로 계산되었습니다.`;
+        ? `Der Preis gilt für ${people} ${people > 1 ? 'Personen' : 'Person'}.`
+        : `${people}명 기준 금액입니다.`;
   }
   return '';
 }
@@ -5180,76 +4968,58 @@ function scrollSlotPanelIntoView() {
 
 function getProductPolicyNote(product) {
   if (!product) return '';
-  if (product.id === 'pb') {
-    return state.lang === 'en'
-      ? 'Profile Basic seniors are free on weekdays (Tue-Fri).'
-      : state.lang === 'de'
-        ? 'Profile Basic ist für Senioren an Werktagen (Di-Fr) kostenlos.'
-        : '프로필 Basic은 시니어 고객 평일(화-금) 무료입니다.';
-  }
-  if (product.id === 'pbus' || product.id === 'pp') {
-    return state.lang === 'en'
-      ? (product.id === 'pp'
-        ? 'Profile Professional seniors get -€50 on weekdays and -€30 on Saturdays after selecting the date.'
-        : 'Profile Business seniors get -€50 on weekdays after selecting the date.')
-      : state.lang === 'de'
-        ? (product.id === 'pp'
-          ? 'Für Senioren gilt bei Profile Professional nach Datumswahl werktags -50€ und samstags -30€.'
-          : 'Für Senioren gilt bei Profile Business nach Datumswahl werktags -50€.')
-        : (product.id === 'pp'
-          ? '프로필 Professional은 날짜 선택 후 시니어 평일 -50€, 토요일 -30€가 적용됩니다.'
-          : '프로필 Business는 날짜 선택 후 시니어 평일 -50€가 적용됩니다.');
-  }
-  return '';
+  const de = state.lang === 'de', en = state.lang === 'en';
+  if (product.id === 'pb') return en ? 'Profile Basic is free for seniors on weekdays (Tuesday to Friday).' : de ? 'Profil Basic ist für Senioren von Dienstag bis Freitag kostenlos.' : '프로필 Basic은 시니어에게 평일(화~금) 무료입니다.';
+  const saturday = product.id === 'pp';
+  if (!saturday && product.id !== 'pbus') return '';
+  return en ? `Seniors pay €50 less on weekdays${saturday ? ' and €30 less on Saturdays' : ''}. The discount appears once you choose a date.`
+    : de ? `Senioren zahlen werktags 50 €${saturday ? ' und samstags 30 €' : ''} weniger. Den Rabatt sehen Sie, sobald Sie ein Datum wählen.`
+      : `시니어는 평일 €50${saturday ? ', 토요일 €30' : ''} 할인됩니다. 날짜를 고르시면 바로 반영됩니다.`;
 }
 
 function getProductGuideList(product) {
   if (!product) return [];
   if (product.g === 'pass') {
     return state.lang === 'en'
-      ? ['Bring your passport or ID information to avoid mismatches.', 'Please check the exact visa photo requirements before visiting.', 'Additional countries are charged automatically in the quote.']
+      ? ['Bring your passport or ID information to avoid mismatches.', 'Please check the exact visa photo requirements before visiting.', 'Extra countries are added to the price automatically.']
       : state.lang === 'de'
-        ? ['Bitte bringen Sie Ihre Pass- oder Ausweisdaten korrekt mit.', 'Prüfen Sie vorab die genauen Visumfoto-Anforderungen des Ziellandes.', 'Zusätzliche Länder werden automatisch im Angebot berechnet.']
-        : ['여권/신분증 정보가 정확한지 미리 확인해 주세요.', '비자 사진은 국가별 규격을 방문 전 다시 확인해 주세요.', '추가 국가는 견적에 자동 반영됩니다.'];
+        ? ['Bitte bringen Sie Ihre Pass- oder Ausweisdaten korrekt mit.', 'Prüfen Sie vorab die genauen Visumfoto-Anforderungen des Ziellandes.', 'Weitere Länder rechnen wir automatisch dazu.']
+        : ['여권/신분증 정보가 정확한지 미리 확인해 주세요.', '비자 사진은 국가별 규격을 방문 전 다시 확인해 주세요.', '추가하신 나라는 금액에 자동으로 더해집니다.'];
   }
   if (product.g === 'prof') {
     return state.lang === 'en'
-      ? ['Please prepare one or two outfits that match the selected background and mood.', 'Simple accessories work best for profile sessions.', 'If you add passport photos, the total session time increases automatically.']
+      ? ['Please prepare one or two outfits that match the selected background and mood.', 'Simple accessories work best for profile sessions.', 'If you add passport photos, the session takes a little longer.']
       : state.lang === 'de'
-        ? ['Bitte bereiten Sie ein bis zwei Outfits passend zum Hintergrund und zur Stimmung vor.', 'Schlichte Accessoires funktionieren bei Profilshootings am besten.', 'Bei zusätzlichem Passfoto verlängert sich die Gesamtzeit automatisch.']
-        : ['선택한 배경과 분위기에 맞는 의상 1~2벌을 준비해 주세요.', '프로필 촬영은 심플한 액세서리가 가장 잘 어울립니다.', '여권사진 추가 촬영을 선택하면 전체 시간이 자동으로 늘어납니다.'];
+        ? ['Bitte bereiten Sie ein bis zwei Outfits passend zum Hintergrund und zur Stimmung vor.', 'Schlichte Accessoires funktionieren bei Profilshootings am besten.', 'Mit zusätzlichen Passfotos dauert der Termin etwas länger.']
+        : ['선택한 배경과 분위기에 맞는 의상 1~2벌을 준비해 주세요.', '프로필 촬영은 심플한 액세서리가 가장 잘 어울립니다.', '여권사진도 같이 찍으시면 시간이 조금 더 걸립니다.'];
   }
   if (product.g === 'stud') {
     return state.lang === 'en'
-      ? ['Background and outfit options change the styling, not the shoot flow itself.', 'Please arrive a few minutes early if multiple people are included.']
+      ? ['Please come a few minutes early if there are several of you.']
       : state.lang === 'de'
-        ? ['Hintergrund- und Outfitoptionen verändern den Stil, nicht den grundsätzlichen Ablauf.', 'Bitte kommen Sie bei mehreren Personen ein paar Minuten früher.']
-        : ['배경/의상 옵션은 촬영 스타일에만 영향을 주고 진행 흐름은 그대로 유지됩니다.', '여러 명이 함께 촬영하는 경우 약간 일찍 도착해 주세요.'];
+        ? ['Bitte kommen Sie ein paar Minuten früher, wenn Sie zu mehreren sind.']
+        : ['여러 분이 함께 찍으시면 몇 분 일찍 와 주세요.'];
   }
   if (product.g === 'snap' || product.g === 'wed') {
     return state.lang === 'en'
-      ? ['Please enter the preferred location in step 2 before checking the calendar.', 'Outdoor sessions are weather-sensitive, so we may suggest alternatives after review.']
+      ? ['Tell us where you would like to shoot and we will plan the time around that place.', 'If the weather is bad, we will suggest an alternative.']
       : state.lang === 'de'
-        ? ['Bitte geben Sie den gewünschten Ort in Schritt 2 ein, bevor Sie den Kalender prüfen.', 'Outdoor-Shootings sind wetterabhängig; nach Prüfung können Alternativen vorgeschlagen werden.']
-        : ['달력 확인 전 2단계에서 희망 촬영 장소를 먼저 입력해 주세요.', '야외 촬영은 날씨 영향을 받아 검토 후 대체안을 안내드릴 수 있습니다.'];
+        ? ['Nennen Sie uns Ihren Wunschort, dann planen wir den Termin passend dazu.', 'Bei schlechtem Wetter schlagen wir Ihnen eine Alternative vor.']
+        : ['원하시는 장소를 적어 주시면 그 장소에 맞춰 일정을 잡습니다.', '날씨가 좋지 않으면 다른 날짜나 장소를 제안해 드립니다.'];
   }
   if (product.g === 'biz') {
-    const business = isGenericBusinessProduct(product) ? getBusinessSelection() : null;
     return state.lang === 'en'
       ? [
-          `${business ? business.label : getProductLabel(product)} is currently selected.`,
-          'Please describe the event purpose, schedule, and required deliverables in detail.',
+          'Please briefly tell us what you are celebrating, how the event will run, and which photos matter most to you.',
           'SNS, rush delivery, and branding requests are reviewed after booking.'
         ]
       : state.lang === 'de'
         ? [
-            `${business ? business.label : getProductLabel(product)} ist aktuell ausgewählt.`,
-            'Bitte beschreiben Sie Zweck, Ablauf und gewünschte Deliverables des Events möglichst genau.',
+            'Schreiben Sie uns bitte kurz, was gefeiert wird, wie der Ablauf aussieht und welche Bilder Ihnen wichtig sind.',
             'SNS, Express-Lieferung und Branding-Wünsche werden nach der Buchung einzeln geprüft.'
           ]
         : [
-            `${business ? business.label : getProductLabel(product)} 상품이 현재 선택되어 있습니다.`,
-            '행사 목적, 시간대, 필요한 결과물을 가능한 자세히 적어 주세요.',
+            '어떤 행사인지, 순서가 어떻게 되는지, 꼭 필요한 사진이 무엇인지 짧게 적어 주세요.',
             'SNS, 긴급 납품, 자막/로고/BGM 요청은 예약 접수 후 개별 검토됩니다.'
           ];
   }
@@ -5260,10 +5030,10 @@ function getVisitGuideList(product) {
   if (!product) return [];
   if (product.g === 'pass' || product.g === 'prof' || product.g === 'stud') {
     return state.lang === 'en'
-      ? ['Studio mean, Holzwegpassage 3, 61440 Oberursel', 'The studio is on the 1st floor (one flight up) under the ALIN / Das Boots sign.', 'There is no dedicated parking lot, so nearby street parking or Parkhaus options are recommended.']
+      ? ['Studio mean, Holzweg-Passage 3, 61440 Oberursel', 'The studio is on the 1st floor (one flight up) under the ALIN / Das Boots sign.', 'There is no dedicated parking lot, so nearby street parking or Parkhaus options are recommended.']
       : state.lang === 'de'
-        ? ['Studio mean, Holzwegpassage 3, 61440 Oberursel', 'Das Studio befindet sich im 1. Stock unter dem Schild ALIN / Das Boots.', 'Es gibt keinen eigenen Parkplatz. Straßenrand oder nahe Parkhäuser werden empfohlen.']
-        : ['Studio mean, Holzweg-passage 3, 61440 Oberursel', '도착하시면 ALIN / Das Boots 간판 밑 문으로 들어오셔서 2층으로 올라오시면 됩니다.', '전용 주차장은 없으며 주변 길가 또는 파크하우스 이용을 추천드립니다.'];
+        ? ['Studio mean, Holzweg-Passage 3, 61440 Oberursel', 'Das Studio befindet sich im 1. Stock unter dem Schild ALIN / Das Boots.', 'Es gibt keinen eigenen Parkplatz. Straßenrand oder nahe Parkhäuser werden empfohlen.']
+        : ['Studio mean, Holzweg-Passage 3, 61440 Oberursel', '도착하시면 ALIN / Das Boots 간판 밑 문으로 들어오셔서 2층으로 올라오시면 됩니다.', '전용 주차장은 없으며 주변 길가 또는 파크하우스 이용을 추천드립니다.'];
   }
   return state.lang === 'en'
     ? ['The final meeting location is confirmed after review and via email.', 'Please keep your phone number available in case we need to coordinate quickly.']
@@ -5324,7 +5094,7 @@ function getAppliedDiscountLines({ addon = true } = {}) {
       lines.push(state.lang === 'en'
         ? 'Kids discount -€10 applied.'
         : state.lang === 'de'
-          ? 'Kinderrabatt -10€ angewendet.'
+          ? 'Kinderrabatt −10 € angewendet.'
           : '키즈 할인 -€10이 적용되었습니다.');
     }
     if (state.ageGroup === 'senior' && state.selectedDate) {
@@ -5343,14 +5113,14 @@ function getAppliedDiscountLines({ addon = true } = {}) {
         lines.push(state.lang === 'en'
           ? 'Senior weekday discount -€50 applied.'
           : state.lang === 'de'
-            ? 'Seniorenrabatt werktags -50€ angewendet.'
+            ? 'Seniorenrabatt werktags −50 € angewendet.'
             : '시니어 평일 할인 -€50이 적용되었습니다.');
       }
       if (item.id === 'pp' && isSat) {
         lines.push(state.lang === 'en'
           ? 'Senior Saturday discount -€30 applied.'
           : state.lang === 'de'
-            ? 'Seniorenrabatt Samstag -30€ angewendet.'
+            ? 'Seniorenrabatt Samstag −30 € angewendet.'
             : '시니어 토요일 할인 -€30이 적용되었습니다.');
       }
     }
@@ -5359,7 +5129,7 @@ function getAppliedDiscountLines({ addon = true } = {}) {
     lines.push(state.lang === 'en'
       ? 'Solo outdoor discount -€30 applied.'
       : state.lang === 'de'
-        ? 'Solo-Outdoor-Rabatt -30€ angewendet.'
+        ? 'Solo-Outdoor-Rabatt −30 € angewendet.'
         : '야외 1인 촬영 할인 -€30이 적용되었습니다.');
   }
   if (state.quote.earlyBirdDiscount > 0) {
@@ -5381,7 +5151,7 @@ function getAppliedDiscountLines({ addon = true } = {}) {
     lines.push(state.lang === 'en'
       ? `Passport add-on applied (+€${price}).`
       : state.lang === 'de'
-        ? `Passfoto-Zusatz wurde angewendet (+€${price}).`
+        ? `Passfoto-Zusatz wurde angewendet (+${price} €).`
         : `여권 추가촬영이 적용되었습니다 (+€${price}).`);
   }
   return lines;
@@ -5410,7 +5180,7 @@ function getWeddingBenefitBoxHtml() {
   const marketingActive = Number(state.quote?.marketingDiscount || 0) > 0;
   const totalDiscount = Number(state.quote?.earlyBirdDiscount || 0) + Number(state.quote?.marketingDiscount || 0);
   const appliedLine = totalDiscount > 0
-    ? `<div class="wedding-benefit-applied">${escapeHtml(copy.appliedLabel)} <strong>-€${formatEuroAmount(totalDiscount)}</strong></div>`
+    ? `<div class="wedding-benefit-applied">${escapeHtml(copy.appliedLabel)} <strong>−${priceText(totalDiscount)}</strong></div>`
     : '';
   const earlyStatus = !state.selectedDate
     ? copy.earlyPendingNoDate
@@ -5484,30 +5254,8 @@ function renderProducts(products) {
     renderEventProducts(safeProducts);
     return;
   }
-  const cards = safeProducts.map((product) => {
-    const duration = Number(product.d || 0);
-    const selected = state.selectedProduct?.id === product.id ? ' selected' : '';
-    const priceLabel = getProductPriceLabel(product);
-    const eventBadge = getEventPeriodLabel()
-      ? `<div class="product-badge">${escapeHtml(getEventPeriodLabel())}</div>`
-      : '';
-    const subtitle = state.lang === 'ko' && product.nameEn ? product.nameEn : '';
-    return `
-      <button type="button" class="product-card${selected}" data-id="${escapeHtml(product.id)}">
-        ${eventBadge}
-        <div class="product-card-head">
-          <h3>${escapeHtml(getProductLabel(product))}</h3>
-          <strong class="product-card-price">${escapeHtml(priceLabel)}</strong>
-        </div>
-        ${subtitle ? `<div class="product-card-subtitle">${escapeHtml(subtitle)}</div>` : ''}
-        ${nextPriceNote(product) ? `<div class="product-card-subtitle">${escapeHtml(nextPriceNote(product))}</div>` : ''}
-        ${renderProductCardComposition(product)}
-        <div class="product-meta">
-          <span>${escapeHtml(getProductDurationLabel(duration))}</span>
-        </div>
-      </button>
-    `;
-  }).join('');
+  els.productGrid.classList.toggle('only-one', safeProducts.length === 1 && !!state.selectedProduct);   // 고를 것이 하나뿐이면 목록 대신 바로 내용
+  const cards = safeProducts.map((product) => renderPackageRow(product, getProductLabel(product), [getEventPeriodLabel(), nextPriceNote(product)])).join('');
   els.productGrid.innerHTML = cards || `<div class="empty-state">${escapeHtml(getCopy().selectCategoryEmpty)}</div>`;
   els.productGrid.querySelectorAll('.product-card').forEach((button) => {
     button.addEventListener('click', () => selectProduct(button.dataset.id));
@@ -5523,30 +5271,16 @@ function renderEventProducts(products) {
   if (els.generalCopy) els.generalCopy.textContent = getGeneralPanelHelpCopy({ g: 'biz' });
   const productById = new Map((products || []).map((product) => [product.id, product]));
   const trackCategories = EVENT_PRODUCT_CATEGORIES.filter((category) => !state.bizTrack || category.track === state.bizTrack);
-  const selectLabel = state.lang === 'en' ? 'Event type' : state.lang === 'de' ? 'Event-Typ' : '행사 유형';
-  const selectPlaceholder = state.lang === 'en' ? 'Please choose an event type' : state.lang === 'de' ? 'Bitte Event-Typ wählen' : '행사 유형을 선택해 주세요';
   const selectorHtml = `
-    <div class="event-type-panel">
-      <label class="event-type-field">
-        <span>${escapeHtml(selectLabel)}</span>
-        <select id="eventCategorySelect">
-          <option value="">${escapeHtml(selectPlaceholder)}</option>
-          ${trackCategories.map((category) => `
-            <option value="${escapeHtml(category.key)}"${category.key === state.eventCategory ? ' selected' : ''}>
-              ${escapeHtml(getLocalizedText(category.title))}
-            </option>
-          `).join('')}
-        </select>
-      </label>
-      ${state.eventCategory ? `<p>${escapeHtml(getLocalizedText(getSelectedEventCategoryMeta()?.sub))}</p>` : `<p>${escapeHtml(state.lang === 'en'
-        ? 'Only related photo/video options will appear after this choice.'
-        : state.lang === 'de'
-          ? 'Danach werden nur passende Foto-/Video-Optionen angezeigt.'
-          : '선택 후 관련 사진/영상 옵션만 표시됩니다.')}</p>`}
+    <div class="event-types">
+      ${trackCategories.map((category) => `
+        <button type="button" class="survey-chip event-type${category.key === state.eventCategory ? ' selected' : ''}" data-event="${escapeHtml(category.key)}" aria-pressed="${category.key === state.eventCategory}">
+          <b>${escapeHtml(getLocalizedText(category.title))}</b><span>${escapeHtml(getLocalizedText(category.sub))}</span>
+        </button>`).join('')}
     </div>
   `;
   if (!state.eventCategory) {
-    els.productGrid.innerHTML = `${selectorHtml}<div class="empty-state">${escapeHtml(selectPlaceholder)}</div>`;
+    els.productGrid.innerHTML = selectorHtml;
     wireEventCategorySelect();
     return;
   }
@@ -5554,27 +5288,7 @@ function renderEventProducts(products) {
   const sections = EVENT_PRODUCT_SECTIONS.filter((section) => section.category === state.eventCategory).map((section) => {
     const cards = section.ids.map((id) => productById.get(id)).filter(Boolean).map((product) => {
       const cardMeta = getEventProductCardMeta(product);
-      const selected = state.selectedProduct?.id === product.id ? ' selected' : '';
-      const priceLabel = getProductPriceLabel(product);
-      const title = getLocalizedText(cardMeta.title, getProductLabel(product));
-      const kicker = getLocalizedText(cardMeta.kicker, '');
-      const type = getLocalizedText(cardMeta.type, '');
-      const summary = getLocalizedText(cardMeta.summary, getProductDescription(product));
-      return `
-        <button type="button" class="product-card event-product-card${selected}" data-id="${escapeHtml(product.id)}">
-          <div class="event-product-top">
-            <span class="event-product-kicker">${escapeHtml(kicker)}</span>
-            ${type ? `<span class="event-product-type">${escapeHtml(type)}</span>` : ''}
-          </div>
-          <h3>${escapeHtml(title)}</h3>
-          <div class="event-product-summary">${escapeHtml(summary)}</div>
-          ${renderProductCardComposition(product)}
-          <div class="event-product-meta">
-            <strong>${escapeHtml(priceLabel)}</strong>
-            <span>${escapeHtml(getEventProductCardTimingLabel(product))}</span>
-          </div>
-        </button>
-      `;
+      return renderPackageRow(product, getLocalizedText(cardMeta.title, getProductLabel(product)), isQuoteOnlyProduct(product) ? [getLocalizedText(cardMeta.summary, '')] : []);
     }).join('');
     if (!cards) return '';
     return `
@@ -5614,9 +5328,9 @@ const B2B_CONSULT_CARDS = [
     type: 'corporate',
     title: { ko: '기업 출장 촬영', en: 'On-site business shoot', de: 'Business Vor-Ort-Shooting' },
     summary: {
-      ko: '임직원 프로필, 팀 단체사진, 사무실·매장 공간, 제품, 인터뷰 영상 — 회사로 찾아가 촬영합니다.',
-      en: 'Staff portraits, team photos, office and store spaces, products, interview videos — we come to you.',
-      de: 'Mitarbeiterporträts, Teamfotos, Büro- und Ladenräume, Produkte, Interviewvideos — wir kommen zu Ihnen.'
+      ko: '임직원 프로필, 팀 단체사진, 사무실과 매장, 제품, 인터뷰 영상을 회사로 찾아가 찍습니다.',
+      en: 'Staff portraits, team photos, office and store spaces, products, interview videos. We come to you.',
+      de: 'Mitarbeiterporträts, Teamfotos, Büro- und Ladenräume, Produkte, Interviewvideos. Wir kommen zu Ihnen.'
     }
   },
   {
@@ -5633,38 +5347,32 @@ const B2B_CONSULT_CARDS = [
 
 function renderB2bConsultCards() {
   const heading = state.lang === 'en'
-    ? 'Tell us about your project — we reply with a custom quote within 1–2 business days.'
+    ? 'Tell us about your project. We reply with a custom quote within 1–2 business days.'
     : state.lang === 'de'
-      ? 'Erzählen Sie uns von Ihrem Projekt — Sie erhalten innerhalb von 1–2 Werktagen ein individuelles Angebot.'
+      ? 'Erzählen Sie uns von Ihrem Projekt. Sie erhalten innerhalb von 1–2 Werktagen ein individuelles Angebot.'
       : '어떤 촬영이 필요한지 알려주시면, 1–2 영업일 내에 맞춤 견적을 보내드립니다.';
-  const ctaLabel = state.lang === 'en' ? 'Start consultation →' : state.lang === 'de' ? 'Beratung starten →' : '상담 설문 작성 →';
+  const ctaLabel = state.lang === 'en' ? 'Request a quote' : state.lang === 'de' ? 'Angebot anfordern' : '견적 요청하기';
   const priceNote = state.lang === 'en' ? 'Custom quote' : state.lang === 'de' ? 'Individuelles Angebot' : '상담 후 맞춤 견적';
   const cards = B2B_CONSULT_CARDS.map((card) => {
     const url = `/consultation/?lang=${encodeURIComponent(state.lang)}&type=${encodeURIComponent(card.type)}&from=b2b&topic=${encodeURIComponent(card.key)}`;
     return `
-      <a class="product-card event-product-card b2b-consult-card" href="${escapeHtml(url)}">
-        <div class="event-product-top">
-          <span class="event-product-kicker">B2B</span>
-          <span class="event-product-type">${escapeHtml(priceNote)}</span>
-        </div>
-        <h3>${escapeHtml(getLocalizedText(card.title))}</h3>
-        <div class="event-product-summary">${escapeHtml(getLocalizedText(card.summary))}</div>
-        <div class="event-product-meta">
-          <strong>${escapeHtml(ctaLabel)}</strong>
-        </div>
+      <a class="product-card b2b-consult-card" href="${escapeHtml(url)}">
+        <span class="pc-name">${escapeHtml(getLocalizedText(card.title))}</span><span class="pc-price">${escapeHtml(priceNote)}</span>
+        <span class="pc-facts">${escapeHtml(getLocalizedText(card.summary))}</span>
+        <span class="pc-go">${escapeHtml(ctaLabel)}</span>
       </a>
     `;
   }).join('');
   els.productGrid.innerHTML = `
-    <div class="event-type-panel"><p>${escapeHtml(heading)}</p></div>
+    <p class="b2b-lead">${escapeHtml(heading)}</p>
     <div class="event-product-list b2b-consult-list">${cards}</div>
   `;
 }
 
 function wireEventCategorySelect() {
-  const select = document.getElementById('eventCategorySelect');
-  if (!select) return;
-  select.addEventListener('change', () => changeEventCategory(select.value));
+  els.productGrid.querySelectorAll('[data-event]').forEach((button) => {
+    button.addEventListener('click', () => { if (button.dataset.event !== state.eventCategory) changeEventCategory(button.dataset.event); });
+  });
 }
 
 function changeEventCategory(categoryKey) {
@@ -5843,6 +5551,7 @@ document.addEventListener('click', (event) => {
    회색 버튼만 보였다. 주소의 ?g= 로 들어온 첫 화면(applyDeepLinkGroup)은 고객이 누른 게 아니라서 둘 다 하지 않는다. */
 function selectGroup(groupKey, { tapped = true } = {}) {
   if (tapped) lastGroupTapAt = performance.now();
+  if (tapped && state.selectedGroup && state.tileKey === groupKey) { goToStep(2); return; }   // 되돌아와 같은 촬영을 다시 누르면 고른 내용을 그대로 둔다
   clearSubmitResult();
   // famevt/b2b는 UI 타일 — 실제 그룹은 biz. bizTrack으로 트랙만 구분 (백엔드 시맨틱 불변)
   const tileMeta = GROUP_META[groupKey] || {};
@@ -5853,8 +5562,9 @@ function selectGroup(groupKey, { tapped = true } = {}) {
   const groupProducts = tileMeta.productFilter
     ? getGroupProducts(groupKey)
     : (state.init?.products || []).filter((item) => item.g === realGroupKey);
-  if (groupProducts.length === 1 && !tileMeta.realGroup) {
+  if (groupProducts.length === 1 && tileMeta.realGroup !== 'biz') {
     state.selectedGroup = realGroupKey;
+    state.activeStep = 2;
     selectProduct(groupProducts[0].id);   // 첫 await 전에 2단계 패널을 이미 연다 — 바로 아래 스크롤이 그 패널을 잡는다
     if (tapped) scrollToStepTop(state.activeStep);
     return;
@@ -5964,7 +5674,7 @@ async function selectProduct(productId) {
   /* 아래 두 줄은 고른 상품에만 달려 있다 — 견적 응답 뒤에 쓰면, 그 사이 '다음'을 누른 고객에게 달력 위 안내가
      '상품을 먼저 선택하세요'(또는 이전 상품 이름)로 남고, 3단계 배너를 1단계 문구가 덮었다. */
   if (state.selectedProduct) {
-    els.calendarHint.textContent = `${getProductLabel(state.selectedProduct)} · ${getCopy().calendarLoadedHint}`;
+    els.calendarHint.textContent = getCopy().calendarLoadedHint;
     setBanner(getIdleBannerText(), 'success');
   }
   await refreshQuote();
@@ -6000,7 +5710,7 @@ function renderGeneralPanel() {
   els.passAddonPeopleField.classList.toggle('hidden-field', !(showPassAddon && els.passAddonToggle?.checked));
   if (els.passAddonPriceTag) {
     els.passAddonPriceTag.textContent = showPassAddon && els.passAddonToggle?.checked
-      ? `+€${getPassAddonPrice()}`
+      ? `+${priceText(getPassAddonPrice())}`
       : '';
   }
   renderAgeChips();
@@ -6012,7 +5722,8 @@ function renderGeneralPanel() {
     .map(([key]) => {
       const label = optionLabelFor(key, product);
       const selected = state.optionKeys.includes(key) ? ' selected' : '';
-      return `<button type="button" class="chip-btn toggle-chip${selected}" data-option="${key}">${escapeHtml(label)}</button>`;
+      const [, name, fee] = label.match(/^(.*?)\s*\((\+.*)\)$/) || ['', label, ''];
+      return `<button type="button" class="chip-btn toggle-chip${selected}" data-option="${key}" aria-pressed="${!!selected}"><span>${escapeHtml(name)}</span><b>${escapeHtml(fee)}</b></button>`;
     }).join('');
   const hasOptions = !!optionMarkup;
   els.optionField?.classList.toggle('hidden-field', !hasOptions);
@@ -6050,27 +5761,11 @@ function listAvailableDatesForMonthData(data, year, month) {
 }
 
 function renderEarliestSlotBox() {
-  if (!els.quickSlotBox) return;
-  if (!state.selectedProduct) {
-    els.quickSlotBox.classList.add('hidden-field');
-    els.quickSlotBox.innerHTML = '';
-    return;
-  }
-  const copy = getCopy();
-  const info = state.earliestSlotInfo;
-  const value = info?.dateKey && info?.time ? formatDateTimeLabel(info.dateKey, info.time) : '—';
-  const body = info?.loading
-    ? copy.earliestSlotLoading
-    : info?.dateKey && info?.time
-      ? copy.earliestSlotAction
-      : copy.earliestSlotEmpty;
-  els.quickSlotBox.className = `detail-box quick-slot-box${info?.loading ? ' is-loading' : ''}`;
-  els.quickSlotBox.classList.remove('hidden-field');
-  els.quickSlotBox.innerHTML = `
-    <div class="quick-slot-label">${escapeHtml(copy.earliestSlotTitle)}</div>
-    <div class="quick-slot-value">${escapeHtml(info?.loading ? copy.earliestSlotLoading : value)}</div>
-    <div class="quick-slot-copy">${escapeHtml(body)}</div>
-  `;
+  const box = els.quickSlotBox, info = state.earliestSlotInfo;
+  if (!box) return;
+  const known = !!(state.selectedProduct && info?.dateKey && info?.time);
+  box.classList.toggle('hidden-field', !known);
+  box.innerHTML = known ? `<span>${escapeHtml(getCopy().earliestSlotTitle)}</span> <b>${escapeHtml(formatDateTimeLabel(info.dateKey, info.time))}</b>` : '';
 }
 
 async function getCalendarMonthData(year, month, duration, itemGroup) {
@@ -6238,6 +5933,7 @@ function fetchQuoteMemo(request) {
 async function refreshQuote() {
   if (!state.selectedProduct) return;
   const token = ++state.quoteToken;
+  state.quotePending = true;   // 답이 오기 전의 견적에는 '사진 받는 날'이 없다
   state.quote = getPreviewQuote();
   renderGeneralPanel();
   renderProductDetail();
@@ -6249,6 +5945,7 @@ async function refreshQuote() {
   } catch (error) {
     console.error(error);
   }
+  state.quotePending = false;
   renderGeneralPanel();
   renderProductDetail();
   renderReview();
@@ -6262,7 +5959,7 @@ async function handleQuoteInputChange() {
   const shouldReloadCalendar = !state.selectedDate || prevDuration !== nextDuration;
   if (shouldReloadCalendar) clearCalendarSelection();
   if (state.selectedProduct && shouldReloadCalendar && state.activeStep >= 3) {
-    els.calendarHint.textContent = `${getProductLabel(state.selectedProduct)} · ${getCopy().calendarLoadedHint}`;
+    els.calendarHint.textContent = getCopy().calendarLoadedHint;
     setBanner(getCopy().loadCalendar, 'loading');
     await loadCalendar();
   }
@@ -6277,12 +5974,12 @@ function renderPassportCountries() {
   syncPassportConfigs();
   const copy = getCopy();
   els.passportCountries.innerHTML = state.passportConfigs.map((config, index) => {
-    const rowLabel = `${fillCopy(copy.passportConfigLabel, { index: index + 1 })} · ${copy.passportCountryLabel}`;
+    const rowLabel = state.passportConfigs.length > 1 ? fillCopy(copy.passportConfigLabel, { index: index + 1 }) : copy.passportCountryLabel;
     const selectedCodes = Array.isArray(config.countries) ? config.countries : [];
     const chips = COUNTRY_OPTIONS.map((item) => {
       const label = item.label[state.lang] || item.label.ko;
       const selected = selectedCodes.includes(item.code) ? ' selected' : '';
-      return `<button type="button" class="chip-btn${selected}" data-config-index="${index}" data-country="${item.code}">${item.flag} ${escapeHtml(label)}</button>`;
+      return `<button type="button" class="chip-btn${selected}" data-config-index="${index}" data-country="${item.code}" aria-pressed="${!!selected}">${escapeHtml(label)}</button>`;
     }).join('');
     const removeButton = index > 0
       ? `<button type="button" class="ghost-btn" data-remove-config="${index}">${state.lang === 'en' ? 'Remove' : state.lang === 'de' ? 'Entfernen' : '구성 삭제'}</button>`
@@ -6293,6 +5990,7 @@ function renderPassportCountries() {
         ${removeButton}
       </div>
       <div class="chip-grid">${chips}</div>
+      ${selectedCodes.length ? `<ul class="land-list">${[...new Set(selectedCodes.map((code) => look().land[code] || look().land.any))].map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : ''}
       <label class="inline-field">
         <span>${escapeHtml(copy.passportPeopleLabel)}</span>
         <select data-passport-config-people="${index}">
@@ -6398,7 +6096,7 @@ function renderPrintInfoSection(product) {
     const rows = group.items.map((item) => `
             <div class="print-info-row">
               <span>${escapeHtml(printCatalogName(item, lang))} <span class="print-info-row-cm">· ${escapeHtml(item.cm)}</span></span>
-              <strong>€${item.additional}</strong>
+              <strong>${priceText(item.additional)}</strong>
             </div>`).join('');
     return `
           <div class="print-info-group">
@@ -6421,7 +6119,7 @@ function renderPrintInfoSection(product) {
         </div>`;
   return `
     <details class="print-info-box">
-      <summary class="print-info-summary">📷 ${t('인화(출력) 사이즈·가격 안내', 'Print sizes & prices', 'Abzüge – Größen & Preise')}</summary>
+      <summary class="print-info-summary">${t('추가 인화 크기와 가격', 'Sizes and prices for extra prints', 'Weitere Abzüge: Größen und Preise')}</summary>
       <div class="print-info-body">
         <p class="print-info-lead">${t(
           '기본 포함 인화 외에 원하시면 아래 사이즈로 추가 인화하실 수 있어요. 사이즈·수량은 <b>촬영 후 사진 선택 단계</b>에서 정하시면 됩니다.',
@@ -6435,9 +6133,9 @@ function renderPrintInfoSection(product) {
           ${groups}
         </div>
         <p class="print-info-foot">${t(
-          '가격은 추가 인화 1장 기준이에요. 수령은 <b>스튜디오 픽업</b> 또는 <b>우편</b> 중 선택 — 인화가 완료되면 안내 링크를 보내드려요.',
-          'Prices are per extra print. Delivery: choose <b>studio pickup</b> or <b>post</b> — we email you a link once printing is done.',
-          'Preise gelten pro zusätzlichem Abzug. Zustellung: <b>Abholung im Studio</b> oder <b>Post</b> — nach dem Druck senden wir Ihnen einen Link.'
+          '가격은 추가 인화 1장 기준이에요. 수령은 <b>스튜디오 픽업</b> 또는 <b>우편</b> 중 선택: 인화가 완료되면 안내 링크를 보내드려요.',
+          'Prices are per extra print. Delivery: choose <b>studio pickup</b> or <b>post</b>: we email you a link once printing is done.',
+          'Preise gelten pro zusätzlichem Abzug. Zustellung: <b>Abholung im Studio</b> oder <b>Post</b>: nach dem Druck senden wir Ihnen einen Link.'
         )}</p>
         ${methodHtml}
       </div>
@@ -6447,7 +6145,8 @@ function renderPrintInfoSection(product) {
 function renderProductDetail() {
   if (!state.selectedProduct) {
     els.productDetail.className = 'detail-box empty-state';
-    els.productDetail.textContent = getProductDetailEmptyCopy();
+    els.productDetail.textContent = '';
+    renderProductGuides();
     syncConsultationLinks();
     return;
   }
@@ -6478,23 +6177,12 @@ function renderProductDetail() {
   const composition = getProductComposition(state.selectedProduct);
   const detailIntro = getProductDetailIntro(state.selectedProduct, desc, composition);
   const compositionHtml = renderProductCompositionPanel(state.selectedProduct);
-  const productGuideList = getProductGuideList(state.selectedProduct);
-  const visitGuideList = getVisitGuideList(state.selectedProduct);
   const eventBadge = state.quote?.eventDiscount > 0
-    ? `<div style="display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:#dc2626;color:#fff;font-weight:800;font-size:13px;margin:0 0 12px 0;">
-        ${state.lang === 'en'
-          ? `EVENT DISCOUNT LIVE · -€${state.quote.eventDiscount}`
-          : state.lang === 'de'
-            ? `AKTION LÄUFT · -${state.quote.eventDiscount}€`
-            : `이벤트 진행중 · -€${state.quote.eventDiscount}`}
-      </div>
-      <div class="muted-copy" style="margin:0 0 10px 0;font-weight:700;color:#b91c1c;">
-        ${state.lang === 'en'
-          ? 'The discounted event price is currently applied to this package.'
-          : state.lang === 'de'
-            ? 'Für dieses Paket wird aktuell der Aktionspreis angewendet.'
-            : '현재 이 상품에는 이벤트 할인가가 적용되고 있습니다.'}
-      </div>`
+    ? `<p class="product-badge">${state.lang === 'en'
+      ? `Event price applied: -€${state.quote.eventDiscount}`
+      : state.lang === 'de'
+        ? `Aktionspreis berücksichtigt: -${state.quote.eventDiscount} €`
+        : `이벤트 할인가가 적용되었습니다. -€${state.quote.eventDiscount}`}</p>`
     : '';
   const businessSummary = business ? `
     <section class="biz-summary-card">
@@ -6519,49 +6207,24 @@ function renderProductDetail() {
       </div>
     </section>
   ` : '';
+  const note = (text) => (text ? `<p class="fine">${escapeHtml(text)}</p>` : '');
   els.productDetail.className = 'detail-box';
   els.productDetail.innerHTML = `
-    <div class="detail-title">${escapeHtml(getDisplayProductTitle(state.selectedProduct))}</div>
-    ${detailIntro ? `<div class="detail-copy product-detail-intro">${escapeHtml(detailIntro)}</div>` : ''}
-    ${getSnapRetouchScopeNote(state.selectedProduct) ? `<div class="detail-copy snap-scope-note">${escapeHtml(getSnapRetouchScopeNote(state.selectedProduct))}</div>` : ''}
+    ${quoteOnly && detailIntro ? `<p class="product-detail-intro">${escapeHtml(detailIntro)}</p>` : ''}
     ${businessSummary}
-    ${getDolHintHtml(state.selectedProduct)}
-    ${getPartnerHintHtml(state.selectedProduct)}
     ${compositionHtml}
-    ${renderPrintInfoSection(state.selectedProduct)}
+    ${getPartnerHintHtml(state.selectedProduct)}
     ${eventBadge}
     ${quoteOnly ? `
-      <div class="price-hero">
-        <div class="price-hero-label">${quoteHeroLabel}</div>
-        <div class="price-hero-value" style="font-size:26px;">${escapeHtml(getQuotePriceLabel())}</div>
-        <div class="price-hero-copy">${quoteHeroCopy}</div>
+      <div class="quote-box">
+        <h3>${quoteHeroLabel}</h3>
+        <p>${quoteHeroCopy}</p>
+        <p>${escapeHtml(getCopy().quoteConsultationCopy)} <a data-consultation-link href="${escapeHtml(getConsultationUrl())}">${escapeHtml(getCopy().quoteConsultationButton)}</a></p>
       </div>
-      <div class="consultation-inline-card">
-        <p class="consultation-inline-copy">${escapeHtml(getCopy().quoteConsultationCopy)}</p>
-        <a class="consultation-inline-link" data-consultation-link href="${escapeHtml(getConsultationUrl())}">${escapeHtml(getCopy().quoteConsultationButton)}</a>
-      </div>
-    ` : `
-      ${discountHtml}
-      ${getProductPolicyNote(state.selectedProduct) ? `<div class="muted-copy" style="margin-top:10px;">${escapeHtml(getProductPolicyNote(state.selectedProduct))}</div>` : ''}
-      ${getSameDayRebookNote(state.selectedProduct) ? `<div class="muted-copy same-day-rebook-note" style="margin-top:8px;">${escapeHtml(getSameDayRebookNote(state.selectedProduct))}</div>` : ''}
-      ${getSecondaryPriceNote() ? `<div class="muted-copy" style="margin-top:8px;">${escapeHtml(getSecondaryPriceNote())}</div>` : ''}
-    `}
+    ` : `${discountHtml}${state.ageGroup === 'senior' ? note(getProductPolicyNote(state.selectedProduct)) : ''}${!state.selectedDate && /토요일|Saturday|Samstag/.test(compositionHtml) ? '' : note(getSecondaryPriceNote())}`}
     ${weddingBenefitHtml}
-    <div class="guide-grid">
-      <div class="guide-box">
-        <div class="guide-title">${state.lang === 'en' ? 'Booking Guide' : state.lang === 'de' ? 'Buchungshinweise' : '예약 안내'}</div>
-        <ul class="guide-list">
-          ${productGuideList.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}
-        </ul>
-      </div>
-      <div class="guide-box">
-        <div class="guide-title">${state.lang === 'en' ? 'Arrival Guide' : state.lang === 'de' ? 'Besuch / Anfahrt' : '오시는 길 안내'}</div>
-        <ul class="guide-list">
-          ${visitGuideList.map((line) => `<li>${escapeHtml(line)}</li>`).join('')}
-        </ul>
-      </div>
-    </div>
   `;
+  renderProductGuides();
 }
 
 async function loadCalendar() {
@@ -6575,7 +6238,7 @@ async function loadCalendar() {
     batch = readMonthStorage(state.calendarYear, state.calendarMonth, state.selectedProduct.g, duration);
     if (batch) state.calendarCache.set(cacheKey, batch);
   }
-  els.monthLabel.textContent = formatMonthLabel(state.calendarYear, state.calendarMonth, state.lang);
+  showMonth(els.monthLabel, formatMonthLabel(state.calendarYear, state.calendarMonth, state.lang));
   setCalendarBusy(true);
   if (!batch) {
     els.calendarGrid.classList.remove('empty-state');
@@ -6588,7 +6251,7 @@ async function loadCalendar() {
       if (token !== state.calendarRequestToken) return;
       console.error(error);
       setBanner(`${getCopy().calendarFail}: ${errText(error)}`, 'error');
-      els.calendarGrid.innerHTML = `<div class="empty-state">${escapeHtml(getCopy().calendarLoadError)}. ${escapeHtml(errText(error))}</div>`;
+      els.calendarGrid.innerHTML = `<div class="empty-state">${escapeHtml(getCopy().calendarLoadError)} ${escapeHtml(errText(error))}</div>`;
       setCalendarBusy(false);
       return;
     }
@@ -6602,10 +6265,10 @@ async function loadCalendar() {
     // 이 달엔 예약 가능한 날짜가 하나도 없음 — '가능 날짜를 고르라'는 기본 안내는 오히려
     // 없는 날짜를 찾아 헤매게 만든다. 명확히 '다른 달을 보라'고 안내한다.
     setBanner(getCopy().calendarMonthEmpty, 'info');
-    els.calendarHint.textContent = `${getProductLabel(state.selectedProduct)} · ${getCopy().calendarMonthEmptyHint}`;
+    els.calendarHint.textContent = getCopy().calendarMonthEmptyHint;
   } else {
     setBanner(getCopy().calendarLoaded, 'success');
-    els.calendarHint.textContent = `${getProductLabel(state.selectedProduct)} · ${getCopy().calendarLoadedHint}`;
+    els.calendarHint.textContent = getCopy().calendarLoadedHint;
     if (!state.selectedDate) await selectDate(nearestDate, { auto: true });
     // 2단계에 다녀오면 고른 날짜는 남는데 '다음' 핸들러가 시간 목록을 비워 둔다 — 그 날짜의 시간을 다시 채운다(고른 시간은 그대로)
     else await loadSlotsForDate(state.selectedDate);
@@ -6831,7 +6494,7 @@ function renderCalendar(data) {
     const statusLabel = isClosed ? copy.calendarClosedShort : isFull ? copy.calendarFullShort : '';
     cells.push(`
       <button type="button" class="${classes.join(' ')}" data-date="${dateKey}" ${disabled ? 'disabled' : ''}${isFull ? ' data-full="1"' : ''}${isClosed ? ' data-closed="1"' : ''}${statusLabel ? ` data-status-label="${escapeHtml(statusLabel)}"` : ''}>
-        ${day}
+        <span>${day}</span>
       </button>
     `);
   }
@@ -6992,7 +6655,7 @@ function getWaitlistCopy() {
   const lang = state.lang;
   if (lang === 'en') {
     return {
-      intro: 'Fully booked — join the waitlist and we will email you the moment a slot opens.',
+      intro: 'Fully booked. Join the waitlist and we will email you the moment a slot opens.',
       nameLbl: 'Name', emailLbl: 'Email', phoneLbl: 'Phone (optional)',
       submit: 'Join waitlist', submitting: 'Submitting…',
       success: 'You are on the list. We will notify you as soon as a slot opens.',
@@ -7003,7 +6666,7 @@ function getWaitlistCopy() {
   }
   if (lang === 'de') {
     return {
-      intro: 'Dieser Tag ist ausgebucht. Lassen Sie sich auf die Warteliste setzen — wir schreiben Ihnen, sobald ein Termin frei wird.',
+      intro: 'Dieser Tag ist ausgebucht. Lassen Sie sich auf die Warteliste setzen. Wir schreiben Ihnen, sobald ein Termin frei wird.',
       nameLbl: 'Name', emailLbl: 'E-Mail', phoneLbl: 'Telefon (optional)',
       submit: 'Auf Warteliste setzen', submitting: 'Wird gesendet…',
       success: 'Sie stehen auf der Warteliste. Wir informieren Sie, sobald ein Termin frei wird.',
@@ -7026,16 +6689,13 @@ function getWaitlistCopy() {
 function renderWaitlistBlock() {
   if (!state.selectedProduct || !state.selectedDate) return '';
   const c = getWaitlistCopy();
+  const field = (role, type, label, complete) => `<label><span>${escapeHtml(label)}</span><input type="${type}" data-role="${role}" autocomplete="${complete}"></label>`;
   return `
-    <div class="waitlist-box" data-role="waitlist-box" style="margin-top:16px;padding:16px;border:1px solid #e2e8f0;border-radius:12px;background:#f8fafc;">
-      <p style="margin:0 0 12px;font-size:13px;color:#475569;line-height:1.5;">${escapeHtml(c.intro)}</p>
-      <div style="display:grid;gap:8px;">
-        <input type="text" data-role="wl-name" placeholder="${escapeHtml(c.nameLbl)}" style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;">
-        <input type="email" data-role="wl-email" placeholder="${escapeHtml(c.emailLbl)}" style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;">
-        <input type="tel" data-role="wl-phone" placeholder="${escapeHtml(c.phoneLbl)}" style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;">
-      </div>
-      <button type="button" data-role="wl-submit" style="margin-top:12px;padding:10px 16px;background:#0f172a;color:#fff;border:0;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;">${escapeHtml(c.submit)}</button>
-      <p data-role="wl-msg" style="margin:10px 0 0;font-size:13px;min-height:18px;"></p>
+    <div class="waitlist-box" data-role="waitlist-box">
+      <p>${escapeHtml(c.intro)}</p>
+      ${field('wl-name', 'text', c.nameLbl, 'name')}${field('wl-email', 'email', c.emailLbl, 'email')}${field('wl-phone', 'tel', c.phoneLbl, 'tel')}
+      <button type="button" class="btn" data-role="wl-submit">${escapeHtml(c.submit)}</button>
+      <p data-role="wl-msg" role="status"></p>
     </div>`;
 }
 
@@ -7060,7 +6720,7 @@ function bindWaitlistHandlers() {
     const phone = String(box.querySelector('[data-role="wl-phone"]').value || '').trim();
     if (!isPersonName(name) || !/\S+@\S+\.\S+/.test(email)) {
       msg.textContent = name && !isPersonName(name) ? (NAME_RULE_TEXT[state.lang] || NAME_RULE_TEXT.ko) : c.requireFields;
-      msg.style.color = '#dc2626';
+      msg.className = 'bad';
       return;
     }
     btn.disabled = true;
@@ -7079,19 +6739,19 @@ function bindWaitlistHandlers() {
       }, createRequestId());
       if (res?.duplicate) {
         msg.textContent = c.duplicate;
-        msg.style.color = '#b45309';
+        msg.className = 'bad';
       } else if (res?.ok) {
         msg.textContent = c.success;
-        msg.style.color = '#047857';
+        msg.className = 'good';
         btn.disabled = true;
       } else {
         msg.textContent = res?.message || c.fail;
-        msg.style.color = '#dc2626';
+        msg.className = 'bad';
         btn.disabled = false;
       }
     } catch (err) {
       msg.textContent = err?.message || c.fail;
-      msg.style.color = '#dc2626';
+      msg.className = 'bad';
       btn.disabled = false;
     } finally {
       if (!btn.disabled) btn.textContent = originalLabel;
@@ -7137,7 +6797,8 @@ function ensureContactSuggestionBox() {
   box = document.createElement('div');
   box.id = 'contactSuggestion';
   box.setAttribute('role', 'status');
-  box.style.cssText = 'margin:8px 0 12px;padding:12px 14px;border:1px solid #bfdbfe;background:#eff6ff;border-radius:10px;font-size:13px;color:#1e3a8a;display:none;';
+  box.className = 'found';
+  box.style.display = 'none';
   const container = emailInput.closest('.form-row') || emailInput.parentElement;
   container?.parentElement?.insertBefore(box, container);
   return box;
@@ -7165,9 +6826,6 @@ function applyContactSuggestion(contact) {
     const c = getContactLookupCopy();
     const box = document.getElementById('contactSuggestion');
     if (box) {
-      box.style.background = '#ecfdf5';
-      box.style.borderColor = '#a7f3d0';
-      box.style.color = '#065f46';
       box.textContent = c.applied;
       setTimeout(hideContactSuggestion, 4000);
     }
@@ -7182,13 +6840,9 @@ function showContactSuggestion(contact) {
   const safeName = escapeHtml(contact.name || '');
   box.style.display = '';
   box.innerHTML = `
-    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;">
-      <span>${escapeHtml(c.hi(safeName, visits))}</span>
-      <span style="display:flex;gap:8px;">
-        <button type="button" data-role="cl-apply" style="padding:6px 12px;background:#1d4ed8;color:#fff;border:0;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;">${escapeHtml(c.apply)}</button>
-        <button type="button" data-role="cl-close" style="padding:6px 10px;background:transparent;color:#1e3a8a;border:1px solid #bfdbfe;border-radius:6px;font-size:12px;cursor:pointer;">${escapeHtml(c.dismiss)}</button>
-      </span>
-    </div>`;
+    <span>${escapeHtml(c.hi(safeName, visits))}</span>
+    <button type="button" class="ghost-btn" data-role="cl-apply">${escapeHtml(c.apply)}</button>
+    <button type="button" class="ghost-btn" data-role="cl-close">${escapeHtml(c.dismiss)}</button>`;
   box.querySelector('[data-role="cl-apply"]')?.addEventListener('click', () => applyContactSuggestion(contact));
   box.querySelector('[data-role="cl-close"]')?.addEventListener('click', hideContactSuggestion);
 }
@@ -7231,16 +6885,18 @@ function renderReview() {
   syncConsentVisibility();
   renderContractPriceSummary();
   if (!state.selectedProduct) {
-    els.reviewBox.className = 'detail-box empty-state';
-    els.reviewBox.textContent = getCopy().reviewEmpty;
+    els.reviewBox.textContent = '';
+    syncLook();
     return;
   }
   const copy = getCopy();
-  const rows = [[copy.reviewProduct, getProductLabel(state.selectedProduct)]];
+  const L = look();
+  const rows = [];
+  if (state.selectedDate) rows.push([copy.reviewDate, formatDateTimeLabel(state.selectedDate, state.selectedSlot)]);
+  if (state.selectedProduct.g !== 'pass' && !isQuoteOnlyProduct(state.selectedProduct)) rows.push([L.rows.kit, getKitLine(state.selectedProduct)]);
   // 추가촬영은 할인이 아니라 추가 금액 — '적용 할인' 칸이 아닌 제 줄에, 그 금액이 이미 든 예상 금액 바로 위에 적는다
   const passAddonPrice = getPassAddonPrice();
-  if (passAddonPrice) rows.push([copy.passAddonTitle, `+€${passAddonPrice}`]);
-  rows.push([copy.reviewPrice, (state.quote?.isQuoteOnly || isQuoteOnlyProduct(state.selectedProduct)) ? getQuotePriceLabel() : `€${formatEuroAmount(getEstimatedPrice())} brutto`]);
+  if (passAddonPrice) rows.push([state.lang === 'en' ? 'Passport photos' : state.lang === 'de' ? 'Passfotos' : '여권사진', `+${priceText(passAddonPrice)}`]);
   const discountLines = getAppliedDiscountLines({ addon: false });
   if (discountLines.length) {
     const label = state.selectedProduct.g === 'wed'
@@ -7248,8 +6904,6 @@ function renderReview() {
       : (state.lang === 'en' ? 'Applied discounts' : state.lang === 'de' ? 'Angewendete Rabatte' : '적용 할인');
     rows.push([label, discountLines.join(' / ')]);
   }
-  if (state.selectedDate) rows.push([copy.reviewDate, state.selectedDate]);
-  if (state.selectedSlot) rows.push([copy.reviewTime, state.selectedSlot]);
   if (state.selectedProduct.g === 'pass') {
     rows.push([copy.reviewPeople, `${getPassportPeopleCount()}${state.lang === 'en' ? (getPassportPeopleCount() > 1 ? ' people' : ' person') : state.lang === 'de' ? (getPassportPeopleCount() > 1 ? ' Personen' : ' Person') : '명'}`]);
     if (hasPassportCountrySelections()) {
@@ -7285,8 +6939,8 @@ function renderReview() {
     rows.push([copy.reviewOptions, optionLabels]);
   }
   /* 사진 전달 예정(2026-09-29) — 날짜는 서버 견적(deliveryEstimate)이 휴무일까지 반영해 계산한다 */
-  const deliveryText = formatDeliveryEstimate(state.quote?.deliveryEstimate);
-  if (deliveryText) rows.push([state.lang === 'en' ? 'Photo delivery' : state.lang === 'de' ? 'Fotolieferung' : '사진 전달 예정', deliveryText]);
+  const est = state.quote?.deliveryEstimate, day = (ymd) => formatDateLabel(ymd, true);
+  if (est?.originalBy) rows.push([state.lang === 'en' ? 'Photo delivery' : state.lang === 'de' ? 'Fotolieferung' : '사진 받는 날', `${L.all[0]} ${L.all[1](day(est.originalBy))}`, [`${L.fin[0]} ${est.express ? L.finBy(day(est.retouchBy)) : L.fin[1](day(est.retouchFrom), day(est.retouchTo))}`, L.fin[2]]]);
   if (state.surveyKeys.length) {
     const surveyLabels = state.surveyKeys
       .map((key) => SURVEY_META.find((item) => item.key === key))
@@ -7296,7 +6950,8 @@ function renderReview() {
     rows.push([copy.reviewSurvey, surveyLabels]);
   }
   const location = String(els.locationInput?.value || '').trim();
-  if (location) rows.push([copy.reviewLocation, location]);
+  if (needsBookingLocation()) { if (location) rows.push([copy.reviewLocation, location, L.meet]); }
+  else rows.push([L.rows.where, L.where, '', MAP_URL]);
   const businessDetails = String(els.businessInput?.value || '').trim();
   if (state.selectedProduct.g === 'biz' && getSelectedEventCategoryLabel()) {
     rows.push([state.lang === 'en' ? 'Event type' : state.lang === 'de' ? 'Event-Typ' : '행사 유형', getSelectedEventCategoryLabel()]);
@@ -7328,7 +6983,7 @@ function renderReview() {
   }
   const businessInvoice = getBusinessInvoiceFormData();
   if (businessInvoice.needed) {
-    rows.push([copy.reviewBusinessInvoice, copy.yes]);
+    rows.push([copy.reviewBusinessInvoice, state.lang === 'en' ? 'Yes, for a company' : state.lang === 'de' ? 'Ja, an eine Firma' : '회사 이름으로 받음']);
     if (businessInvoice.companyName) rows.push([copy.reviewBusinessCompanyName, businessInvoice.companyName]);
     if (businessInvoice.invoiceEmail) rows.push([copy.reviewBusinessInvoiceEmail, businessInvoice.invoiceEmail]);
     if (businessInvoice.companyAddress) rows.push([copy.reviewBusinessCompanyAddress, businessInvoice.companyAddress]);
@@ -7342,13 +6997,14 @@ function renderReview() {
   if (state.selectedProduct?.g !== 'pass') {
     rows.push([copy.reviewMarketing, els.form.elements.marketing?.checked ? copy.yes : copy.no]);
   }
-  els.reviewBox.className = 'detail-box';
-  els.reviewBox.innerHTML = rows.map(([key, val]) => `
-    <div class="summary-item" style="margin-top:10px;">
-      <div class="summary-label">${escapeHtml(key)}</div>
-      <div class="summary-value">${escapeHtml(val)}</div>
-    </div>
-  `).join('');
+  const snap = getContractPriceSnapshot(), quoteOnly = snap.quoteOnly;
+  const pay = quoteOnly ? L.pay.ask : !snap.total ? L.pay.free : snap.deposit > 0 ? L.pay.dep(formatEuroAmount(snap.deposit), formatEuroAmount(snap.balance)) : L.pay.day;
+  rows.push([L.rows.pay, pay], [L.rows.cancel, state.selectedProduct.g === 'pass' ? L.cancel.pass : state.selectedProduct.g === 'wed' ? L.cancel.wed : snap.deposit > 0 ? L.cancel.std : L.cancel.free]);
+  els.reviewBox.innerHTML = `
+    <div class="order-top">${tilePicture(getTileKey())}<div><p class="order-main"><b>${escapeHtml(getDisplayProductTitle(state.selectedProduct))}</b><b>${escapeHtml(quoteOnly ? getQuotePriceLabel() : priceText(snap.total))}</b></p>
+    <p class="fine">${escapeHtml(quoteOnly ? '' : L.vat)}</p></div></div>
+    ${summaryHtml(rows)}`;
+  syncLook();
 }
 
 function updateSubmitState() {
@@ -7410,7 +7066,7 @@ async function changeMonth(offset) {
   state.calendarMonth = next.getMonth();
   clearCalendarSelection();
   if (state.selectedProduct && state.activeStep >= 3) {
-    els.calendarHint.textContent = `${getProductLabel(state.selectedProduct)} · ${getCopy().calendarLoadedHint}`;
+    els.calendarHint.textContent = getCopy().calendarLoadedHint;
     setBanner(getCopy().loadCalendar, 'loading');
     await loadCalendar();
   }
@@ -7628,10 +7284,10 @@ async function onSubmit(event) {
     if (/Duplicate submission/i.test(String(error?.message || ''))) {
       // 직전 제출이 실제로는 접수됐는데 응답만 유실된 경우 — 오류가 아니라 안내로
       setBanner(state.lang === 'en'
-        ? 'This request was already received — please check your email for the confirmation.'
+        ? 'This request was already received. Please check your email for the confirmation.'
         : state.lang === 'de'
-          ? 'Diese Anfrage ist bereits eingegangen — bitte prüfen Sie Ihre E-Mail.'
-          : '이미 접수된 요청입니다 — 확인 메일함을 확인해 주세요. 메일이 없으면 잠시 후 다시 시도해 주세요.', 'success');
+          ? 'Diese Anfrage ist bereits eingegangen. Bitte prüfen Sie Ihre E-Mail.'
+          : '이미 접수된 요청입니다. 확인 메일을 확인해 주세요. 메일이 없으면 잠시 후 다시 시도해 주세요.', 'notice');
       state.bookingRequestId = null;
     } else {
       /* 서버가 명시적으로 거절한 제출(마감된 시간·동시 처리 중·검증 실패)은 성립하지 않았다.
@@ -7667,13 +7323,11 @@ function syncNameWarn(left) {
   input.setAttribute('aria-invalid', String(bad));
 }
 
+/* 평소 안내('날짜를 확인해 주세요' 등)는 제목과 아래 막대가 대신한다 — 화면에는 오류와 꼭 읽어야 하는 말(notice)만 띄운다. */
 function setBanner(message, variant) {
   els.banner.textContent = message;
   els.banner.className = `banner ${variant}`;
-  /* 배너는 페이지 맨 위라 4단계 제출 버튼에서 실패하면 모바일에선 안 보였다 — 오류는 화면으로 데려온다 */
-  if (variant === 'error') {
-    try { els.banner.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
-  }
+  document.getElementById('note')?.classList.toggle('on', variant === 'error' || variant === 'notice');
 }
 
 function clearSubmitResult() {
@@ -7733,7 +7387,7 @@ function resetBookingFlow() {
   syncConsentVisibility();
   syncStepPanels();
   setBanner(getCopy().initSuccess, 'success');
-  els.stepPanels.step1?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  window.scrollTo(0, 0);
 }
 
 // 독일어 성공 가이드 — 그룹별 핵심 안내 (한/영 상세 가이드의 컴팩트 독일어판)
@@ -7761,46 +7415,46 @@ function buildDolTableGuideHtml(product, lang, hasBabyBirthday) {
   const L = lang === 'de' ? 'de' : lang === 'en' ? 'en' : 'ko';
   const T = {
     ko: {
-      title: dolFree ? '🎂 돌상/백일상 무료 셋팅 안내' : '🎂 돌상/백일상 셋팅 안내',
-      lead: (dolFree ? '돌상/백일상은 기본 구성으로 무료 셋팅해 드립니다.' : (era27 ? '무료 상차림·아기 한복은 <b>\'백일 · 돌\' 상품</b>(아기 단독·베이직·플러스)에만 포함됩니다. 현재 선택하신 상품에는 포함되지 않으니, 원하시면 백일·돌 상품으로 예약해 주세요.' : '무료 돌상/백일상 셋팅은 <b>프로필 프로페셔널 이상</b> 상품부터 제공됩니다. 현재 선택하신 상품에는 포함되지 않으니, 돌상/백일상을 원하시면 프로페셔널 이상으로 예약해 주세요.')) + ' 기본 셋팅은 촬영용 연출 목적이며 음식 제공이나 식사 형태의 돌잔치는 포함되지 않습니다.',
+      title: dolFree ? '돌상/백일상 무료 셋팅 안내' : '돌상/백일상 셋팅 안내',
+      lead: (dolFree ? '돌상/백일상은 기본 구성으로 무료 셋팅해 드립니다.' : (era27 ? '무료 상차림·아기 한복은 <b>\'백일 · 돌\' 상품</b>(아기 단독·베이직·플러스)에만 포함됩니다. 현재 선택하신 상품에는 포함되지 않으니, 원하시면 백일·돌 상품으로 예약해 주세요.' : '무료 돌상/백일상 셋팅은 <b>프로필 Professional 이상</b> 상품부터 제공됩니다. 현재 선택하신 상품에는 포함되지 않으니, 돌상/백일상을 원하시면 프로필 Professional 이상으로 예약해 주세요.')) + ' 기본 셋팅은 촬영용 연출 목적이며 음식 제공이나 식사 형태의 돌잔치는 포함되지 않습니다.',
       incT: '포함 항목',
       inc: ['돌상 테이블 기본 구성 및 소품 연출', '배경과 톤에 맞춘 기본 배치']
-        .concat(hanbokFree ? ['<b>아기 한복 무료 대여</b> — 스튜디오 안에서 착용하며, 외부 반출은 어렵습니다'] : []),
+        .concat(hanbokFree ? ['<b>아기 한복 무료 대여</b>: 스튜디오 안에서 착용하며, 외부 반출은 어렵습니다'] : []),
       brgT: '준비해 오시면 좋은 항목',
       brg: (hanbokFree
         ? ['의상 1~2벌, 신발, 머리띠/헤어 소품', '한복 안에 입을 <b>흰색 이너</b>']
-        : ['아기 한복 — 야외·홈 촬영은 대여가 어려워 직접 준비해 주세요', '의상 1~2벌, 신발, 머리띠/헤어 소품'])
+        : ['아기 한복: 야외·홈 촬영은 대여가 어려워 직접 준비해 주세요', '의상 1~2벌, 신발, 머리띠/헤어 소품'])
         .concat(['원하실 경우 떡, 케이크, 과일 같은 실제 음식', '돌잡이 소품이나 의미 있는 개인 소품']),
       noteT: '사전 요청 및 유의사항',
       note: ['원하시는 스타일이 있다면 참고 이미지 1~3장을 미리 보내주세요.', '특정 색감/테마가 있으면 예약 시 알려주시면 맞춰 준비합니다.', '특수 테마, 대형 장식, 풍선/꽃장식, 맞춤 제작 소품은 추가 비용이 발생할 수 있습니다.', '셋팅을 위해 촬영 당일 10분 일찍 도착해 주시면 좋습니다.']
     },
     en: {
-      title: dolFree ? '🎂 Dol / 100-Day Table — included' : '🎂 Dol / 100-Day Table Setup',
-      lead: (dolFree ? 'A dol / 100-day table setup is included at no extra cost.' : (era27 ? 'The free table setup and baby hanbok come only with the <b>100 Days & 1st Birthday packages</b>. They are not part of the package you selected — please book one of those packages if you would like them.' : 'The free dol / 100-day table setup is included from <b>Profile Professional</b> upwards. It is not part of the package you selected — please book Professional or above if you would like it.')) + ' The setup is styled for photography; catering or a full birthday banquet is not included.',
+      title: dolFree ? 'Dol / 100-Day Table, included' : 'Dol / 100-Day Table Setup',
+      lead: (dolFree ? 'A dol / 100-day table setup is included at no extra cost.' : (era27 ? 'The free table setup and baby hanbok come only with the <b>100 Days & 1st Birthday packages</b>. They are not part of the package you selected. Please book one of those packages if you would like them.' : 'The free dol / 100-day table setup is included from <b>Profile Pro</b> upwards. It is not part of the package you selected. Please book Profile Pro or above if you would like it.')) + ' The setup is styled for photography; catering or a full birthday banquet is not included.',
       incT: 'Included',
       inc: ['Table setup with basic props and styling', 'Arrangement matched to the backdrop and tone']
-        .concat(hanbokFree ? ['<b>Baby hanbok rental, free of charge</b> — worn at the studio; it cannot be taken off site'] : []),
+        .concat(hanbokFree ? ['<b>Baby hanbok rental, free of charge</b>: worn at the studio; it cannot be taken off site'] : []),
       brgT: 'Good to bring',
       brg: (hanbokFree
         ? ['1-2 outfits, shoes, headband or hair accessories', 'A <b>white inner layer</b> to wear under the hanbok']
-        : ['A baby hanbok — rentals cannot leave the studio, so please bring your own for outdoor and home sessions', '1-2 outfits, shoes, headband or hair accessories'])
+        : ['A baby hanbok. Rentals cannot leave the studio, so please bring your own for outdoor and home sessions', '1-2 outfits, shoes, headband or hair accessories'])
         .concat(['Real food such as rice cake, cake or fruit, if you would like it', 'Doljabi items or personal keepsakes']),
       noteT: 'Requests and notes',
-      note: ['Send 1-3 reference images beforehand if you have a style in mind.', 'Tell us about a specific colour or theme when you book and we will prepare accordingly.', 'Special themes, large decorations, balloon or floral styling and custom-made props may cost extra.', 'Please arrive about 10 minutes early so we can finish the setup.']
+      note: ['Send 1-3 reference images beforehand if you have a style in mind.', 'Tell us about a specific color or theme when you book and we will prepare accordingly.', 'Special themes, large decorations, balloon or floral styling and custom-made props may cost extra.', 'Please arrive about 10 minutes early so we can finish the setup.']
     },
     de: {
-      title: dolFree ? '🎂 Dol- / 100-Tage-Tisch — inklusive' : '🎂 Dol- / 100-Tage-Tisch',
-      lead: (dolFree ? 'Die Dekoration für den Dol- bzw. 100-Tage-Tisch ist ohne Aufpreis enthalten.' : (era27 ? 'Kostenloser Tischaufbau und Baby-Hanbok gehören nur zu den <b>Paketen zum 100. Tag & 1. Geburtstag</b>. In Ihrem gewählten Paket sind sie nicht dabei — bitte buchen Sie eines dieser Pakete, wenn Sie sie möchten.' : 'Der kostenlose Dol- / 100-Tage-Tisch ist ab <b>Profil Professional</b> enthalten. In Ihrem gewählten Paket ist er nicht dabei — bitte buchen Sie Professional oder höher, wenn Sie ihn möchten.')) + ' Die Dekoration dient der Aufnahme; Catering oder ein vollständiges Festessen sind nicht enthalten.',
+      title: dolFree ? 'Dol- / 100-Tage-Tisch, inklusive' : 'Dol- / 100-Tage-Tisch',
+      lead: (dolFree ? 'Die Dekoration für den Dol- bzw. 100-Tage-Tisch ist ohne Aufpreis enthalten.' : (era27 ? 'Kostenloser Tischaufbau und Baby-Hanbok gehören nur zu den <b>Paketen zum 100. Tag & 1. Geburtstag</b>. In Ihrem gewählten Paket sind sie nicht dabei. Bitte buchen Sie eines dieser Pakete, wenn Sie sie möchten.' : 'Der kostenlose Dol- / 100-Tage-Tisch ist ab <b>Profil Pro</b> enthalten. In Ihrem gewählten Paket ist er nicht dabei. Bitte buchen Sie Profil Pro oder ein größeres Paket, wenn Sie ihn möchten.')) + ' Die Dekoration dient der Aufnahme; Catering oder ein vollständiges Festessen sind nicht enthalten.',
       incT: 'Enthalten',
       inc: ['Tischdekoration mit Grundausstattung und Requisiten', 'Abstimmung auf Hintergrund und Bildton']
-        .concat(hanbokFree ? ['<b>Kostenloser Hanbok-Verleih für das Kind</b> — Tragen im Studio; eine Mitnahme nach außen ist nicht möglich'] : []),
+        .concat(hanbokFree ? ['<b>Kostenloser Hanbok-Verleih für das Kind</b>: Tragen im Studio; eine Mitnahme nach außen ist nicht möglich'] : []),
       brgT: 'Bitte mitbringen',
       brg: (hanbokFree
         ? ['1-2 Outfits, Schuhe, Haarband oder Haarschmuck', 'Ein <b>weißes Innenteil</b> für unter den Hanbok']
-        : ['Einen Hanbok für das Kind — Leihstücke dürfen das Studio nicht verlassen, bringen Sie für Outdoor- und Home-Shootings bitte einen eigenen mit', '1-2 Outfits, Schuhe, Haarband oder Haarschmuck'])
+        : ['Einen Hanbok für das Kind. Leihstücke dürfen das Studio nicht verlassen, bringen Sie für Outdoor- und Home-Shootings bitte einen eigenen mit', '1-2 Outfits, Schuhe, Haarband oder Haarschmuck'])
         .concat(['Auf Wunsch echte Speisen wie Reiskuchen, Kuchen oder Obst', 'Doljabi-Gegenstände oder persönliche Erinnerungsstücke']),
       noteT: 'Wünsche und Hinweise',
-      note: ['Senden Sie uns vorab 1-3 Referenzbilder, wenn Sie eine bestimmte Vorstellung haben.', 'Nennen Sie uns bei der Buchung Ihre Wunschfarben oder Ihr Thema — wir bereiten es entsprechend vor.', 'Besondere Themen, große Dekorationen, Ballon- oder Blumenschmuck und Sonderanfertigungen können Mehrkosten verursachen.', 'Bitte kommen Sie rund 10 Minuten früher, damit wir den Aufbau fertigstellen können.']
+      note: ['Senden Sie uns vorab 1-3 Referenzbilder, wenn Sie eine bestimmte Vorstellung haben.', 'Nennen Sie uns bei der Buchung Ihre Wunschfarben oder Ihr Thema. Wir bereiten es entsprechend vor.', 'Besondere Themen, große Dekorationen, Ballon- oder Blumenschmuck und Sonderanfertigungen können Mehrkosten verursachen.', 'Bitte kommen Sie rund 10 Minuten früher, damit wir den Aufbau fertigstellen können.']
     }
   }[L];
   const ul = (items) => `<ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>`;
@@ -7837,28 +7491,28 @@ function buildGermanSuccessGuideHtml(product) {
   const bullets = [];
   if (g === 'pass') {
     bullets.push('Ihre Passbilder werden direkt im Termin aufgenommen und in der Regel am selben Tag übergeben (E-Passbild-QR-Code für deutsche Dokumente, Ausdrucke je nach Land).');
-    bullets.push('Bitte bringen Sie ggf. die Vorgaben Ihres Amts/Konsulats mit — wir richten uns nach den aktuellen biometrischen Anforderungen.');
+    bullets.push('Bitte bringen Sie ggf. die Vorgaben Ihres Amts/Konsulats mit. Wir richten uns nach den aktuellen biometrischen Anforderungen.');
     bullets.push('Bezahlung bequem vor Ort (bar oder Karte).');
   } else if (g === 'wed') {
     bullets.push('Wir melden uns mit der Bestätigungs-E-Mail und stimmen Ablauf, Orte und Outfits mit Ihnen ab.');
-    bullets.push('Die Buchung wird mit der Anzahlung verbindlich — alle Details (Betrag, Bankverbindung) stehen in der Bestätigung.');
+    bullets.push('Die Buchung wird mit der Anzahlung verbindlich. Alle Details (Betrag, Bankverbindung) stehen in der Bestätigung.');
     bullets.push('Originale erhalten Sie innerhalb ca. 1 Woche, die finale Auswahl und Retusche 2–3 Wochen nach Ihrer Rückmeldung.');
   } else if (g === 'biz') {
-    bullets.push('Ihre Anfrage ist eingegangen — wir prüfen Termin und Umfang und melden uns kurzfristig mit der Bestätigung bzw. einem individuellen Angebot.');
+    bullets.push('Ihre Anfrage ist eingegangen. Wir prüfen Termin und Umfang und melden uns kurzfristig mit der Bestätigung bzw. einem individuellen Angebot.');
     bullets.push('Ablauf, Ort und Ergebnisse (Fotos/Video) stimmen wir vor dem Termin gemeinsam ab.');
     bullets.push('Bei Fragen antworten Sie einfach auf die Bestätigungs-E-Mail.');
   } else {
     bullets.push('Sie erhalten in Kürze unsere Bestätigungs-E-Mail mit allen Details (' + (g === 'snap' ? 'Treffpunkt' : 'Adresse, Anfahrt') + ', ggf. Anzahlung).');
-    bullets.push('Outfit-Tipps und Hinweise zur Vorbereitung finden Sie ebenfalls in der Bestätigung — bei Kindern planen wir gern rund um Schlaf- und Essenszeiten.');
+    bullets.push('Outfit-Tipps und Hinweise zur Vorbereitung finden Sie ebenfalls in der Bestätigung. Bei Kindern planen wir gern rund um Schlaf- und Essenszeiten.');
     bullets.push('Originale innerhalb ca. 1 Woche, finale retuschierte Bilder 2–3 Wochen nach Ihrer Auswahl.');
   }
   if (PRINT_INFO_GROUPS.has(g)) {
-    bullets.push('Abzüge: Zusätzlich zu den enthaltenen Abzügen können Sie im Auswahlschritt weitere Größen bestellen (10×15cm, A4, A3, A3+ …) — Preise pro Abzug sehen Sie auf der Buchungsseite unter „Abzüge – Größen & Preise". Zustellung per Abholung im Studio oder per Post.');
+    bullets.push('Abzüge: Zusätzlich zu den enthaltenen Abzügen können Sie im Auswahlschritt weitere Größen bestellen (10×15cm, A4, A3, A3+ …). Preise pro Abzug sehen Sie auf der Buchungsseite unter „Weitere Abzüge: Größen und Preise“. Zustellung per Abholung im Studio oder per Post.');
   }
   bullets.push('Änderungen oder Fragen? Antworten Sie einfach auf unsere E-Mail oder schreiben Sie an studio.mean.de@gmail.com.');
   return `
     <section class="result-guide-box">
-      <h4 class="result-guide-title">✅ Nächste Schritte</h4>
+      <h4 class="result-guide-title">Nächste Schritte</h4>
       <div class="result-guide-body"><ul>${bullets.map((b) => `<li>${b}</li>`).join('')}</ul></div>
     </section>
   `;
@@ -7919,23 +7573,23 @@ function getPartnersForSuccess(payload) {
    예약을 마친 뒤 성공 화면과 메일에서 한다. */
 /* 프로필 Basic/Business 상세의 한 줄 — 돌상/백일상 셋팅은 프로페셔널부터라는 것을 **고르는 단계**에서 알린다.
    성공 화면·메일과 같은 규칙(사장님 확인 2026-09-05). 상품설정 시트 문구는 안 건드린다. */
-function getDolHintHtml(product) {
+function getDolHint(product) {
   if (product && hasBabyLineProducts() && !isBabyLineProduct(product) && ['prof', 'stud', 'snap'].includes(String(product.g || '')) && product.id !== 'sib') {
     const next = {
       ko: '상차림·아기 한복 무료는 \'백일 · 돌\' 상품에만 포함됩니다.',
       en: 'The free table setup and baby hanbok come only with the 100 Days & 1st Birthday packages.',
       de: 'Kostenloser Tischaufbau und Baby-Hanbok nur in den Paketen zum 100. Tag & 1. Geburtstag.'
     };
-    return `<div class="detail-copy partner-hint">${escapeHtml(next[state.lang === 'en' || state.lang === 'de' ? state.lang : 'ko'])}</div>`;
+    return next[state.lang === 'en' || state.lang === 'de' ? state.lang : 'ko'];
   }
   if (!product || String(product.g || '') !== 'prof' || product.id === 'pp') return '';
   const copy = {
-    ko: '돌상/백일상 셋팅은 프로필 프로페셔널부터 무료로 제공됩니다. 이 상품에는 포함되지 않습니다.',
-    en: 'The dol / 100-day table is included free from Profile Professional and up. It is not included in this product.',
-    de: 'Der Dol-/100-Tage-Tisch ist ab Profil Professional kostenlos enthalten. In diesem Produkt ist er nicht enthalten.'
+    ko: '돌상과 백일상은 프로필 Professional부터 무료로 차려 드립니다. 이 구성에는 포함되지 않습니다.',
+    en: 'The table setup for 100 days or the first birthday is free from Profile Pro upward. It is not part of this package.',
+    de: 'Die Tischdeko zum 100. Tag oder 1. Geburtstag ist ab Profil Pro kostenlos dabei. In diesem Paket ist sie nicht enthalten.'
   };
   const lang = state.lang === 'en' || state.lang === 'de' ? state.lang : 'ko';
-  return `<div class="detail-copy partner-hint">${escapeHtml(copy[lang])}</div>`;
+  return copy[lang];
 }
 
 function getPartnerHintHtml(product) {
@@ -7944,11 +7598,11 @@ function getPartnerHintHtml(product) {
   if (!['wed', 'prof', 'stud', 'snap'].includes(g)) return '';
   const copy = {
     ko: '헤어·메이크업과 드레스, 꽃 장식은 촬영에 포함되지 않습니다. 예약을 마치시면 함께 준비하기 좋은 협력업체를 안내해 드립니다.',
-    en: 'Hair, makeup, dresses, and floral styling are not included in the session. After you book, we will introduce partners you can arrange these with.',
-    de: 'Hair, Make-up, Kleider und Blumendekoration sind nicht im Shooting enthalten. Nach der Buchung empfehlen wir Ihnen passende Partner.'
+    en: 'Hair styling, makeup, dresses, and flowers are not included. After booking, we can recommend partners.',
+    de: 'Hairstyling, Make-up, Kleider und Blumen sind nicht im Preis enthalten. Nach der Buchung empfehlen wir Ihnen gern passende Partner.'
   };
   const lang = state.lang === 'en' || state.lang === 'de' ? state.lang : 'ko';
-  return `<div class="detail-copy partner-hint">${escapeHtml(copy[lang])}</div>`;
+  return `<p class="fine">${escapeHtml(copy[lang])}</p>`;
 }
 
 function buildPartnerSectionHtml(payload) {
@@ -7972,7 +7626,7 @@ function buildPartnerSectionHtml(payload) {
       : (p.url ? [{ slot: 'chat', kind: p.linkKind || 'web', url: p.url }] : []);
     const ctas = links.map((l) => {
       const label = (PARTNER_CTA_COPY[l.kind] || PARTNER_CTA_COPY.web)[lang];
-      return `<a class="partner-cta" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" data-partner-id="${escapeHtml(p.id)}" data-partner-link="${escapeHtml(l.kind)}">${escapeHtml(label)} →</a>`;
+      return `<a class="partner-cta" href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" data-partner-id="${escapeHtml(p.id)}" data-partner-link="${escapeHtml(l.kind)}">${escapeHtml(label)}</a>`;
     }).join('<span class="partner-sep">|</span>');
     return `
       <div class="partner-item">
@@ -8050,13 +7704,13 @@ function getSuccessGuideHtml(payload) {
               <li>눈썹 전체가 보여야 합니다. 앞머리가 눈썹을 조금이라도 가리면 반려될 확률이 매우 높습니다.</li>
               <li>귀 노출은 필수는 아니지만 얼굴 윤곽 확인을 위해 가급적 권장드립니다.</li>
             </ul>
-            <h5>📋 촬영 전 체크리스트</h5>
+            <h5>촬영 전 체크리스트</h5>
             <ul>
               <li>흰색 상의나 연한 파스텔톤은 피하고, 진한 계열 상의를 추천드립니다.</li>
               <li>안경은 렌즈 반사나 테가 눈을 가릴 수 있어 벗고 촬영하는 것을 권장합니다. 렌즈는 투명 렌즈만 가능합니다.</li>
               <li>입을 다문 무표정으로 촬영하며, 유분기나 글리터는 매트하게 정리해 주세요.</li>
             </ul>
-            <h5>✅ 유효기간 및 규격</h5>
+            <h5>유효기간 및 규격</h5>
             <ul>
               <li>촬영일로부터 6개월 사용 가능합니다.</li>
               <li>사진 규격은 35mm × 45mm, 얼굴 크기는 32~36mm 기준입니다.</li>
@@ -8130,7 +7784,7 @@ function getSuccessGuideHtml(payload) {
     const business = isGenericBusinessProduct(product) ? (state.quote || getBusinessSelection()) : null;
     sections.push(`
       <section class="result-guide-box">
-        <h4 class="result-guide-title">${isKo ? '📸 행사/이벤트 촬영 안내' : 'Event Booking Guide'}</h4>
+        <h4 class="result-guide-title">${isKo ? '행사/이벤트 촬영 안내' : 'Event Booking Guide'}</h4>
         <div class="result-guide-body">
           ${business ? (isKo ? `
             <p><b>${escapeHtml(business.businessLabel || business.label || '')}</b> 기준으로 예약이 접수되었습니다.</p>
@@ -8187,23 +7841,23 @@ function getSuccessGuideHtml(payload) {
   if (PRINT_INFO_GROUPS.has(product.g)) {
     sections.push(`
       <section class="result-guide-box">
-        <h4 class="result-guide-title">${isKo ? '📷 사진 · 인화 진행 안내' : '📷 Photos & Prints — what happens next'}</h4>
+        <h4 class="result-guide-title">${isKo ? '사진 · 인화 진행 안내' : 'Photos and prints: what happens next'}</h4>
         <div class="result-guide-body">
           ${isKo ? `
             <p>촬영 이후는 이렇게 진행됩니다:</p>
             <ul>
-              <li><b>사진 선택(셀렉)</b> — 촬영본 링크를 보내드리면 보정 받으실 사진을 고르세요.</li>
-              <li><b>보정본 전달</b> — 선택하신 사진을 보정해 전달드립니다.</li>
-              <li><b>인화</b> — 기본 포함분 외 추가 인화는 셀렉 때 사이즈(10×15cm · A4 · A3 · A3+ 등)와 수량을 정하시면 됩니다. 추가 단가는 예약 화면의 <b>인화 안내</b>에서 미리 확인하실 수 있어요.</li>
-              <li><b>수령</b> — 스튜디오 픽업 또는 우편 중 선택. 인화가 완료되면 예약/발송 안내 링크를 보내드려요.</li>
+              <li><b>사진 선택(셀렉)</b>: 촬영본 링크를 보내드리면 보정 받으실 사진을 고르세요.</li>
+              <li><b>보정본 전달</b>: 선택하신 사진을 보정해 전달드립니다.</li>
+              <li><b>인화</b>: 기본 포함분 외 추가 인화는 셀렉 때 사이즈(10×15cm · A4 · A3 · A3+ 등)와 수량을 정하시면 됩니다. 추가 단가는 예약 화면의 <b>인화 안내</b>에서 미리 확인하실 수 있어요.</li>
+              <li><b>수령</b>: 스튜디오 픽업 또는 우편 중 선택. 인화가 완료되면 예약/발송 안내 링크를 보내드려요.</li>
             </ul>
           ` : `
             <p>After the shoot, the flow is:</p>
             <ul>
-              <li><b>Photo selection</b> — we send your gallery link; pick the photos to retouch.</li>
-              <li><b>Retouched finals</b> — we retouch your chosen photos and deliver them.</li>
-              <li><b>Prints</b> — beyond the included prints, order extras at the selection step (10×15cm, A4, A3, A3+ …). Per-print prices are shown on the booking screen under <b>Print sizes &amp; prices</b>.</li>
-              <li><b>Delivery</b> — studio pickup or post; we email a link once printing is finished.</li>
+              <li><b>Photo selection</b>: we send your gallery link; pick the photos to retouch.</li>
+              <li><b>Retouched finals</b>: we retouch your chosen photos and deliver them.</li>
+              <li><b>Prints</b>: beyond the included prints, order extras at the selection step (10×15cm, A4, A3, A3+ …). Per-print prices are shown on the booking screen under <b>Print sizes &amp; prices</b>.</li>
+              <li><b>Delivery</b>: studio pickup or post; we email a link once printing is finished.</li>
             </ul>
           `}
         </div>
@@ -8216,7 +7870,7 @@ function getSuccessGuideHtml(payload) {
       <h4 class="result-guide-title">${isKo ? '오시는 길 / 주차 안내' : 'Arrival & Parking'}</h4>
       <div class="result-guide-body">
         ${isKo ? `
-          <p><b>주소:</b> Holzweg-passage 3, 61440 Oberursel<br><a href="https://maps.app.goo.gl/pVtCh1R4WWGUMfD67?g_st=com.google.maps.preview.copy" target="_blank" rel="noreferrer">Google Maps 열기</a></p>
+          <p><b>주소:</b> Holzweg-Passage 3, 61440 Oberursel<br><a href="https://maps.app.goo.gl/pVtCh1R4WWGUMfD67?g_st=com.google.maps.preview.copy" target="_blank" rel="noreferrer">Google Maps 열기</a></p>
           <p>도착하시면 2층에 스튜디오가 있습니다. <b>ALIN / Das Boots</b> 간판 밑 문으로 들어오셔서 계단을 올라오시면 됩니다. 찾기 어려우시면 연락 주세요.</p>
           <p><b>주차 안내</b><br>전용 주차장은 없으며 주변 길가 또는 파크하우스를 이용해 주세요.</p>
           <ul>
@@ -8225,7 +7879,7 @@ function getSuccessGuideHtml(payload) {
             <li><a href="https://maps.app.goo.gl/S7zA3hEstWqhGhkUA" target="_blank" rel="noreferrer">Rathausparkplatz</a></li>
           </ul>
         ` : `
-          <p>Holzweg-passage 3, 61440 Oberursel<br><a href="https://maps.app.goo.gl/pVtCh1R4WWGUMfD67?g_st=com.google.maps.preview.copy" target="_blank" rel="noreferrer">Open in Google Maps</a></p>
+          <p>Holzweg-Passage 3, 61440 Oberursel<br><a href="https://maps.app.goo.gl/pVtCh1R4WWGUMfD67?g_st=com.google.maps.preview.copy" target="_blank" rel="noreferrer">Open in Google Maps</a></p>
           <p>The studio is on the 1st floor (one flight up) under the ALIN / Das Boots sign. If it is hard to find, please contact us and we can guide you.</p>
           <p><b>Parking</b><br>There is no dedicated parking lot. We recommend nearby street parking or one of the parking options below.</p>
           <ul>
@@ -8268,41 +7922,267 @@ function renderSubmitResult(payload, result) {
           ? 'Vor-Ort-Termin: eine etwaige Anfahrtspauschale (bis 30 km ab Studio kostenlos) bestätigen wir mit der Buchungsbestätigung.'
           : '출장 촬영은 확정 메일에서 출장비(스튜디오 기준 30km 무료, 이후 존별)와 함께 최종 안내드립니다.')}</div>`
     : '';
+  const L = look(), tile = getTileKey(), deposit = Number(payload.deposit_price_brutto) || 0, date = formatDateLabel(payload.date), est = result?.quote?.deliveryEstimate || state.quote?.deliveryEstimate;
+  const guides = successGuideHtml   // 긴 안내는 접어 둔다 — 꼭 알아야 하는 순서와 날짜는 바로 위에 있다
+    .replace(/<section class="result-guide-box">\s*<h4 class="result-guide-title">([\s\S]*?)<\/h4>/g, '<details class="fold"><summary>$1</summary>').replace(/<\/section>/g, '</details>');
   els.resultBox.innerHTML = `
-    <div class="result-check" aria-hidden="true">✓</div>
-    <h3>${escapeHtml(copy.submitCardTitle)}</h3>
-    <p>${escapeHtml(copy.submitCardCopy)}</p>
-    <div class="result-grid">
-      <div class="result-item">
-        <strong>${escapeHtml(copy.submitCardName)}</strong>
-        <span>${escapeHtml(payload.name)}</span>
-      </div>
-      <div class="result-item">
-        <strong>${escapeHtml(copy.submitCardEmail)}</strong>
-        <span>${escapeHtml(payload.email)}</span>
-      </div>
-      <div class="result-item">
-        <strong>${escapeHtml(copy.submitCardDateTime)}</strong>
-        <span>${escapeHtml(`${payload.date} ${payload.time}`)}</span>
-      </div>
-      <div class="result-item">
-        <strong>${escapeHtml(copy.submitCardProduct)}</strong>
-        <span>${escapeHtml(getProductLabel(state.selectedProduct))}</span>
-      </div>
-      <div class="result-item">
-        <strong>${escapeHtml(copy.submitCardPrice)}</strong>
-        <span>${quoteOnly ? escapeHtml(getQuotePriceLabel()) : escapeHtml(`€${formatEuroAmount(totalPrice)} brutto`)}</span>
+    <div class="done-top">
+      <div class="done-print">${tilePicture(tile)}</div>
+      <div>
+        <h2 tabindex="-1">${escapeHtml(copy.submitCardTitle)}</h2>
+        <p class="done-date">${escapeHtml(`${date} ${payload.time}`)}${pen('oval')}</p>
+        <p>${escapeHtml(copy.submitCardCopy)} ${escapeHtml(copy.submitCardNote)}</p>
       </div>
     </div>
+    <section class="plan-box">${planHtml(L, { ...planFacts(payload.date, payload.time, est), title: L.nextH, before: [['mail', L.next.mail], ...(deposit > 0 ? [['bank', [L.next.dep[0], priceText(deposit), L.next.dep[1]]]] : [])], fee: '' })}</section>
     ${returnNote}
     ${travelNote}
-    <div class="result-note">${escapeHtml(copy.submitCardNote)}</div>
-    ${successGuideHtml}
+    ${summaryHtml([
+      [copy.submitCardProduct, getProductLabel(state.selectedProduct)],
+      [copy.submitCardPrice, quoteOnly ? getQuotePriceLabel() : `${priceText(totalPrice)} (${L.vat})`],
+      [copy.submitCardName, payload.name],
+      [copy.submitCardEmail, payload.email]
+    ])}
+    <h3 class="done-info">${escapeHtml(L.info)}</h3>
+    ${guides}
     <div class="result-actions">
-      <button type="button" id="resultResetBtn" class="result-action-btn">${escapeHtml(copy.submitCardAction)}</button>
+      <button type="button" id="resultResetBtn" class="ghost-btn">${escapeHtml(copy.submitCardAction)}</button>
     </div>
   `;
+  syncLook();
+  window.scrollTo(0, 0);
+  els.resultBox.querySelector('h2')?.focus({ preventScroll: true });
   document.getElementById('resultResetBtn')?.addEventListener('click', resetBookingFlow);
+}
+
+/* ---------- 흰 벽 화면(사장님 2026-12-30) ----------
+   그림과 움직임은 wall.js 가 맡는다. 여기서는 지금 무엇이 골라졌는지를 넘기고, 아래 막대와 접는 안내를 채운다. */
+const MAP_URL = 'https://maps.app.goo.gl/pVtCh1R4WWGUMfD67?g_st=com.google.maps.preview.copy';
+let nav = null;
+function look() { return LOOK[state.lang] || LOOK.ko; }
+function priceText(amount) { return state.lang === 'de' ? `${formatEuroAmount(amount)} €` : `€${formatEuroAmount(amount)}`; }
+function getTileKey() { return state.tileKey || state.bizTrack || (state.selectedGroup === 'biz' ? 'famevt' : state.selectedGroup) || ''; }
+
+/* 포함된 보정본 장수 — 날짜를 고른 뒤에는 그 촬영일 기준(2027년 촬영부터 프로필 +1장, product-delivery.js) */
+function getRetouchCount(product) {
+  if (!product || product.g === 'pass' || isQuoteOnlyProduct(product)) return 0;
+  const spec = getProductDeliverySpec(state.selectedDate && product.id === state.selectedProduct?.id ? { ...product, shootDate: state.selectedDate } : product);
+  return Number(spec?.retouchCount) || Number(String(product.descKo || '').match(/보정(?:본)?\s*(\d+)\s*장/)?.[1]) || 0;
+}
+function getTileFacts(key) {
+  const L = look();
+  if (L.facts[key]) return L.facts[key];
+  const products = getGroupProducts(key).filter((product) => !isQuoteOnlyProduct(product));
+  const range = (pick) => { const values = products.map(pick).filter(Boolean); return values.length ? [Math.min(...values), Math.max(...values)] : null; };
+  const time = range((product) => Number(product.d)), photos = range(getRetouchCount);
+  return [time && L.mins(...time), photos && L.ret(...photos)].filter(Boolean);
+}
+function getTilePrice(key) {
+  const products = getGroupProducts(key).filter((product) => Number(product.p) > 0);
+  const prices = [...new Set(products.map((product) => Number(product.p)))].sort((a, b) => a - b);
+  return prices.length ? look().from(formatEuroAmount(prices[0]), prices.length > 1 || products.some(getSaturdaySurcharge)) : look().ask;
+}
+/* 구성 — 보정본·인화 장수는 product-delivery.js(서버와 같은 표), 배경·의상·장소·기준 인원은 상품설정 시트의 한국어 설명에서 읽어 세 언어로 쓴다 */
+function getKit(product) {
+  const L = look(), K = L.kit, desc = String(product.descKo || ''), find = (re) => desc.match(re)?.[1] || '';
+  const dated = state.selectedDate ? { ...product, shootDate: state.selectedDate } : product, spec = getProductDeliverySpec(dated);
+  const sheets = spec ? (spec.prints || []).map((item) => [item.qty, item.id.includes('a3') ? 'A3' : item.id.includes('a4') ? 'A4' : '10×15 cm'])
+    : [['A3', /A3 (\d+)장/], ['A4', /A4 (\d+)장/], ['10×15 cm', /(?:6x4|10×15\s?cm) (\d+)장/]].map(([name, re]) => [Number(find(re)), name]).filter(([n]) => n);
+  const place = find(/(\d+(?:~\d+)?)개 장소/), free = /무제한/.test(desc), bg = Number(find(/(\d+)\s*배경/)), fit = Number(find(/(\d+)\s*의상/)), sets = free ? [K.free] : [bg && K.bg(bg), fit && K.fit(fit)];
+  return {
+    minutes: Number(product.d || 0), n: free ? { bg: 6, fit: 3, place: 0 } : { bg, fit, place: Number(place.split('~').pop()) || 0 },
+    time: L.min(Number(product.d || 0)), people: Number(find(/(\d+)인 기준/)), sets: [...sets, place && K.place(place, desc.includes(`최대 ${place}개 장소`))].filter(Boolean),
+    count: getRetouchCount(product), sheets, prints: sheets.reduce((sum, [n]) => sum + n, 0), tuned: /색보정/.test(desc),
+    film: getProductDeliveryLines(dated, 'ko').some((line) => line.includes('영상')), next: spec?.group === 'prof' && !state.selectedDate && new Date().getFullYear() < 2027   // 2027년 촬영부터 프로필은 보정본·인화 +1
+  };
+}
+function renderKit(product) {
+  const L = look(), K = L.kit, kit = getKit(product);
+  if (isColorProfile(product)) {   // 원본 묶음이 없는 상품 — 시간과 받는 것을 상품설정 시트의 그 언어 설명에서 그대로 옮긴다
+    const text = String((state.lang === 'de' ? product.descDe : state.lang === 'en' ? product.descEn : product.descKo) || '').replace(/olour/g, 'olor');
+    const time = (text.match(/\[(?:상세|Details)\]\s*([^\n]+)/)?.[1] || kit.time).split(' | '), gets = (text.split('\n').find((line) => line.includes(' + ')) || '').replace(/^[^\p{L}\d]+/u, '').split(' + ');
+    return kitHtml('cp', [[{ hours: kit.minutes }, time[0], time.slice(1).join(', ')], ...gets.filter(Boolean).map((line, i) => [{ cp: i }, line, ''])]);
+  }
+  return kitHtml(getTileKey(), [
+    [{ hours: kit.minutes, n: kit.n }, K.cam(kit.time, kit.people), kit.sets.join(', ')],
+    ['all', K.all[0], K.all[kit.tuned ? 2 : 1]],
+    kit.count && [{ ret: kit.count }, L.ret(kit.count), kit.next ? `${K.ret} ${K.next(kit.count + 1)}` : K.ret],
+    kit.film && ['film', ...K.film],
+    kit.prints && [{ prints: kit.sheets }, L.prints(kit.prints), `${kit.sheets.map(([n, name]) => K.size(n, name)).join(', ')}${kit.next ? `. ${K.next(kit.prints + 1)}` : ''}`]
+  ].filter(Boolean));
+}
+function getKitLine(product) {
+  const L = look(), kit = getKit(product);
+  return [kit.time, ...kit.sets, kit.count ? L.ret(kit.count) : '', kit.film ? L.kit.film[0] : '', kit.prints ? L.prints(kit.prints) : ''].filter(Boolean).join(', ');
+}
+function renderPackageRow(product, name, notes = []) {
+  const on = state.selectedProduct?.id === product.id, kit = isQuoteOnlyProduct(product) || product.g === 'pass' ? null : getKit(product), L = look();
+  return `
+    <button type="button" class="product-card${on ? ' selected' : ''}" data-id="${escapeHtml(product.id)}" aria-pressed="${on}">
+      <span class="pc-name">${escapeHtml(name)}</span><span class="pc-price">${escapeHtml(getProductPriceLabel(product))}</span>
+      ${kit?.count ? `<span class="pc-ret">${thumbs(getTileKey(), kit.count)}<span>${escapeHtml(L.ret(kit.count))}</span></span>` : ''}
+      ${kit ? `<span class="pc-facts">${escapeHtml([kit.time, ...kit.sets, kit.prints ? L.prints(kit.prints) : ''].filter(Boolean).join(', '))}</span>` : ''}
+      ${notes.filter(Boolean).map((note) => `<span class="pc-note">${escapeHtml(note)}</span>`).join('')}
+    </button>`;
+}
+
+function summaryHtml(rows) {   // [이름, 값, 덧붙이는 말(여러 줄이면 배열), 지도 주소]
+  return `<dl class="rev">${rows.map(([key, value, more, map]) => `<div><dt>${escapeHtml(key)}</dt><dd>${escapeHtml(value)}${[more].flat().filter(Boolean).map((line) => `<br>${escapeHtml(line)}`).join('')}${map ? ` <a href="${escapeHtml(map)}" target="_blank" rel="noreferrer">${escapeHtml(look().map)}</a>` : ''}</dd></div>`).join('')}</dl>`;
+}
+
+let guidesHtml = '';
+function renderProductGuides() {
+  const box = document.getElementById('productGuides'), product = state.selectedProduct;
+  if (!box) return;
+  const L = look(), list = (lines) => `<ul>${lines.filter(Boolean).map((line) => `<li>${escapeHtml(line)}</li>`).join('')}</ul>`;
+  const fold = (title, body) => `<details class="fold"><summary>${escapeHtml(title)}</summary>${body}</details>`;
+  const html = !product ? '' : [
+    fold(L.know, list([...getProductGuideList(product), getDolHint(product), getSameDayRebookNote(product)])),
+    renderPrintInfoSection(product),
+    fold(needsBookingLocation(product) ? L.meetH : L.way, `${list(getVisitGuideList(product))}${needsBookingLocation(product) ? '' : `<p><a href="${MAP_URL}" target="_blank" rel="noreferrer">${escapeHtml(L.map)}</a></p>`}`)
+  ].join('');
+  if (html === guidesHtml) return;   // 견적이 올 때마다 다시 그리면 펼쳐 둔 안내가 접힌다
+  guidesHtml = html;
+  box.innerHTML = html;
+}
+
+/* 사진 받는 날 — 날짜는 서버 견적(deliveryEstimate)이 휴무일까지 반영해 계산한다 */
+function planFacts(date, time, est) {
+  const product = state.selectedProduct, L = look(), away = needsBookingLocation(product), day = (ymd) => formatDateLabel(ymd, true), fee = getExpressFee(product);
+  return {
+    key: getTileKey(), count: getRetouchCount(product), when: `${formatDateLabel(date)} ${time}`,
+    place: away ? String(els.locationInput?.value || '').trim() || L.meet : L.where, map: away ? '' : MAP_URL,
+    same: product?.g === 'pass' || isColorProfile(product),
+    est: est?.originalBy ? { all: day(est.originalBy), from: day(est.retouchFrom), to: day(est.retouchTo), by: est.express ? day(est.retouchBy) : '' } : null,
+    fee: fee ? priceText(fee) : '', on: state.optionKeys.includes('express')
+  };
+}
+let shownPlan = '';
+function renderPlan() {
+  const box = document.getElementById('planBox'), L = look();
+  if (!box) return;
+  const ready = !!(state.selectedProduct && state.selectedDate && state.selectedSlot), est = state.quote?.deliveryEstimate;
+  box.classList.toggle('waiting', ready && !!state.quotePending);
+  if (ready && state.quotePending && shownPlan.includes(formatDateLabel(state.selectedDate))) return;   // 급행을 켜고 끄는 동안 앞의 날짜를 지우지 않는다
+  const html = ready ? planHtml(L, planFacts(state.selectedDate, state.selectedSlot, est)) : `<h3>${escapeHtml(L.planH)}</h3><p class="fine">${escapeHtml(L.planFirst)}</p>`;
+  if (html === shownPlan) return;
+  const focused = document.activeElement?.id === 'planExpress';
+  shownPlan = html;
+  box.innerHTML = html;
+  if (focused) document.getElementById('planExpress')?.focus({ preventScroll: true });
+}
+
+/* 다음으로 못 가는 까닭이 있는 자리 */
+function firstGap() {
+  const product = state.selectedProduct;
+  if (state.activeStep === 3) return state.selectedDate ? els.slotGrid.closest('.slot-panel') : els.calendarGrid.closest('.calendar-main');
+  if (!product) return els.productGrid;
+  if (product.g === 'pass') return hasPassportCountrySelections() ? els.otherCountryField : els.passportPanel;
+  const missing = getStep2MissingFields(product);
+  return missing.includes('babyType') ? els.babyTypeField : missing.includes('location') ? els.locationField : missing.includes('business') ? els.businessField : els.productGrid;
+}
+let askedStep = 0;   // 막대를 눌렀는데 빠진 것이 있던 단계 — 채울 때까지 그 까닭을 막대에 적어 둔다
+function pressBar() {
+  const step = state.activeStep, button = els.wizardButtons[`step${step}Next`];
+  if (button && !button.disabled) { askedStep = 0; button.click(); return; }
+  askedStep = step;
+  syncBar();
+  const gap = firstGap();
+  gap?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+  gap?.querySelector('textarea, input:not([type="checkbox"])')?.focus({ preventScroll: true });
+}
+/* 주문 버튼이 막혀 있을 때: 까닭이나 버튼을 누르면 빠진 칸으로 간다 */
+function goToMissingField() {
+  const form = els.form.elements, shown = (field) => field?.offsetParent, value = (field) => String(field.value || '').trim();
+  const field = [form.name, form.phone, form.email, form.babyName].filter(shown).find((item) => !value(item))
+    || (!isPersonName(value(form.name)) && form.name) || (!isEmailFieldValid(value(form.email)) && form.email)
+    || [form.contractTermsConsent, form.gdprConsent, els.reshootingConsent, els.earlyStartConsent, getActivePrize() && form.marketing].filter(shown).find((item) => !item.checked);
+  if (!field) return;
+  field.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+  field.focus({ preventScroll: true });
+}
+function syncBar() {
+  const bar = document.getElementById('bar'), L = look(), step = state.activeStep, product = state.selectedProduct;
+  const show = document.body.dataset.step !== 'done' && state.bizTrack !== 'b2b' && ((step === 1 && !!state.selectedGroup) || ((step === 2 || step === 3) && !!product));
+  bar.hidden = !show;
+  if (!show) return;
+  const snap = getContractPriceSnapshot(), why = els.stepWarnings[`step${step}`]?.textContent || '';
+  if (!why) askedStep = 0;
+  const picked = step === 3 && state.selectedDate && state.selectedSlot;
+  setText('barName', product ? getDisplayProductTitle(product) : L.names[getTileKey()] || '');
+  setText('barPrice', !product ? '' : snap.quoteOnly ? getQuotePriceLabel() : priceText(snap.total));
+  setText('barSub', askedStep === step && why ? why
+    : picked ? [`${formatDateLabel(state.selectedDate, true)} ${state.selectedSlot}`, snap.deposit > 0 && !snap.quoteOnly ? L.dep(formatEuroAmount(snap.deposit)) : ''].filter(Boolean).join(', ')
+      : step === 3 ? why : product ? getBarFacts(product) : '');
+  setText('barGo', L.go[step]);
+  bar.classList.toggle('asks', askedStep === step && !!why);
+  document.getElementById('barGo').classList.toggle('wait', !!els.wizardButtons[`step${step}Next`]?.disabled);
+}
+function getBarFacts(product) {
+  const L = look(), count = getRetouchCount(product), minutes = Number(getShootDuration() || product.d || 0);
+  return [!isQuoteOnlyProduct(product) && minutes ? L.min(minutes) : '', count ? L.ret(count) : ''].filter(Boolean).join(', ');
+}
+
+/* 모든 상태 변화가 지나는 자리(syncStepPanels·renderReview)에서 불린다 */
+function syncLook() {
+  const L = look(), product = state.selectedProduct, tile = getTileKey(), step = state.activeStep, done = !!els.resultBox && !els.resultBox.hidden;
+  document.body.dataset.step = done ? 'done' : String(step);
+  if (!done) nav?.step(step);
+  document.getElementById('navBack').hidden = done || step < 2;
+  const at = done ? 4 : { 1: 1, 2: 2, 3: 3, 5: 4 }[step] || 1, rail = document.getElementById('rail');
+  rail.style.setProperty('--p', `${at * 25}%`);
+  rail.setAttribute('aria-label', `${at} / 4`);
+  setText('step2Title', L.title[tile] || L.title[2]);
+  els.productHelp.textContent = (hasBabyLineProducts() && L.sub[`${tile}Next`]) || L.sub[tile] || '';
+  if (step > 1 && !done) {
+    const count = getRetouchCount(product), change = (to) => `<button type="button" class="text-btn" data-go="${to}">${escapeHtml(L.change)}</button>`;
+    const tag = step === 2
+      ? `${count ? `<b>${escapeHtml(L.incl(count))}</b>` : ''}${tile === 'pass' ? `<b>${escapeHtml(L.passTag)}</b>` : tile === 'cp' ? `<b>${escapeHtml(L.cpTag)}</b>` : `<span>${escapeHtml(L.sample)}</span>`}`
+      : `<p><b>${escapeHtml(product ? getDisplayProductTitle(product) : '')}</b> ${change(2)}</p><p>${escapeHtml(product ? getBarFacts(product) : '')}</p>${step === 5 ? `<p>${escapeHtml(formatDateTimeLabel(state.selectedDate, state.selectedSlot))} ${change(3)}</p>` : ''}`;
+    syncWall({ key: tile, count, mini: step > 2, lands: product?.g === 'pass' ? state.selectedCountries : [], tag });
+    syncRetouch(document.getElementById('retBox'), step === 2 && count ? tile : '', L, state.lang, tile === 'snap' || tile === 'wed' ? L.notOut : '');
+    renderPlan();
+  }
+  syncBar();
+}
+
+function applyLookCopy() {
+  const L = look(), put = (ids, text) => ids.forEach((id) => setText(id, text));
+  put(['heroTitle'], L.title[1]); put(['step3Title'], L.title[3]); put(['step5Title'], L.title[5]);
+  els.heroLead.textContent = L.lead;
+  els.formHelp.textContent = L.form;
+  put(['consultationCtaBody'], L.askText); put(['consultationCtaLink'], L.askGo);
+  put(['voucherPromoTitle'], L.giftH); put(['voucherPromoBody', 'voucherPromoBody2'], L.gift); put(['voucherPromoCta', 'voucherPromoCta2'], L.giftGo);
+  put(['extrasSummary'], L.extras); put(['orderTitle'], L.orderH); put(['footCopy'], L.foot); put(['footWay'], L.way);
+  document.getElementById('logoLink').href = `https://studio-mean.com/${state.lang === 'de' ? '' : `${state.lang}/`}`;
+  document.getElementById('navBack').setAttribute('aria-label', L.back);
+}
+
+function wireLook() {
+  const byId = (id) => document.getElementById(id);
+  const goBack = () => els.wizardButtons[`step${state.activeStep}Back`]?.click();
+  nav = trackSteps((to) => {   // 브라우저의 뒤로·앞으로
+    if (els.resultBox && !els.resultBox.hidden) resetBookingFlow();
+    else if (to > state.activeStep) els.wizardButtons[`step${state.activeStep}Next`]?.click();
+    else goToStep(to);
+  });
+  byId('navBack').addEventListener('click', () => nav.back(goBack));
+  byId('barGo').addEventListener('click', pressBar);
+  byId('noteClose').addEventListener('click', () => byId('note').classList.remove('on'));
+  byId('wallTag').addEventListener('click', (event) => { const go = event.target.closest('[data-go]'); if (go) goToStep(Number(go.dataset.go)); });
+  byId('planBox').addEventListener('change', (event) => {
+    if (event.target.id !== 'planExpress') return;
+    state.optionKeys = state.optionKeys.filter((key) => key !== 'express').concat(event.target.checked ? 'express' : []);
+    handleQuoteInputChange();
+    refreshStepLocks();
+  });
+  els.submitBtn.closest('.form-nav').addEventListener('click', () => { if (els.submitBtn.disabled) goToMissingField(); });
+  const extras = byId('extrasBox');
+  extras.addEventListener('toggle', () => { if (!extras.open && (els.form.elements.businessInvoiceNeeded?.checked || state.gutschein || state.prize)) extras.open = true; });   // 쓰는 중인 칸은 접히지 않는다
+  document.querySelectorAll('.panel-head h2').forEach((title) => { title.tabIndex = -1; });
+  window.matchMedia('(max-width: 899px)').addEventListener('change', syncLook);
+  watchChoices(document.querySelector('.col'));
+  watchWall();
 }
 
 /* 모듈 최상위 const 가 전부 초기화된 뒤에 부팅한다 — 위쪽에서 부르면 캐시 분기의 동기 렌더가

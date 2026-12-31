@@ -247,6 +247,17 @@
   [headers.values]
     Cache-Control = "public, max-age=2592000"
 
+# 예약 화면 사진과 글꼴 (사진 이름·글꼴 ?v= 에 내용이 들어 있어 오래 두어도 된다)
+[[headers]]
+  for = "/photos/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000"
+
+[[headers]]
+  for = "/font/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000"
+
 [[headers]]
   for = "/*.png"
   [headers.values]
