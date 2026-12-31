@@ -12,7 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { getProductIncludedPrintQuota, PRODUCT_DELIVERY_SPECS } from '../frontend/shared/product-delivery.js';
+import { getProductDeliverySpec, getProductIncludedPrintQuota, PRODUCT_DELIVERY_SPECS } from '../frontend/shared/product-delivery.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const gs = fs.readFileSync(path.join(root, 'appscript/Code.gs'), 'utf8');
@@ -60,6 +60,24 @@ for (const [id, quota] of Object.entries(backend)) {
   const bad = quota.filter((q) => !PRINT_OPTION_IDS.has(q.id));
   if (quota.length) t(`${id.padEnd(5)} 전 항목이 선택 가능한 SKU`, bad.length === 0, fmt(bad));
 }
+
+// ── 상품명으로 찾은 보정 장수·포함 인화 (프런트 ↔ 서버) ───────────────────────
+// 2026-12-31: 형제·자매가 시트에만 있고 두 표에 없어 셀렉이 '보정 3장 · 인화 없음'으로 나갔다. 암트 결혼식은 웨딩(wed)으로 수기 등록하면 인화 15장이 사라졌다.
+console.log('\n── 상품명 → 보정 장수·포함 인화 (프런트 ↔ Code.gs) ──');
+const SOLD = [
+  ['stud', '스튜디오 Basic', 'sb', 3], ['stud', '형제·자매 촬영', 'sib', 4], ['snap', '야외/홈스냅 Basic', 'ob', 7],
+  ['biz', '암트 결혼식 사진촬영', 'amtp', 15], ['wed', '암트 결혼식 사진촬영', 'amtp', 15], ['biz', '돌잔치/가족파티 사진촬영', 'dolp', 15]
+];
+const server = new Function('SOLD', 'Utilities', 'Session', 'Logger', `${gs}
+function getCachedProducts_(){ return SOLD.map(([g,nameKo,id])=>({id,g,nameKo})); }
+function getPromoProducts_(){ return []; }
+return { getRetouchInfo_, getSelectIncludedPrintQuota_ };`)(SOLD, { formatDate: (d) => d.toISOString().slice(0, 10) }, { getScriptTimeZone: () => 'Europe/Berlin' }, { log() {} });
+for (const [itemGroup, product, , count] of SOLD) {
+  const spec = getProductDeliverySpec({ itemGroup, product }), fe = getProductIncludedPrintQuota({ itemGroup, product }), be = server.getSelectIncludedPrintQuota_(itemGroup, product);
+  t(`${product} (${itemGroup}) 보정 ${count}장`, server.getRetouchInfo_(itemGroup, product).count === count && spec?.retouchCount === count, `서버=${server.getRetouchInfo_(itemGroup, product).count} 프런트=${spec?.retouchCount}`);
+  t(`${product} (${itemGroup}) 포함 인화 ${fmt(be)}`, fe.length > 0 && JSON.stringify(fe) === JSON.stringify(be), `프런트=${fmt(fe)}`);
+}
+t('웨딩으로 등록한 암트 결혼식의 추가 보정 단가는 €20 그대로', server.getRetouchInfo_('wed', '암트 결혼식 사진촬영').price === 20);
 
 console.log('\n── 사장님 확정값 (2026-08-07) ──');
 t('야외 Plus = 10×15 ×7', JSON.stringify(backend.op) === JSON.stringify([{ id: 'basic_10x15', qty: 7 }]), fmt(backend.op));

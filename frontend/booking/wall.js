@@ -29,7 +29,8 @@ const span = (a, b, f) => (a === b ? f(a) : null);
 export const LOOK = {
   ko: {
     lead: '회원 가입 없이 예약하실 수 있습니다. 모든 가격에 부가세가 포함되어 있습니다.',
-    names: { pass: '여권·비자 사진', cp: '컬러프로필', prof: '프로필 사진', baby: '백일·돌 사진', stud: '가족·커플 사진', sib: '형제·자매 사진', snap: '야외·홈스냅', wed: '프리웨딩', famevt: '암트 결혼식·가족 행사', b2b: '기업·단체' },
+    names: { pass: '여권·비자 사진', cp: '컬러프로필', prof: '프로필 사진', baby: '백일·돌 사진', stud: '가족·커플 사진', sib: '키즈 형제·자매 사진', snap: '야외·홈스냅', wed: '프리웨딩', famevt: '암트 결혼식·가족 행사', b2b: '기업·단체' },
+    who: { sib: '만 2~13세 아이 2~3명' },   // 타일 이름 바로 아래 — 누가 찍을 수 있는지(사장님 2026-12-31)
     facts: { pass: ['15분', '그 자리에서 드립니다'], cp: ['30분', '그 자리에서 드립니다'], b2b: ['사진과 영상', '1~2영업일 안에 견적'] },
     sub: {
       pass: '한국 여권, 독일 E-Passbild, 그 밖의 나라 비자 사진을 찍습니다.', cp: '이력서, 자격증, 학교 제출용 컬러 증명사진입니다. 찍은 날 바로 가져가시면 됩니다.',
@@ -79,6 +80,7 @@ export const LOOK = {
   de: {
     lead: 'Sie buchen ohne Benutzerkonto. Alle Preise inklusive MwSt.',
     names: { pass: 'Pass- und Visumfotos', cp: 'Farbporträt', prof: 'Bewerbung und Porträt', baby: '100. Tag und 1. Geburtstag', stud: 'Familien und Paare', sib: 'Geschwister', snap: 'Draußen oder zu Hause', wed: 'Paarshooting vor der Hochzeit', famevt: 'Standesamt und Familienfeiern', b2b: 'Firmen und Teams' },
+    who: { sib: '2–3 Kinder, 2–13 Jahre' },
     facts: { pass: ['15 Min.', 'Foto gleich fertig'], cp: ['30 Min.', 'gleich zum Mitnehmen'], b2b: ['Fotos und Videos', 'Angebot in 1 bis 2 Werktagen'] },
     sub: {
       pass: 'Koreanischer Pass, deutsches E-Passbild und Visumfotos für andere Länder.', cp: 'Für Lebenslauf, Zertifikate und Schule. Sie nehmen das Foto gleich mit.',
@@ -128,6 +130,7 @@ export const LOOK = {
   en: {
     lead: 'No account needed. All prices include VAT.',
     names: { pass: 'Passport and visa photos', cp: 'Color portrait', prof: 'Headshots and portraits', baby: '100 days and 1st birthday', stud: 'Families and couples', sib: 'Siblings', snap: 'Outdoors or at home', wed: 'Pre-wedding shoot', famevt: 'Civil weddings and family parties', b2b: 'Companies and teams' },
+    who: { sib: '2–3 kids, ages 2–13' },
     facts: { pass: ['15 min', 'ready before you leave'], cp: ['30 min', 'ready before you leave'], b2b: ['Photos and video', 'quote in 1 to 2 business days'] },
     sub: {
       pass: 'Korean passports, German E-Passbild and visa photos for other countries.', cp: 'For résumés, certificates and school. You take the photo home the same day.',

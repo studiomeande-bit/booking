@@ -172,6 +172,17 @@ export const PRODUCT_DELIVERY_SPECS = [
     ]
   },
   {
+    id: 'sib',
+    group: 'stud',
+    aliases: ['형제·자매', 'siblings session', 'geschwister-shooting'],
+    originals: ORIGINALS_COPY.allCloud,
+    retouchCount: 4,
+    prints: [
+      { id: 'basic_a4', qty: 1, label: PRINT_SIZE_LABELS.a4 },
+      { id: BASIC_10X15_ID, qty: 2, label: PRINT_SIZE_LABELS.basic10x15 }
+    ]
+  },
+  {
     id: 'ob',
     group: 'snap',
     aliases: ['야외/홈스냅 basic', 'outdoor/home basic'],
@@ -221,9 +232,16 @@ export const PRODUCT_DELIVERY_SPECS = [
     ]
   },
   {
-    id: 'amtp',
-    group: 'biz',
+    id: 'amtp',   // group 없음 — 수기 등록은 웨딩(wed)으로 들어와도 같은 구성(서버 getSelectProductKey_ 와 같은 규칙)
     aliases: ['암트 결혼식 사진촬영', 'civil wedding photo', 'standesamt foto'],
+    originals: ORIGINALS_COPY.allDelivered,
+    retouchCount: 15,
+    prints: [{ id: BASIC_10X15_ID, qty: 15, label: { ko: '10×15cm', en: '10×15cm', de: '10×15cm' } }]
+  },
+  {
+    id: 'dolp',
+    group: 'biz',
+    aliases: ['돌잔치/가족파티 사진촬영', 'family party photo', 'familienfeier foto'],
     originals: ORIGINALS_COPY.allDelivered,
     retouchCount: 15,
     prints: [{ id: BASIC_10X15_ID, qty: 15, label: { ko: '10×15cm', en: '10×15cm', de: '10×15cm' } }]

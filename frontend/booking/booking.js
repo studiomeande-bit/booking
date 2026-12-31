@@ -377,6 +377,7 @@ function getExtraPeopleFee(item, people) {
   return (hasBabyLineProducts() && people >= 5) ? Math.round(fee * 0.9 * 100) / 100 : fee;
 }
 const SIBLING_SESSION_PRODUCT_ID = 'sib';
+function isKidsSession(product = state.selectedProduct) { return product?.id === SIBLING_SESSION_PRODUCT_ID; }
 const COLOR_PROFILE_PRODUCT_ID = 'cp';
 function isColorProfile(product = state.selectedProduct) {
   return product?.id === COLOR_PROFILE_PRODUCT_ID;
@@ -892,6 +893,8 @@ const COPY = {
     siblingTileGuide: '부모님이 함께 나오는 사진과 상차림은 없습니다. 만 2세가 안 된 아기나 백일·돌 아기가 있으면 ‘백일·돌 사진’이나 ‘가족·커플 사진’에서 예약해 주세요.',
     studioFamilyLabel: '가족 구성',
     studioFamilyPlaceholder: '예: 부모님 2명 + 아이 2명',
+    kidsAgesLabel: '아이들 나이 (만 2~13세)',
+    kidsAgesPlaceholder: '예: 만 4세, 만 7세',
     optionFieldLabel: '추가 옵션',
     reshootingTitle: '재촬영 약관 동의',
     passAddonTitle: '여권사진도 같이 찍기',
@@ -1143,6 +1146,8 @@ const COPY = {
     siblingTileGuide: 'There are no photos with parents and no table setup. With a baby under 2, or for 100 days and first birthdays, please book “100 days and 1st birthday” or “Families and couples”.',
     studioFamilyLabel: 'Family members',
     studioFamilyPlaceholder: 'e.g. 2 parents + 2 children',
+    kidsAgesLabel: 'Ages of the kids (2 to 13)',
+    kidsAgesPlaceholder: 'e.g. 4 and 7',
     optionFieldLabel: 'Add-ons',
     reshootingTitle: 'Reshooting consent',
     passAddonTitle: 'Add passport photos?',
@@ -1394,6 +1399,8 @@ const COPY = {
     siblingTileGuide: 'Fotos mit Eltern und Tischdeko gehören nicht dazu. Mit einem Baby unter 2 Jahren oder zum 100. Tag und 1. Geburtstag buchen Sie bitte „100. Tag und 1. Geburtstag“ oder „Familien und Paare“.',
     studioFamilyLabel: 'Familienmitglieder',
     studioFamilyPlaceholder: 'z. B. 2 Eltern + 2 Kinder',
+    kidsAgesLabel: 'Alter der Kinder (2 bis 13 Jahre)',
+    kidsAgesPlaceholder: 'z. B. 4 und 7 Jahre',
     optionFieldLabel: 'Extras',
     reshootingTitle: 'Einwilligung zum Nachshooting',
     passAddonTitle: 'Passfotos im selben Termin?',
@@ -2543,8 +2550,7 @@ function applyCopy() {
   if (els.profileAgeInput) els.profileAgeInput.placeholder = copy.profileAgePlaceholder;
   setText('babyTypeFieldLabel', copy.babyTypeFieldLabel);
   setText('babyTypeHint', copy.babyTypeHint);
-  setText('studioFamilyLabel', copy.studioFamilyLabel);
-  if (els.studioFamilyInput) els.studioFamilyInput.placeholder = copy.studioFamilyPlaceholder;
+  renderStudioFamilyField();
   setText('optionFieldLabel', copy.optionFieldLabel);
   setText('reshootingTitle', copy.reshootingTitle);
   setText('passAddonTitle', copy.passAddonTitle);
@@ -3763,6 +3769,14 @@ function getProfileAgeValue(product = state.selectedProduct) {
   return String(els.profileAgeInput?.value || '').trim();
 }
 
+/* 형제·자매는 아이들끼리만 찍는다 — '가족 구성(부모님 2명 + …)' 대신 아이들 나이를 묻는다. 값은 같은 칸(studioFamilyMembers)으로 간다. */
+function renderStudioFamilyField() {
+  const copy = getCopy(), kids = isKidsSession();
+  els.studioFamilyField?.classList.toggle('hidden-field', !needsStudioFamilyField());
+  setText('studioFamilyLabel', kids ? copy.kidsAgesLabel : copy.studioFamilyLabel);
+  if (els.studioFamilyInput) els.studioFamilyInput.placeholder = kids ? copy.kidsAgesPlaceholder : copy.studioFamilyPlaceholder;
+}
+
 function getStudioFamilyValue(product = state.selectedProduct) {
   if (!needsStudioFamilyField(product)) return '';
   return String(els.studioFamilyInput?.value || '').trim();
@@ -4802,7 +4816,7 @@ function renderPeopleOptions() {
   const addonValue = String(els.passAddonPeople?.value || '1');
 
   if (els.generalPeople) {
-    const isSiblingSession = product?.id === SIBLING_SESSION_PRODUCT_ID;   // 형제·자매 세션은 아이 2~3명
+    const isSiblingSession = isKidsSession(product);   // 형제·자매 세션은 아이 2~3명
     els.generalPeople.innerHTML = (isSiblingSession ? [2, 3] : [1, 2, 3, 4, 5])
       .map((count) => `<option value="${count}">${escapeHtml(getPeopleOptionLabel(count, product))}</option>`)
       .concat(isSiblingSession ? [] : `<option value="custom">${state.lang === 'en' ? '6+ people (enter manually)' : state.lang === 'de' ? 'Ab 6 Personen direkt eingeben' : '6명 이상 직접입력'}</option>`)
@@ -5860,7 +5874,7 @@ function syncConditionalFields() {
   // 숨김 여부를 정한 뒤에 자리를 잡는다 — 분위기 필드가 아직 숨겨져 있으면 그 아래로 옮기지 않는다.
   placeBabyTypeField();
   els.babyNameField.classList.toggle('hidden-field', !needsBabyName);
-  els.studioFamilyField?.classList.toggle('hidden-field', !needsStudioFamilyField());
+  renderStudioFamilyField();
   els.payerNameField.classList.toggle('hidden-field', !needsPayerName);
   els.reshootingField.classList.toggle('hidden-field', !needsReshootingConsent(state.selectedProduct));
   els.bgField.classList.toggle('hidden-field', !(group === 'prof' || group === 'stud'));
@@ -6925,7 +6939,7 @@ function renderReview() {
     if (siblings) rows.push([copy.siblingLabel, copy.siblingOption(siblings, formatEuroAmount(getSiblingAddonFee(siblings)))]);
   }
   const studioFamily = getStudioFamilyValue();
-  if (studioFamily) rows.push([copy.reviewStudioFamily, studioFamily]);
+  if (studioFamily) rows.push([isKidsSession() ? copy.kidsAgesLabel : copy.reviewStudioFamily, studioFamily]);
   if (state.surveyKeys.includes('baby') && !(state.selectedProduct.g === 'prof' && state.ageGroup === 'baby')) {
     rows.push([
       state.lang === 'en' ? 'Session Type' : state.lang === 'de' ? 'Aufnahmetyp' : '촬영 종류',
@@ -7975,7 +7989,7 @@ function getTileFacts(key) {
   const products = getGroupProducts(key).filter((product) => !isQuoteOnlyProduct(product));
   const range = (pick) => { const values = products.map(pick).filter(Boolean); return values.length ? [Math.min(...values), Math.max(...values)] : null; };
   const time = range((product) => Number(product.d)), photos = range(getRetouchCount);
-  return [time && L.mins(...time), photos && L.ret(...photos)].filter(Boolean);
+  return [L.who[key], time && L.mins(...time), photos && L.ret(...photos)].filter(Boolean);
 }
 function getTilePrice(key) {
   const products = getGroupProducts(key).filter((product) => Number(product.p) > 0);
