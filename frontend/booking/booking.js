@@ -3,6 +3,8 @@ import { getProductDeliveryLines, getProductDeliverySpec, getProductIncludedPrin
 import { groupPrintCatalogByGrade, printCatalogGradeLabel, printCatalogName } from '../shared/print-catalog.js';
 import { PRINT_METHOD_POINTS, PRINT_TIERS, getPrintMicrocopy, getPrintTier } from '../shared/print-tier-copy.js';
 import { createRequestId, escapeHtml, formatMonthLabel, isPersonName, NAME_RULE_TEXT, pad2 } from '../shared/utils.js';
+import { CONFIG } from '../shared/config.js';
+import './film.js';
 import { bgPhoto, kitHtml, LOOK, pen, planHtml, showMonth, syncRetouch, syncWall, thumbs, tilePicture, trackSteps, travel, turnTiles, watchChoices, watchWall } from './wall.js';
 
 const LANG_STORAGE_KEY = 'studio-mean-lang';
@@ -7951,6 +7953,7 @@ function renderSubmitResult(payload, result) {
         <p>${escapeHtml(copy.submitCardCopy)} ${escapeHtml(copy.submitCardNote)}</p>
       </div>
     </div>
+    <div id="filmBox"></div>
     <section class="plan-box">${planHtml(L, { ...planFacts(payload.date, payload.time, est), title: L.nextH, before: [['mail', L.next.mail], ...(deposit > 0 ? [['bank', [L.next.dep[0], priceText(deposit), L.next.dep[1]]]] : [])], fee: '' })}</section>
     ${returnNote}
     ${travelNote}
@@ -7966,6 +7969,8 @@ function renderSubmitResult(payload, result) {
       <button type="button" id="resultResetBtn" class="ghost-btn">${escapeHtml(copy.submitCardAction)}</button>
     </div>
   `;
+  /* 촬영하는 모습 동의 — 예약이 끝난 뒤에 묻는다(예약의 조건이 아니다). 서버가 filmRef 를 준 촬영만, 여권·기업은 없음 */
+  if (result?.filmRef) window.smFilm.mount(document.getElementById('filmBox'), { api: CONFIG.apiBaseUrl, ref: result.filmRef, where: 'done', lang: state.lang });
   syncLook();
   window.scrollTo(0, 0);
   els.resultBox.querySelector('h2')?.focus({ preventScroll: true });

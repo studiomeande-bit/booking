@@ -538,6 +538,14 @@
       });
   }
 
+  /* 촬영하는 모습 동의(film.js) — 아직 답하지 않은 분께만 여기서 한 번 더 묻는다. 누르는 즉시 따로 저장된다 */
+  function renderFilm() {
+    var film = state.ctx && state.ctx.film, box = $('filmBox');
+    if (!film || !film.ask || film.choice || !window.smFilm) { box.classList.add('hidden'); return; }
+    window.smFilm.mount(box, { api: API_BASE, ref: state.id, where: 'prep', lang: state.lang, choice: film.now, tag: 'h2', onSaved: function (choice) { film.now = choice; } });
+    box.classList.remove('hidden');
+  }
+
   function showDone() {
     $('app').classList.add('hidden');
     $('doneCard').classList.remove('hidden');
@@ -610,6 +618,7 @@
     applyStaticCopy();
     renderContext();
     renderQuestions();
+    renderFilm();
     $('loadingCard').classList.add('hidden');
     $('app').classList.remove('hidden');
     if (ctx.submittedAt) setBanner(t('edited'), 'info');
@@ -650,7 +659,7 @@
       b.addEventListener('click', function () {
         state.lang = state.urlLang = b.dataset.lang;
         applyStaticCopy();
-        if (state.ctx) { renderContext(); renderQuestions(); }
+        if (state.ctx) { renderContext(); renderQuestions(); renderFilm(); }
       });
     });
     $('submitBtn').addEventListener('click', submit);

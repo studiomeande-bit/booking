@@ -279,7 +279,7 @@ function markChosen(root) {
     now.set(`${box}|${id}`, 1);
     if ($('.pen.chosen', el)) continue;
     const tile = el.matches('.group-card');
-    (tile ? $('.print', el) : el).insertAdjacentHTML('beforeend', pen(tile ? 'loop' : el.matches('.product-card, .event-type') ? 'wide' : el.matches('.calendar-cell') ? 'ring' : 'oval').replace('class="pen', 'class="pen chosen'));
+    (tile ? $('.print', el) : el).insertAdjacentHTML('beforeend', pen(tile ? 'loop' : el.matches('.product-card, .event-type, .film-pick *') ? 'wide' : el.matches('.calendar-cell') ? 'ring' : 'oval').replace('class="pen', 'class="pen chosen'));
     if (!drawn.has(`${box}|${id}`)) stroke($('.pen.chosen', el));
   }
   drawn.clear(); for (const k of now.keys()) drawn.set(k, 1);

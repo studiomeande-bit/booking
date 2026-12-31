@@ -1,4 +1,5 @@
 @import "../../shared/tokens.css";
+@import "../film.css";
 
 :root{color-scheme:light;
   --brand:var(--sm-brand-ink);--brand-strong:#1a1816;

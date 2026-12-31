@@ -367,6 +367,7 @@
 
     // 촬영 준비 체크리스트
     renderPrep();
+    renderFilm();
 
     /* 작업 진행률 스테퍼 — "내 사진 어디까지 왔나" (실제 문의가 오는 질문).
        단계 판정만 여기서 하고 원시 시각은 서버가 준다. 디지털 전용(수령방식 없음)은 3단계로 축약. */
@@ -431,6 +432,17 @@
     $('mailBtn').textContent = '✉ ' + t.mail;
     $('mailBtn').href = 'mailto:' + (data.adminEmail || 'studio.mean.de@gmail.com');
     $('igBtn').href = data.instagramUrl || 'https://instagram.com/studio_mean';
+  }
+
+  /* 촬영하는 모습 동의(film.js) — 고르고, 언제든 바꾸는 곳. 메일의 '바꾸기' 링크는 #film 으로 온다 */
+  var filmJump = location.hash === '#film';
+  function renderFilm() {
+    var film = data.film;
+    if (!film || !film.ask || !window.smFilm) { hide('filmCard'); return; }
+    var now = new Date(), today = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
+    window.smFilm.mount($('filmCard'), { api: API_BASE, ref: ref, where: 'status', lang: lang, choice: film.choice, at: film.at, past: String(data.date || '') < today, tag: 'h2', onSaved: function (choice) { film.choice = choice; film.at = ''; } });
+    show('filmCard');
+    if (filmJump) { filmJump = false; $('filmCard').scrollIntoView(); }
   }
 
   function payRow(label, value, paidState) {

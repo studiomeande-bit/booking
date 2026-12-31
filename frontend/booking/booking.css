@@ -492,6 +492,17 @@ details[open] > summary::after { transform: translateY(5px) rotate(-135deg); }
 .done-date .pen path { stroke-dasharray: 900; animation: draw 1s ease-out .9s backwards; }
 @keyframes draw { from { stroke-dashoffset: 900; } }
 .done-top p:last-child { font-size: 15px; color: var(--soft); }
+/* 촬영하는 모습 동의 칸(film.js). 고른 것의 연필 표시는 wall.js 가 긋는다 */
+.film { margin-top: 32px; padding: 26px 0 24px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.film p { margin-top: 8px; font-size: 15px; color: var(--soft); }
+.film-pick { display: grid; gap: 10px; margin-top: 18px; }
+.film-pick .survey-chip { min-height: 52px; padding: 13px 16px; font-size: 16px; }
+.film-pick .survey-chip.selected { color: var(--pen); }
+.film.is-busy .survey-chip { cursor: progress; }
+.film .film-note { min-height: 1.6em; margin-top: 14px; font-weight: 500; color: var(--ink); }
+.film .film-note.is-bad { color: var(--bad); }
+.film .film-fine { font-size: 14px; }
+.film a { color: inherit; }
 .result-note { margin-top: 14px; font-size: 14px; color: var(--soft); }
 .result-box > .rev { margin-top: 28px; border-bottom: 1px solid var(--line); font-size: 15px; }
 .done-info { margin: 36px 0 12px; }
