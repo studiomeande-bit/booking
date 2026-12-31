@@ -3,7 +3,7 @@ import { getProductDeliveryLines, getProductDeliverySpec, getProductIncludedPrin
 import { groupPrintCatalogByGrade, printCatalogGradeLabel, printCatalogName } from '../shared/print-catalog.js';
 import { PRINT_METHOD_POINTS, PRINT_TIERS, getPrintMicrocopy, getPrintTier } from '../shared/print-tier-copy.js';
 import { createRequestId, escapeHtml, formatMonthLabel, isPersonName, NAME_RULE_TEXT, pad2 } from '../shared/utils.js';
-import { bgPhoto, kitHtml, LOOK, pen, planHtml, showMonth, syncRetouch, syncWall, thumbs, tilePicture, trackSteps, travel, watchChoices, watchWall } from './wall.js';
+import { bgPhoto, kitHtml, LOOK, pen, planHtml, showMonth, syncRetouch, syncWall, thumbs, tilePicture, trackSteps, travel, turnTiles, watchChoices, watchWall } from './wall.js';
 
 const LANG_STORAGE_KEY = 'studio-mean-lang';
 const SUPPORTED_LANGS = new Set(['ko', 'en', 'de']);
@@ -1629,6 +1629,7 @@ const els = {
   loadingCopy: document.getElementById('loadingCopy'),
   groupHelp: document.getElementById('groupHelp'),
   groupGrid: document.getElementById('groupGrid'),
+  tilesStop: document.getElementById('tilesStop'),
   productHelp: document.getElementById('productHelp'),
   productGrid: document.getElementById('productGrid'),
   productDetail: document.getElementById('productDetail'),
@@ -3566,6 +3567,7 @@ function syncWiderrufConsent() {
 }
 
 let groupsHtml = '';
+const withoutPhotos = (html) => html.replace(/<img[^>]*>/g, '');   // 저절로 바뀐 사진 때문에 타일 전체를 다시 그리지 않는다
 function renderGroups() {
   const L = look();
   const groups = Object.keys(GROUP_META).filter((key) => !GROUP_META[key].hideIfEmpty || getGroupProducts(key).length);
@@ -3579,7 +3581,8 @@ function renderGroups() {
         <span class="g-price">${escapeHtml(getTilePrice(key))}</span>
       </button>`;
   }).join('');
-  if (html === groupsHtml) return;   // 같은 화면을 다시 그리면 사진이 깜빡이고 걸리는 움직임이 되풀이된다
+  els.tilesStop.title = L.stop; els.tilesStop.setAttribute('aria-label', L.stop);
+  if (withoutPhotos(html) === withoutPhotos(groupsHtml)) return;   // 같은 화면을 다시 그리면 사진이 깜빡이고 걸리는 움직임이 되풀이된다
   const ask = document.getElementById('consultationCtaPanel') || renderGroups.ask;
   renderGroups.ask = ask;
   if (!groupsHtml && getInitProducts().length) els.groupGrid.classList.add('arrive');
@@ -8197,6 +8200,7 @@ function wireLook() {
   window.matchMedia('(max-width: 899px)').addEventListener('change', syncLook);
   watchChoices(document.querySelector('.col'));
   watchWall();
+  turnTiles(els.groupGrid, els.tilesStop);
 }
 
 /* 모듈 최상위 const 가 전부 초기화된 뒤에 부팅한다 — 위쪽에서 부르면 캐시 분기의 동기 렌더가

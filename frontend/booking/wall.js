@@ -30,6 +30,7 @@ export const LOOK = {
   ko: {
     lead: '회원 가입 없이 예약하실 수 있습니다. 모든 가격에 부가세가 포함되어 있습니다.',
     names: { pass: '여권·비자 사진', cp: '컬러프로필', prof: '프로필 사진', baby: '백일·돌 사진', stud: '가족·커플 사진', sib: '키즈 형제·자매 사진', snap: '야외·홈스냅', wed: '프리웨딩', famevt: '암트 결혼식·가족 행사', b2b: '기업·단체' },
+    stop: '사진 자동 전환 멈추기',
     who: { sib: '만 2~13세 아이 2~3명' },   // 타일 이름 바로 아래 — 누가 찍을 수 있는지(사장님 2026-12-31)
     facts: { pass: ['15분', '그 자리에서 드립니다'], cp: ['30분', '그 자리에서 드립니다'], b2b: ['사진과 영상', '1~2영업일 안에 견적'] },
     sub: {
@@ -80,6 +81,7 @@ export const LOOK = {
   de: {
     lead: 'Sie buchen ohne Benutzerkonto. Alle Preise inklusive MwSt.',
     names: { pass: 'Pass- und Visumfotos', cp: 'Farbporträt', prof: 'Bewerbung und Porträt', baby: '100. Tag und 1. Geburtstag', stud: 'Familien und Paare', sib: 'Geschwister', snap: 'Draußen oder zu Hause', wed: 'Paarshooting vor der Hochzeit', famevt: 'Standesamt und Familienfeiern', b2b: 'Firmen und Teams' },
+    stop: 'Bildwechsel anhalten',
     who: { sib: '2–3 Kinder, 2–13 Jahre' },
     facts: { pass: ['15 Min.', 'Foto gleich fertig'], cp: ['30 Min.', 'gleich zum Mitnehmen'], b2b: ['Fotos und Videos', 'Angebot in 1 bis 2 Werktagen'] },
     sub: {
@@ -130,6 +132,7 @@ export const LOOK = {
   en: {
     lead: 'No account needed. All prices include VAT.',
     names: { pass: 'Passport and visa photos', cp: 'Color portrait', prof: 'Headshots and portraits', baby: '100 days and 1st birthday', stud: 'Families and couples', sib: 'Siblings', snap: 'Outdoors or at home', wed: 'Pre-wedding shoot', famevt: 'Civil weddings and family parties', b2b: 'Companies and teams' },
+    stop: 'Pause the changing photos',
     who: { sib: '2–3 kids, ages 2–13' },
     facts: { pass: ['15 min', 'ready before you leave'], cp: ['30 min', 'ready before you leave'], b2b: ['Photos and video', 'quote in 1 to 2 business days'] },
     sub: {
@@ -199,10 +202,11 @@ const TINTS = ['#e6b9ca', '#a9bed2', '#e3c36a', '#8f9f86', '#cf8b6c', '#c4b29c']
 const tint = (c, x, y) => `<g transform="translate(${x} ${y})"><rect width="35" height="45" fill="${c}"/><path fill="#fff" d="M17.500 5C10.800 5 7.900 10 8.100 17.200 8.200 23.500 10.600 32.400 14 36.300V39C14 41.500 6 41.800 2.200 45H32.800C29 41.800 21 41.500 21 39V36.300C24.400 32.400 26.800 23.500 26.900 17.200 27.100 10 24.200 5 17.500 5Z"/></g>`;
 const cardOrSheet = (i) => (i ? `<svg class="tints" viewBox="0 0 75 95" aria-hidden="true">${[0, 1, 2, 3].map((k) => tint(TINTS[1], (k % 2) * 40, Math.floor(k / 2) * 50)).join('')}</svg>` : `<svg class="tints" viewBox="0 0 35 45" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${tint(TINTS[1], 0, 0)}</svg>`);
 
+const TILE = '(max-width: 599px) 40vw, (max-width: 1079px) 27vw, 190px';
 export function tilePicture(key) {
   if (key === 'pass') return `<span class="print paper">${mm('DE')}</span>`;
   if (key === 'cp') return `<span class="print paper"><svg class="tints" viewBox="0 0 75 145" aria-hidden="true">${TINTS.map((c, i) => tint(c, (i % 2) * 40, Math.floor(i / 2) * 50)).join('')}</svg></span>`;
-  return `<span class="print">${img(PHOTOS[key][0], '(max-width: 599px) 40vw, (max-width: 1079px) 27vw, 190px', true)}</span>`;
+  return `<span class="print">${img(PHOTOS[key][0], TILE, true)}</span>`;
 }
 
 /* 구성 줄의 작은 사진: 포함된 보정본 한 장마다 하나 */
@@ -370,6 +374,32 @@ export function showMonth(label, text) {
   const year = text.match(/\d{4}/)?.[0] || '';
   label.innerHTML = `<b>${esc(text.replace(/\d{4}년?/, '').trim())}</b> <span>${year}</span>`;
   if (turned && !calm.matches && paper?.animate && paper.offsetParent) paper.animate([{ transform: 'perspective(900px) rotateX(-58deg)', opacity: 0.2 }, { transform: 'perspective(900px) rotateX(5deg)', opacity: 1, offset: 0.7 }, { transform: 'perspective(900px) rotateX(0)' }], { duration: 460, easing: 'cubic-bezier(.25,.7,.3,1)' });
+}
+
+/* 첫 화면 사진은 저절로 바뀐다(사장님 2026-12-31 "예약 메인 이미지도 바꿀 수 있어? 시간에 따라서"): 몇 초마다 보이는 타일 하나에
+   다음 사진이 레일에서 내려와 앞에 걸린다. PHOTOS 의 맨 앞을 바꾸므로 누른 사진이 그대로 다음 화면으로 옮겨 간다. 큰 파일이 있는 앞 여덟 장만 돈다. */
+export function turnTiles(grid, button) {
+  const since = new Map(); let still = false, moved = 0;
+  const quiet = () => still || calm.matches || document.hidden || !grid.offsetParent || Date.now() - moved < 1500;
+  const show = () => { button.hidden = calm.matches || !!navigator.connection?.saveData; };
+  const next = () => {
+    if (button.hidden || quiet()) return;
+    const seen = (r) => Math.min(r.bottom, window.innerHeight) - Math.max(r.top, 0) > r.height * 0.6;
+    const card = $$('.group-card', grid).filter((c) => PHOTOS[c.dataset.group]?.length > 1 && Date.now() - (since.get(c.dataset.group) || 0) > 8000 && !c.matches(':hover, :focus-visible') && seen($('.print', c).getBoundingClientRect()))
+      .sort((a, b) => (since.get(a.dataset.group) || 0) - (since.get(b.dataset.group) || 0))[0];
+    if (!card) return;
+    const key = card.dataset.group, set = PHOTOS[key], print = $('.print', card), old = $('img', print), drop = document.createElement('span');
+    since.set(key, Date.now()); drop.className = 'drop'; drop.innerHTML = img(set[1], TILE, true); const im = drop.firstChild;
+    im.decode().then(() => {
+      if (!print.isConnected || quiet()) return;
+      set.splice(Math.min(set.length, 8) - 1, 0, set.shift()); print.append(drop);
+      print.animate([{ transform: 'none', easing: 'ease-out' }, { transform: 'rotate(.6deg)', easing: 'ease-in-out' }, { transform: 'rotate(-.3deg)', easing: 'ease-in-out' }, { transform: 'none' }], { duration: 1200, delay: 850 });
+      im.animate([{ transform: 'translateY(-101%)', easing: 'cubic-bezier(.3,.05,.2,1)' }, { transform: 'none' }], 1150).finished.catch(() => {}).then(() => { old.replaceWith(im); drop.remove(); });
+    }, () => {});
+  };
+  button.addEventListener('click', () => { still = !still; button.setAttribute('aria-pressed', still); if (!still) { moved = 0; next(); } });
+  window.addEventListener('scroll', () => { moved = Date.now(); }, { passive: true });
+  calm.addEventListener('change', show); show(); setInterval(next, 4200);
 }
 
 /* 누른 타일의 사진이 다음 화면의 벽으로 옮겨 간다. 지원하지 않는 브라우저나 '동작 줄이기'에서는 바로 바뀐다. */
