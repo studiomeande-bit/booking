@@ -53,7 +53,7 @@ ok(M.selectSurveyHtml_(null, 'ko') === '' && /<b>보정 방향:<\/b> 피부 4/.t
 ok(/&lt;b&gt;/.test(M.selectSurveyHtml_({ note: '<b>' }, 'ko')), '한마디는 escape');
 // ③ 두 경로 저장 + 메모리 row 갱신 + 메일 삽입
 ok((gs.match(/selSh\.getRange\(rowNum,SELECT_COL\['보정설문JSON'\]\+1\)\.setValue\(_sv\); row\[SELECT_COL\['보정설문JSON'\]\]=_sv;/g) || []).length === 2, '제출·수정 두 경로 모두 저장하고 메모리 row 도 갱신(메일이 읽는다)');
-ok((gs.match(/\$\{selectSurveyHtml_\(parseSelectSurveyCell_\(/g) || []).length === 2 && /const surveyHtml=selectSurveyHtml_\(parseSelectSurveyCell_\(/.test(gs) && /\$\{marksLinkHtml\}\$\{surveyHtml\}\$\{captureOneHtml\}/.test(gs), '관리자 제출·수정 알림 + 고객 접수확인에 설문 줄');
+ok((gs.match(/\$\{selectSurveyHtml_\(parseSelectSurveyCell_\(/g) || []).length === 1 && /const survey=selectSurveyText_\(parseSelectSurveyCell_\(/.test(gs) && /\n    survey\?\[M\.rows\[8\],survey/.test(gs), '관리자 제출·수정 알림 + 고객 접수확인에 설문 줄');
 ok(/existingSurvey:parseSelectSurveyCell_\(/.test(gs) && /retouchSurvey:SELECT_COL\['보정설문JSON'\]/.test(gs), '세션 복원(existingSurvey)·대시보드(retouchSurvey)');
 ok((gs.match(/saveSelectMarkImages_\(photos,row\);/g) || []).length === 2 && (gs.match(/\$\{selectMarksLinkHtml_\(row,photos\)\}/g) || []).length === 1 && /const marksLinkHtml=selectMarksLinkHtml_\(row,photos\);/.test(gs), '구운 사진 저장 두 경로 · 수정 알림에도 ERP 딥링크');
 // ④ 구운 사진

@@ -179,21 +179,21 @@ ok(sel.writes.every((w) => w.col === C['픽업전날알림']), '쓰는 칸은 �
 const mailOf = (sid) => sent.find((s) => s.meta.ref === sid).msg;
 {
   const a = mailOf('A');
-  ok(/내일 픽업 안내/.test(a.subject) && /2026년 9월 26일\(토\) 11:00/.test(a.subject), 'ko 제목: 내일 픽업 · 날짜(요일) 시간', a.subject);
-  ok(/2026년 9월 26일\(토\) 11:00/.test(a.htmlBody), 'ko 본문: 날짜(요일) 시간', null);
+  ok(/내일 사진 찾으러 오시는 날/.test(a.subject) && /9월 26일 \(토\) 11:00/.test(a.subject), 'ko 제목: 내일 수령 · 날짜(요일) 시간', a.subject);
+  ok(/9월 26일 토요일 11:00/.test(a.htmlBody.replace(/\u00a0/g, ' ')), 'ko 본문: 날짜(요일) 시간', null);
   ok(/Holzweg|61440|Oberursel/.test(a.htmlBody), '본문에 스튜디오 주소');
-  ok(/12,00/.test(a.htmlBody) && /수령하실 때/.test(a.htmlBody), '남은 추가금 €12 안내(수령 시 결제)');
+  ok(/€12/.test(a.htmlBody) && /찾으러 오실 때/.test(a.htmlBody), '남은 추가금 €12 안내(수령 시 결제)');
   ok(/\?id=A"/.test(a.htmlBody) || /\?id=A</.test(a.htmlBody), '일정 변경/우편 전환 링크가 이 세션을 가리킨다');
   const e = mailOf('E');
-  ok(/Erinnerung: Abholung morgen/.test(e.subject) && /Sa, 26\.09\.2026 um 15:00 Uhr/.test(e.subject), 'de 제목: Sa, 26.09.2026 um 15:00 Uhr', e.subject);
-  ok(!/Zusatzbestellung/.test(e.htmlBody), '추가금 없으면 결제 문구 없음');
+  ok(/Morgen ist Ihr Abholtermin/.test(e.subject) && /Sa\., 26\. September, 15:00 Uhr/.test(e.subject), 'de 제목: Sa., 26. September, 15:00 Uhr', e.subject);
+  ok(!/€/.test(e.htmlBody), '추가금 없으면 결제 문구 없음');
   const l = mailOf('L');
-  ok(/Pickup reminder — tomorrow, Sat, 2026-09-26 at 10:00/.test(l.subject), 'en 제목 + Date 로 저장된 픽업일시도 정규화', l.subject);
+  ok(/Your pickup is tomorrow: Sat, September 26, 10:00/.test(l.subject), 'en 제목 + Date 로 저장된 픽업일시도 정규화', l.subject);
   ok(sent.every((s) => s.meta.type === '사진셀렉' && s.meta.email === s.msg.to), '발송 기록 메타(유형·이메일) — 메일 로그에 남는다');
   // 인화 전 약속: 픽업 페이지가 '시간 변경' 버튼을 숨긴다 → 메일도 그 약속을 하지 않는다
-  ok(/다른 시간을 고르시거나/.test(a.htmlBody) && /일정 변경 \/ 우편 전환/.test(a.htmlBody), '인화 완료 건: 시간 변경 안내 + 버튼');
+  ok(/아래에서 바꾸시거나/.test(a.htmlBody) && /시간 바꾸기, 우편으로 받기/.test(a.htmlBody), '인화 완료 건: 시간 변경 안내 + 버튼');
   const v = mailOf('V');
-  ok(!/다른 시간을 고르시거나/.test(v.htmlBody) && /답장해 주세요/.test(v.htmlBody) && /우편 발송으로 바꾸기/.test(v.htmlBody),
+  ok(!/아래에서 바꾸시거나/.test(v.htmlBody) && !/시간 바꾸기/.test(v.htmlBody) && /다른 시간이 필요하시면 이 메일에 답장해 주세요/.test(v.htmlBody) && />우편으로 받기</.test(v.htmlBody),
      '인화 전 건: 시간 변경 약속 없이 답장·우편 전환만', v.htmlBody.replace(/<[^>]+>/g, ' ').slice(0, 200));
 }
 

@@ -14,7 +14,7 @@ const nope = new Proxy({}, { get: () => () => { throw new Error('stub'); } });
 const sheetRows = []; const reminded = []; const cancelled = [];
 Object.assign(globalThis, { SpreadsheetApp: nope, CalendarApp: nope, MailApp: nope, UrlFetchApp: nope, DriveApp: nope, Logger: { log() {} }, LanguageApp: nope,
   PropertiesService: { getScriptProperties: () => ({ getProperty: () => null, setProperty() {} }) }, CacheService: { getScriptCache: () => ({ get: () => null, put() {}, remove() {} }) },
-  Utilities: { formatDate: (d) => d.toISOString().slice(0, 19).replace('T', ' ') }, Session: { getScriptTimeZone: () => 'Europe/Berlin' }, ScriptApp: { getService: () => ({ getUrl: () => '' }) }, HtmlService: {}, MimeType: {}, LockService: {} });
+  Utilities: { formatDate: (d, tz, f) => d.toISOString().slice(0, f === 'yyyy-MM-dd' ? 10 : 19).replace('T', ' ') }, Session: { getScriptTimeZone: () => 'Europe/Berlin' }, ScriptApp: { getService: () => ({ getUrl: () => '' }) }, HtmlService: {}, MimeType: {}, LockService: {} });
 const M = new Function('sheetRows', 'reminded', 'cancelled', `${gs}
 function ensureSheets_(){ return { bookingSheet: { getDataRange:()=>({getValues:()=>sheetRows}), getRange:()=>({setValue(){}}) } }; }
 function getDepositHold_(){ return {releaseDue:false}; }
@@ -27,7 +27,7 @@ let fail = 0; const ok = (c, l, g) => { if (!c) { fail++; console.error('  ✗ '
 
 // ① deposit
 const C = M.BOOKING_COL; const width = Math.max(...Object.values(C)) + 1;
-const mk = (status, when, balancePaid) => { const r = new Array(width).fill(''); r[C['상태']] = status; r[C['예약일시']] = when; r[C['총결제액']] = 170; r[C['계약금']] = 50; r[C['입금경고일시']] = '2026-12-01 09:00:00'; r[C['잔금결제여부']] = balancePaid ? 'Y' : ''; return r; };
+const mk = (status, when, balancePaid) => { const r = new Array(width).fill(''); r[C['상태']] = status; r[C['예약일시']] = when; r[C['총결제액']] = 170; r[C['계약금']] = 50; r[C['확정일시']] = '2026-11-24 09:00:00'; r[C['입금경고일시']] = '2026-12-01 09:00:00'; r[C['잔금결제여부']] = balancePaid ? 'Y' : ''; return r; };
 sheetRows.push(new Array(width).fill('header'));
 sheetRows.push(mk('확정됨', '2099-01-10 10:00', false));   // 2: 촬영 전 미입금 → 자동취소(설계대로)
 sheetRows.push(mk('촬영완료', '2026-12-04 10:00', false));  // 3: 촬영완료 → 안 함

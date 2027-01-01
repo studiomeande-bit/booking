@@ -142,7 +142,7 @@ for (const p of M.P.filter((x) => x.g === '마이리얼트립' && /마인츠|하
 }
 for (const lang of ['ko', 'en', 'de']) {
   const only = M.buildDeliveryEstimateHtml_(quote('opv').deliveryEstimate, lang, 0), both = M.buildDeliveryEstimateHtml_(quote('opb').deliveryEstimate, lang, 0);
-  ok((only.match(/<br>·/g) || []).length === 1 && (both.match(/<br>·/g) || []).length === 3 && !/undefined|NaN/.test(only + both), `전달 예정일(${lang}): 영상만 = 영상 한 줄, 사진+영상 = 세 줄`);
+  ok((only.match(/<tr/g) || []).length === 1 && (both.match(/<tr/g) || []).length === 4 && !/undefined|NaN/.test(only + both), `전달 예정일(${lang}): 영상만 = 영상 한 줄, 사진+영상 = 네 줄(원본·고르기·보정본·영상)`);
 }
 
 // ── 5) 따로 적어 둔 값 ──

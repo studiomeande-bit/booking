@@ -50,11 +50,11 @@ var __X__={B:BOOKING_COL,S:SELECT_COL,I:INVOICE_COL,BH:CONFIG.BOOKING_HEADERS,SH
   same([due({ 예약일시: `${T} 10:00` }, T), due({ 예약일시: `${T} 10:00`, 상태: '확정됨' }), due({ 상태: '취소됨' }, T)], [0, 55, 0], '오늘 촬영은 미수가 아니라 받을 돈, 취소는 제외');
   same([due({ 잔금: 170, 잔금결제금액: 100 }, T), due({ 잔금: 170, 잔금결제금액: 170 }, T)], [70, 0], '부분수납은 나머지만');
 }
-// ── 3) 자동취소까지 남은 날 — 확정 10일째, 경고한 뒤로는 최소 이틀. 메일과 화면이 같은 함수를 쓴다
+// ── 3) 자동취소까지 남은 날 — 확정 10일째까지 기다리고 그다음 날 취소한다. 경고한 뒤로는 최소 이틀. 메일과 화면이 같은 함수를 쓴다
 {
   const { ctx, day, book } = server('2026-12-31T12:00:00+01:00'), left = (o, hold) => ctx.depositDaysToAutoCancel_(book({ 예약일시: `${day(12)} 10:00`, 상태: '확정됨', ...o }), new ctx.Date(), hold || ctx.getDepositHold_());
-  same([left({ 확정일시: `${day(-1)} 10:00:00` }), left({ 확정일시: `${day(-8)} 10:00:00` }), left({ 확정일시: `${day(-12)} 10:00:00` })], [9, 2, 0], '확정 1·8·12일째');
-  same(left({ 확정일시: `${day(-12)} 10:00:00`, 입금경고일시: `${day(0)} 08:00:00` }), 2, '방금 경고했으면 이틀 더');
+  same([left({ 확정일시: `${day(-1)} 10:00:00` }), left({ 확정일시: `${day(-8)} 10:00:00` }), left({ 확정일시: `${day(-12)} 10:00:00` })], [10, 3, 0], '확정 1·8·12일째');
+  same(left({ 확정일시: `${day(-12)} 10:00:00`, 입금경고일시: `${day(0)} 08:00:00` }), 3, '방금 경고했으면 이틀 더');
   same(left({}, { armed: true, today: day(0), from: day(-1), until: day(5), cutoff: day(-9), releaseFrom: '' }), null, '보류 중이면 날짜를 말하지 않는다');
   same([...code.matchAll(/daysToAutoCancel:depositDaysToAutoCancel_\(/g)].length, 1, '아침 메일도 같은 함수');
 }

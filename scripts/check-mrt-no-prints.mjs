@@ -89,9 +89,9 @@ const body = (src, name) => { const i = src.indexOf(`function ${name}(`); return
   for (const lang of ['ko', 'en', 'de']) {
     const mrt = send({ lang, itemGroup: '마이리얼트립', product: '1인스냅 60분', payMethod: '마이리얼트립', isResend: true });
     const txt = String(mrt && mrt.htmlBody || '').replace(/<[^>]+>/g, ' ');
-    const stripped = txt.replace(/출력물\(인화\) 없이|do not include prints|enthalten keine Abzüge/g, '');   // '출력 없음' 고지 자체는 허용
+    const stripped = txt.replace(/인화\s+이 촬영은 출력물\(인화\)이 없고|Prints\s+This session has no prints|Abzüge\s+Dieses Shooting enthält keine Abzüge/g, '');   // '출력 없음' 고지 자체는 허용
     ok(mrt && !/인화|print|Druck|Abzug|Abzüge/i.test(stripped), `${lang}: MRT 링크 메일에 인화 안내·단계 없음`, (stripped.match(/.{0,40}(인화|print|Druck|Abz).{0,40}/i) || [''])[0]);
-    ok(/출력물\(인화\) 없이|do not include prints|enthalten keine Abzüge/.test(txt), `${lang}: MRT 링크 메일이 '출력물 없음·파일 전달' 을 알린다`);
+    ok(/출력물\(인화\)이 없고|session has no prints|enthält keine Abzüge/.test(txt), `${lang}: MRT 링크 메일이 '출력물 없음·파일 전달' 을 알린다`);
     const stud = send({ lang, itemGroup: 'stud', product: '스튜디오 Basic', payMethod: '' });
     const stxt = String(stud && stud.htmlBody || '').replace(/<[^>]+>/g, ' ');
     ok(/인화|print|Druck/i.test(stxt), `${lang}: 일반 세션 링크 메일은 인화 안내 그대로`);

@@ -68,6 +68,7 @@ function assertAdmin_(){ return true; }
 function getDbSheet(){ return {getDataRange:()=>({getValues:()=>__T__.rows}),
   getRange:(r,c)=>({setValue:(v)=>{ __T__.rows[r-1][c-1]=v; }})}; }
 function ensureSheets_(){ return {bookingSheet:getDbSheet()}; }
+function getCachedProducts_(){ return []; }
 function sendTrackedEmail_(o){ __T__.sent.push(o); }
 function sendDepositReminderEmail_(r){ __T__.reminded.push(r); }
 function autoCancelBookingForMissingDeposit_(r){ __T__.cancelled.push(r); __T__.rows[r-1][BOOKING_COL['자동취소일시']]='x'; }
@@ -142,11 +143,17 @@ at('2026-10-19T11:00:00'); E.flagAndCancelOverdueDepositBookings_();
 ok(T.reminded.includes(row('PRE')), '보류 전: 7일차 리마인더 정상', T.reminded);
 ok(T.cancelled.includes(row('WARNED')) === false, '보류 전: WARNED 는 9일차 — 아직 취소 아님', T.cancelled);
 
-reset();
+reset(); T.rows[row('WARNED') - 1][C['확정일시']] = '2026-10-09 10:00';
 at('2026-10-19T11:00:00'); E.flagAndCancelOverdueDepositBookings_();
+ok(!T.cancelled.length, "10일째 아침: 메일에 '이날까지' 라고 적었으니 아직 취소하지 않는다", T.cancelled);
 ok(T.reminded.includes(row('EARLY')) && T.reminded.includes(row('PRE')), '창 전: 시계는 확정일 기준 — 휴직 뒤 촬영도 평소대로 리마인더(돈이 먼저)', T.reminded);
 at('2026-10-20T11:00:00'); E.flagAndCancelOverdueDepositBookings_();
-ok(T.cancelled.includes(row('WARNED')), '창 전: 10일차 자동취소도 평소대로', T.cancelled);
+ok(T.cancelled.includes(row('WARNED')), '창 전: 10일이 지난 다음 날 자동취소도 평소대로', T.cancelled);
+for (const [shoot, gone, why] of [['2026-10-20 14:00', false, '촬영 날 아침에는 취소하지 않는다'], ['2026-10-21 10:00', true, '촬영 전날 아침까지는 취소한다']]) {
+  reset(); Object.assign(T.rows[row('WARNED') - 1], { [C['확정일시']]: '2026-10-09 10:00', [C['예약일시']]: shoot });
+  at('2026-10-20T08:00:00'); E.flagAndCancelOverdueDepositBookings_();
+  ok(T.cancelled.includes(row('WARNED')) === gone, why, T.cancelled);
+}
 reset(); T.rows[row('WARNED') - 1][C['확정일시']] = '2026-10-11 10:00';
 at('2026-10-21T11:00:00'); E.flagAndCancelOverdueDepositBookings_();
 ok(!T.cancelled.includes(row('WARNED')), '창 전 확정이라도 10일째가 창 안이면 자동취소 멈춤(11/21 메일로 넘어감)', T.cancelled);
@@ -162,7 +169,7 @@ ok(JSON.stringify(sentTo) === JSON.stringify(['IN@x.de', 'PRE@x.de', 'WARNED@x.d
 ok(T.rows[row('IN') - 1][C['요청사항']].includes('[계약금안내 2026-11-21] 보류 해제 · 계좌 메일 발송(기한 2026-11-28)'), '행 감사줄 기록', T.rows[row('IN') - 1][C['요청사항']]);
 ok(!T.reminded.length && !T.cancelled.length, '해제 당일: 시계가 until 부터라 자동취소 0', { r: T.reminded, c: T.cancelled });
 const de = T.sent.find((m) => m.to === 'IN@x.de');
-ok(de && de.subject.includes('Anzahlung') && de.htmlBody.includes('28.11.2026') && de.htmlBody.includes('IBAN'), 'DE 해제 메일: 기한·계좌', de && de.subject);
+ok(de && de.subject.includes('Anzahlung') && de.htmlBody.includes('28.\u00a0November') && de.htmlBody.includes('IBAN'), 'DE 해제 메일: 기한·계좌', de && de.subject);
 
 at('2026-11-22T08:00:00'); E.flagAndCancelOverdueDepositBookings_();
 ok(T.sent.length === 3, '다음 날 재실행: 재발송 없음(감사줄 멱등)', T.sent.length);
@@ -173,17 +180,19 @@ ok(!T.cancelled.length, '+7일: 아직 취소 없음', T.cancelled);
 ok(!T.reminded.includes(row('AFTER')), 'until 이후 확정분은 자기 확정일 시계(7일 = 11/28)… 09:00 확정이라 아직 6일', T.reminded);
 
 at('2026-12-01T08:00:00'); E.flagAndCancelOverdueDepositBookings_();
-ok(T.cancelled.includes(row('WARNED')) && T.cancelled.includes(row('PRE')) && T.cancelled.includes(row('IN')), '+10일: 미입금 보류분 자동취소', T.cancelled);
+ok(!T.cancelled.length, '+10일 아침: 그날까지는 기다린다', T.cancelled);
+at('2026-12-02T08:00:00'); E.flagAndCancelOverdueDepositBookings_();
+ok(T.cancelled.includes(row('WARNED')) && T.cancelled.includes(row('PRE')) && T.cancelled.includes(row('IN')), '+10일이 지난 아침: 미입금 보류분 자동취소', T.cancelled);
 ok(!T.cancelled.includes(row('PAID')), '입금한 건은 끝까지 안전', T.cancelled);
 
 /* ── 4) 문구 ───────────────────────────────────────────────────────────────────── */
 const notes = { ko: E.depositHoldNoteHtml_('ko', '2026-11-21'), en: E.depositHoldNoteHtml_('en', '2026-11-21'), de: E.depositHoldNoteHtml_('de', '2026-11-21') };
-ok(notes.ko.includes('11월 21일') && notes.en.includes('21 November 2026') && notes.de.includes('21.11.2026'), '대체 안내: 3개국어 날짜', notes);
+ok(notes.ko.includes('11월 21일') && notes.en.includes('November\u00a021') && notes.de.includes('21.\u00a0November'), '대체 안내: 3개국어 날짜', notes);
 ok(!Object.values(notes).some((h) => /IBAN|BIC|DE\d{2}/.test(h)), '대체 안내엔 계좌가 없다');
-const cap = { ko: E.depositPayByText_('ko', '2026-10-20', true), en: E.depositPayByText_('en', '2026-10-20', true), de: E.depositPayByText_('de', '2026-10-20', false) };
-ok(cap.ko.includes('10월 20일까지') && cap.en.includes('20 October 2026') && cap.de === 'Bitte überweisen Sie die Anzahlung bis zum 20.10.2026.', '당긴 기한 문구 3개국어', cap);
+const cap = { ko: E.depositPayByText_('ko', '2026-10-20'), en: E.depositPayByText_('en', '2026-10-20'), de: E.depositPayByText_('de', '2026-10-20') };
+ok(cap.ko === '계약금은 10월 20일 화요일까지 보내 주세요.' && cap.en === 'Please transfer the deposit by Tuesday, October 20.' && cap.de === 'Bitte überweisen Sie die Anzahlung bis Dienstag, 20. Oktober.', '당긴 기한 문구 3개국어', cap);
 const koMail = E.buildDepositHoldReleaseMail_(mk({ name: '<b>김</b>', confirmed: '2026-10-25 10:00' }), 50, '2026-11-28');
-ok(koMail.html.includes('11월 28일') && koMail.html.includes('€50.00') && koMail.html.includes('IBAN'), 'KO 해제 메일: 기한·금액·계좌');
+ok(koMail.html.includes('11월 28일') && koMail.html.includes('€50<') && koMail.html.includes('IBAN'), 'KO 해제 메일: 기한·금액·계좌');
 ok(!koMail.html.includes('<b>김</b>'), '고객명은 이스케이프');
 ok(E.customerVisibleMemo_('사진 밝게\n[계약금안내 2026-11-21] 보류 해제 · 계좌 메일 발송(기한 2026-11-28)') === '사진 밝게', '감사줄은 고객 표시에서 제거');
 ok(E.preserveAuditMemoLines_('[계약금안내 2026-11-21] x', '새 메모').includes('[계약금안내 2026-11-21] x'), '감사줄은 메모 수정에도 보존(멱등 표식)');
@@ -217,12 +226,11 @@ ok(T.settings.deposit_hold_from === '' && T.settings.deposit_hold_until === '', 
 for (const a of ['deposit-hold-status', 'deposit-hold-set', 'deposit-hold-release']) ok(src.includes(`action==='${a}'`), `디스패치 등록: ${a}`);
 
 /* ── 6) 소스 배선 ─────────────────────────────────────────────────────────────── */
-ok(/const depositBox=\(dep>0&&!hidePrice\)\?\(depositHeld\?depositHoldNoteHtml_\(/.test(src), 'sendConfirmEmail_: 보류 중 계좌 블록 대신 안내');
-ok(src.includes('const depositHeld=isDepositHeldFor_(depositHold,formattedTime.slice(0,10));'), 'sendConfirmEmail_: 촬영일로 보류 판정');
-ok(src.includes('depositAmount:(hidePrice||depositHeld)?0:dep'), '.ics: 보류 중 계좌 줄 제외');
-ok(src.includes("const depositPayBy=(!depositHeld&&depositHold)?depositHold.payByCap:'';")
-   && src.includes(':depositPayBy?_depositBankBlockHtml_(lang||\'ko\',depositPayByText_(lang||\'ko\',depositPayBy,true))'), '확정 메일: 창 전 확정은 계좌 + 당긴 기한');
-ok(src.includes("depositDueText:depositPayBy?depositPayByText_(lang||'ko',depositPayBy,false):''") && src.includes('lines.push(info.depositDueText||labels.depositDue);'), '.ics: 당긴 기한 문구');
+ok(src.includes("const depositHtml=depositHeld?depositHoldNoteHtml_(lang,depositHold.until):payBy?"), 'sendConfirmEmail_: 보류 중 계좌 블록 대신 안내');
+ok(src.includes('depositHeld=isDepositHeldFor_(depositHold,shootYmd);'), 'sendConfirmEmail_: 촬영일로 보류 판정');
+ok(src.includes('depositAmount:payBy?dep:0') && src.includes('const payBy=depositHold&&!depositHeld?depositByYmd_('), '.ics: 보류 중 계좌 줄 제외');
+ok(/return hold&&hold\.payByCap&&hold\.payByCap<by\?hold\.payByCap:by;/.test(src), '확정 메일: 창 전 확정은 계좌 + 당긴 기한');
+ok(src.includes("depositDueText:payBy?depositPayByText_(lang,payOn):''") && src.includes('info.depositDueText||labels.depositDue'), '.ics: 당긴 기한 문구');
 ok(src.includes("heldUntil:isDepositHeldFor_(depHold,d10)?depHold.until:''") && src.includes('보류(${esc(d.heldUntil'), "브리핑: '보류(MM/DD 안내)' — 촬영일 판정");
 ok(/DATE_SETTING_KEYS=\[[^\]]*'deposit_hold_from','deposit_hold_until'/.test(src), '설정 날짜셀 정규화 키 등록');
 
@@ -230,7 +238,7 @@ if (SHOW) {
   const strip = (h) => h.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|li|div)>/gi, '\n').replace(/<[^>]+>/g, '').replace(/\n{2,}/g, '\n').trim();
   for (const L of ['ko', 'en', 'de']) {
     console.log(`\n── 확정 메일 계좌 블록 대체 (${L}) ──\n${strip(notes[L])}`);
-    console.log(`\n── 창 전 확정(10/11~) 계좌 블록 끝줄 (${L}) ──\n${E.depositPayByText_(L, '2026-10-20', false)}`);
+    console.log(`\n── 창 전 확정(10/11~) 계좌 블록 끝줄 (${L}) ──\n${E.depositPayByText_(L, '2026-10-20')}`);
     const m = E.buildDepositHoldReleaseMail_(mk({ name: L === 'de' ? 'Anna Schmidt' : '홍길동', lang: L, confirmed: '2026-10-25 10:00', shoot: '2026-12-12 10:00' }), 50, '2026-11-28');
     console.log(`\n── 11/21 해제 메일 (${L}) ── 제목: ${m.subject}\n${strip(m.html)}`);
   }

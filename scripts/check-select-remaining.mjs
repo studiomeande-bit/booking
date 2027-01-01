@@ -71,7 +71,7 @@ const text = (h) => h.replace(/<br>/g, ' ').replace(/<[^>]+>/g, '').replace(/\s+
   ok(r.ok && r.moreUntil === until, '제출 응답에 기한(오늘+14일)', r);
   ok(row[C['추가선택기한']] === until, "시트 '추가선택기한'", row[C['추가선택기한']]);
   const k = mail(KUNDE), a = mail('studio');
-  ok(/포함된 3장 중 2장을 고르셨습니다\. 남은 1장은 .*까지 셀렉 페이지에서 더 고르실 수 있습니다\. 그 뒤에는 추가하거나 환불할 수 없습니다\./.test(text(k)), '고객 메일: 남은 장수·날짜·그 뒤', text(k).slice(0, 500));
+  ok(/포함된 3장 중 2장을 고르셨습니다\. 남은 1장은 .*까지 사진 고르는 페이지에서 더 고르실 수 있습니다\. 그 뒤에는 추가하거나 환불할 수 없습니다\./.test(text(k)), '고객 메일: 남은 장수·날짜·그 뒤', text(k).slice(0, 500));
   ok(k.includes('href="https://select.studio-mean.com/v2/?id=S1"'), '고객 메일: 셀렉 링크');
   ok(new RegExp(`포함 3장 중 2장 사용 — 남은 1장은 ${until}까지`).test(text(a)), '스튜디오 메일: 남은 장수', text(a).slice(0, 400));
   const s = M.getSelectSession('S1'); ok(s.submitted && s.moreUntil === until, '다시 열면 세션이 기한을 싣는다', s && s.moreUntil);

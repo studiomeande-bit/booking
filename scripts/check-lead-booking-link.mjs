@@ -14,16 +14,15 @@ const sent = []; let settings = {};
 const M = new Function('sent', 'S', `${gs}
 function getSettingsMap_(){ return S(); }
 function sendTrackedEmail_(m){ sent.push(m); }
-function getSignatureHtml_(){ return ''; }
 return {_sendPortfolioLeadCustomerEmail_};`)(sent, () => settings);
 let fail = 0; const ok = (c, l, g) => { if (!c) { fail++; console.error('  ✗ ' + l + (g === undefined ? '' : ' — ' + JSON.stringify(g))); } };
-const want = { ko: '온라인 예약하기', en: 'Book online', de: 'Online buchen' };
+const want = { ko: '빈 시간 보고 예약하기', en: 'See open times', de: 'Freie Termine ansehen' };
 for (const lang of ['ko', 'en', 'de']) {
   sent.length = 0; M._sendPortfolioLeadCustomerEmail_({ name: '홍<b>', email: 'a@b.c', lang, projectType: 'x', message: 'm' });
   const h = sent[0]?.htmlBody || '';
-  ok(h.includes(`href="https://booking.studio-mean.com/?lang=${lang}"`) && h.includes(want[lang] + ' →'), `${lang}: 예약 링크·버튼(문의 언어로)`, h.match(/href="[^"]+"/)?.[0]);
+  ok(h.includes(`href="https://booking.studio-mean.com/?lang=${lang}"`) && h.includes('>' + want[lang] + '</a>'), `${lang}: 예약 링크·버튼(문의 언어로)`, h.match(/href="[^"]+"/)?.[0]);
   ok(/홍&lt;b&gt;/.test(h), `${lang}: 고객 이름 escape`);
-  ok(h.indexOf('?lang=') < h.indexOf(lang === 'ko' ? '보내주신 내용' : lang === 'en' ? 'What you sent us' : 'Ihre Angaben'), `${lang}: 링크가 문의 원문보다 위`);
+  ok(h.indexOf('?lang=') < h.indexOf(lang === 'ko' ? '>보내 주신 내용<' : lang === 'en' ? 'What you sent us' : 'Ihre Angaben'), `${lang}: 링크가 문의 원문보다 위`);
 }
 settings = { BOOKING_SITE_URL: 'https://example.test/' }; sent.length = 0;
 M._sendPortfolioLeadCustomerEmail_({ name: 'A', email: 'a@b.c', lang: 'ko', projectType: 'x', message: 'm' });

@@ -97,7 +97,7 @@ globalThis.Logger = { log() {} };
 for (const n of ['DriveApp', 'SpreadsheetApp', 'CalendarApp', 'GmailApp', 'UrlFetchApp', 'HtmlService', 'ContentService']) globalThis[n] = nope(n);
 
 const EXPORTS = ['CONFIG', 'WIDERRUF_TEXT_', 'EMAIL_I18N', 'submitBookingWithdrawal_', 'buildWiderrufMailHtml_', 'buildPassReservationNoteHtml_',
-  'withWiderrufStornoNote_', 'bookingNeedsEarlyStart_', 'bookingNeedsWiderrufNotice_', 'getWiderrufMailContext_', 'createBookingRowActionRef_',
+  'mailRefund_', 'bookingNeedsEarlyStart_', 'bookingNeedsWiderrufNotice_', 'getWiderrufMailContext_', 'createBookingRowActionRef_',
   'buildSelectLegalPayload_', 'buildSelectExtraLegalHtml_', 'buildSelectWithdrawUrl_', 'selectEarlyStartAlertRow_', 'recordSelectEarlyStart_',
   'SELECT_HEADERS', 'SELECT_SHEET_NAME'];
 const dir = mkdtempSync(join(tmpdir(), 'smwiderruf-'));
@@ -159,9 +159,13 @@ check('ko: 조기 이행 요청 문장 인용(증빙)', koMail.includes('명시�
 const deMail = M.buildWiderrufMailHtml_('de', { withdrawUrl: W.url });
 check('de: 번역 없음, 요청 없으면 인용 없음', !deMail.includes(W.ko.bindingNote) && !deMail.includes('ausdrücklich erklärt') && deMail.includes('Vertrag widerrufen'));
 check('여권 고지: 번역 + 독일어', M.buildPassReservationNoteHtml_('en').includes(W.en.passNote) && M.buildPassReservationNoteHtml_('en').includes(W.de.passNote));
-const boxed = M.withWiderrufStornoNote_(M.EMAIL_I18N.de.refund_policy, 'de');
-check('환불 상자: 철회권 한 줄이 상자 안 <span> 으로(계약서 § 10 은 span 을 걷어내 인용 불변)', /<span[^>]*>[^<]*gesetzliche Widerrufsrecht[^<]*<\/span><\/div>$/.test(boxed));
-check('빈 상자는 그대로', M.withWiderrufStornoNote_('', 'ko') === '');
+for (const l of ['ko', 'en', 'de']) for (const wed of [false, true]) {
+  const box = M.mailRefund_(l, wed);
+  check(`환불 규정(${l}${wed ? ', 웨딩' : ''}): 철회권 한 줄이 함께 나간다`, box.replace(/&#39;/g, "'").includes(W[l].stornoNote));
+}
+/* 메일의 환불표 비율 = 계약서가 싣는 환불 규정의 비율 — 두 글이 따로 있으므로 숫자를 견준다 */
+const pct = (h) => [...h.replace(/<[^>]+>/g, ' ').matchAll(/(\d+)\s?%/g)].map((m) => m[1]).sort().join();
+for (const l of ['ko', 'en', 'de']) check(`환불표 비율 = 환불 규정(${l})`, pct(M.mailRefund_(l, false)) === pct(M.EMAIL_I18N[l].refund_policy), [pct(M.mailRefund_(l, false)), pct(M.EMAIL_I18N[l].refund_policy)].join(' / '));
 
 /* 온라인 철회 접수 */
 console.log('\n── 온라인 철회 접수 (§ 356a) ──');

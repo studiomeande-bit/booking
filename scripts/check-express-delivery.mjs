@@ -179,9 +179,9 @@ const q = (o) => M.calculateQuote_(o);
 {
   const est = M.buildDeliveryEstimate_('2026-10-09', { id: 'sb', g: 'stud', t: 'group', p: 170 }, false);
   const ko = M.buildDeliveryEstimateHtml_(est, 'ko', 34), de = M.buildDeliveryEstimateHtml_(est, 'de', 34), en = M.buildDeliveryEstimateHtml_(est, 'en', 34);
-  ok(/2026년 10월 16일\(금\)까지/.test(ko) && /10월 30일\(금\) ~ 2026년 11월 6일\(금\)/.test(ko) && /급행\(\+34,00/.test(ko), 'ko: 원본·보정 날짜 + 급행 안내', ko.replace(/<[^>]+>/g, ' ').slice(0, 220));
-  ok(/bis Fr, 16\.10\.2026/.test(de) && /Express \(\+34,00/.test(de), 'de: Datum + Express', de.replace(/<[^>]+>/g, ' ').slice(0, 200));
-  ok(/by Fri, 2026-10-16/.test(en), 'en: date', en.replace(/<[^>]+>/g, ' ').slice(0, 160));
+  ok(/10월 16일 금요일까지/.test(ko) && /10월 30일에서 11월 6일 사이/.test(ko) && /급행\(\+€34\)/.test(ko), 'ko: 원본·보정 날짜 + 급행 안내', ko.replace(/<[^>]+>/g, ' ').slice(0, 220));
+  ok(/bis Freitag, 16\.\sOktober/.test(de) && /Express \(\+34\s€\)/.test(de), 'de: Datum + Express', de.replace(/<[^>]+>/g, ' ').slice(0, 200));
+  ok(/by Friday, October\s16/.test(en), 'en: date', en.replace(/<[^>]+>/g, ' ').slice(0, 160));
   ok(!/보정 전|unedited|unbearbeitet/.test(ko + en + de), '스냅·웨딩 원본은 색보정본 — "보정 전·unedited" 라고 쓰지 않는다');
   const exHtml = M.buildDeliveryEstimateHtml_(M.buildDeliveryEstimate_('2026-10-09', { id: 'sb', g: 'stud', p: 170 }, true), 'ko', 34);
   ok(/급행 작업으로 예약/.test(exHtml) && !/더 빨리 필요하시면/.test(exHtml), '급행 예약자에겐 급행 판매 문구 대신 급행 확정 문구');
@@ -207,15 +207,15 @@ const q = (o) => M.calculateQuote_(o);
   ok(/quoteForEdit&&!\(Number\(quoteForEdit\.expressFee\)>0\)&&cleanOptionKeys\.indexOf\('express'\)>-1\) cleanOptionKeys\.splice\(cleanOptionKeys\.indexOf\('express'\),1\);/.test(body('updateBookingAdmin')), '어드민 수정: 급행비 0 이면 express 키도 뺀다');
   ok(/if\(!\(quote&&quote\.expressFee>0\)\) optionKeys=optionKeys\.filter/.test(body('addManualBookingAdmin')), '수기 예약: 급행비 0 이면 express 키 저장 안 함');
   ok((gs.match(/Math\.max\(0,currentTotal-getBookingRowExpressFee_\(row\)\)\*\(rate\/100\)/g) || []).length === 2, '당일 재예약 할인 소급(점검·보정 둘 다)은 급행비를 할인하지 않는다');
-  ok(/buildDeliveryEstimate_\(deliveryBaseYmd,dItem,dKeys\.indexOf\('express'\)>-1,dKeys\),lang,0\)/.test(body('sendBookingReminders_')), '전날 리마인드는 날짜만(급행 금액·판매 문구 없음 — hidePrice 예약 보호)');
+  ok(/,item,keys\.indexOf\('express'\)>-1,keys\),L,0\);/.test(body('buildBookingReminderMail_')) && /buildBookingReminderMail_\(row,/.test(body('sendBookingReminders_')), '전날 리마인드는 날짜만(급행 금액·판매 문구 없음 — hidePrice 예약 보호)');
   ok(/keptExpress/.test(body('updateSelectManualAdmin')), '수기 셀렉 입력이 급행을 지우지 않는다');
   ok(/\['dog','bg','outfit','express'(,'video')?\](\.concat\(SNAP_EXTRA_KEYS_\))?\.indexOf\(k\)!==-1/.test(gs), '어드민 예약 수정 서버 화이트리스트에 express');
   ok(/if\(payload\.dropExpress!==true&&optionKeys\.indexOf\('express'\)<0\s*&&parseBookingOptionKeysFromText_\(String\(row\[BOOKING_COL\['옵션'\]\]\|\|''\)\)\.indexOf\('express'\)>-1\) optionKeys\.push\('express'\)/.test(body('changeBookingProductForAgent_')), '보드·에이전트 상품 변경이 급행을 이어받는다');
   ok(/\}\)\.concat\(extraItems\|\|\[\]\)\.join\(', '\)/.test(body('syncSelectPrintOrder_')), '인화주문 행 인화항목에 급행 줄이 실제로 붙는다(extraItems)');
   ok(/급행 작업/.test(body('buildInvoiceBookingSyncOptionText_')), '인보이스→예약 동기화 옵션 문구에 급행');
   ok(/bookingRow\[BOOKING_COL\['옵션'\]\] = \(quote\.optionKeys\|\|\[\]\)\.join/.test(gs), '예약 저장은 서버가 거른 quote.optionKeys');
-  ok(/deliveryHtml/.test(body('sendConfirmEmail_')) && /\$\{bookingDetailsHtml\}\$\{deliveryHtml\}/.test(gs), '확정 메일에 전달 예정일');
-  ok((body('sendBookingReminders_').match(/\$\{deliveryHtml\}/g) || []).length === 3, '전날 리마인드 3개국어 모두 전달 예정일');
+  ok(/deliveryHtml=buildDeliveryEstimateHtml_\(est,lang,/.test(body('sendConfirmEmail_')) && /\n\s*\+deliveryHtml\n/.test(body('sendConfirmEmail_')), '확정 메일에 전달 예정일');
+  ok(/\+delivery\+/.test(body('buildBookingReminderMail_')), '전날 리마인드에 전달 예정일(세 언어가 같은 줄을 쓴다)');
   ok(/expressDue/.test(body('buildOpsFlowGaps_')) && /flowGaps\.expressDue\.length/.test(gs), '브리핑: 급행 보정 마감 목록 + 액션 수 반영');
 }
 
