@@ -27,6 +27,8 @@ Object.assign(globalThis, {
   PropertiesService: { getScriptProperties: () => ({ getProperty: () => null, setProperty() {} }) }, CacheService: { getScriptCache: () => ({ get: () => null, put() {}, remove() {} }) },
   LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) }, Session: { getScriptTimeZone: () => 'Europe/Berlin' }, Logger: { log() {} }, ScriptApp: { getService: () => ({ getUrl: () => 'stub' }) }, HtmlService: {}, MimeType: {},
 });
+// 아래 날짜는 2027년으로 적혀 있다. 지난 날에는 시작 시각이 나오지 않으므로 시계를 2026-12-31 정오에 세워 둔다
+const NOW = new Date('2026-12-31T12:00:00+01:00').getTime(); globalThis.Date = class extends Date { constructor(...a) { if (a.length) super(...a); else super(NOW); } static now() { return NOW; } };
 const dir = mkdtempSync(join(tmpdir(), 'outdoor-')), modPath = join(dir, 'code.cjs');
 writeFileSync(modPath, `${gs}
 var __P__=getDefaultProducts_().map(function(r){return{id:r[0],g:r[1],nameKo:r[2],nameEn:r[3],nameDe:r[4],p:r[5],d:r[6],prep:r[7],t:r[8],descKo:r[9],descEn:r[10],descDe:r[11],discountRate:0};});

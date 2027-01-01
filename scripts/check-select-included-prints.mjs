@@ -32,7 +32,8 @@ const PRINT_OPTION_IDS = new Set(
     .matchAll(/id:\s*(?:'([a-z0-9_]+)'|PRINT_NONE_ID)/g)]
     .map((m) => m[1] || 'print_none')
 );
-const sessionQuota = (productId) => getProductIncludedPrintQuota({ id: productId })
+const SHOOT_2026 = '2026-12-31';   // 아래 기대값은 2026년 촬영분. 날짜를 안 넘기면 오늘로 세어 2027년부터 프로필이 한 장씩 어긋난다(2027년 규칙은 check-profile-plus-one)
+const sessionQuota = (productId) => getProductIncludedPrintQuota({ id: productId, shootDate: SHOOT_2026 })
   .filter((q) => PRINT_OPTION_IDS.has(q.id) && Number(q.qty) > 0);
 
 // ── 1. 프런트 ↔ 백엔드 쿼터 정합 ──────────────────────────────────────────
@@ -49,7 +50,7 @@ for (const line of beBlock.split('\n')) {
 for (const id of Object.keys(backend)) {
   const spec = PRODUCT_DELIVERY_SPECS.find((s) => s.id === id);
   if (!spec) { t(`${id} 프런트 스펙 존재`, false, '백엔드에만 있음'); continue; }
-  const fe = getProductIncludedPrintQuota({ id });
+  const fe = getProductIncludedPrintQuota({ id, shootDate: SHOOT_2026 });
   const be = backend[id];
   t(`${id.padEnd(5)} ${fmt(be)}`, JSON.stringify(fe) === JSON.stringify(be), `프런트=${fmt(fe)}`);
 }

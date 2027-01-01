@@ -147,6 +147,51 @@
     }
   };
 
+  /* 야외 촬영 비 예보(사장님 2026-12-31) — 촬영 3일 전부터 보인다. 야외인지, 언제인지, 판정(dry·maybe·rain)은 서버가 한다.
+     [비, 눈] 두 벌. 숫자는 그 한 시간에 비가 올 확률(%)이다. 출처(독일 기상청)는 빼지 않는다. */
+  var RAIN = {
+    ko: {
+      title: '촬영 시간 날씨',
+      dry: ['촬영 시간에 비 올 확률이 낮습니다.'],
+      maybe: ['촬영 시간에 비가 올 수도 있습니다.', '촬영 시간에 눈이 올 수도 있습니다.'],
+      rain: ['촬영 시간에 비 예보가 있습니다.', '촬영 시간에 눈 예보가 있습니다.'],
+      later: '예보는 하루에도 몇 번 바뀝니다. 촬영 전날 다시 확인해 주세요.',
+      move: '예보가 그대로면 다른 날짜를 제안해 드립니다.',
+      now: '지금 바꾸고 싶으시면 아래에서 일정 변경을 신청해 주세요.',
+      light: '비가 약하면 우산을 들고 그대로 촬영하실 수도 있습니다.',
+      chance: '비 올 확률', key: '숫자는 비 올 확률이고, 밑줄 친 칸이 촬영 시간입니다.', near: '프랑크푸르트 예보입니다.',
+      hour: function (h) { return h + '시'; },
+      src: function (m, d, h) { return m + '월 ' + d + '일 ' + h + '시 기준. 자료: 독일 기상청(DWD)'; }
+    },
+    en: {
+      title: 'Weather during your shoot',
+      dry: ['The chance of rain during your shoot is low.'],
+      maybe: ['It might rain during your shoot.', 'It might snow during your shoot.'],
+      rain: ['Rain is expected during your shoot.', 'Snow is expected during your shoot.'],
+      later: 'The forecast is updated several times a day. Please check again the day before.',
+      move: 'If the forecast stays like this, we’ll suggest another date.',
+      now: 'If you’d like to reschedule now, you can request a change below.',
+      light: 'In light rain, we can also shoot with umbrellas if you prefer.',
+      chance: 'Chance of rain', key: 'The numbers show the chance of rain. The hours of your shoot are underlined.', near: 'Forecast for Frankfurt.',
+      hour: function (h) { return (h % 12 || 12) + (h < 12 ? ' am' : ' pm'); },
+      src: function (m, d, h) { return 'As of ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1] + ' ' + d + ', ' + (h % 12 || 12) + (h < 12 ? ' am' : ' pm') + '. Source: Deutscher Wetterdienst (DWD)'; }
+    },
+    de: {
+      title: 'Wettervorhersage für Ihr Shooting',
+      dry: ['Während Ihres Shootings ist die Regenwahrscheinlichkeit gering.'],
+      maybe: ['Während Ihres Shootings könnte es regnen.', 'Während Ihres Shootings könnte es schneien.'],
+      rain: ['Während Ihres Shootings ist Regen vorhergesagt.', 'Während Ihres Shootings ist Schnee vorhergesagt.'],
+      later: 'Die Vorhersage wird mehrmals täglich aktualisiert. Schauen Sie am besten am Vortag noch einmal nach.',
+      move: 'Bleibt es bei dieser Vorhersage, schlagen wir Ihnen einen anderen Termin vor.',
+      now: 'Wenn Sie den Termin schon jetzt verschieben möchten, können Sie dies weiter unten anfragen.',
+      light: 'Bei leichtem Regen können wir auf Wunsch auch mit Regenschirm fotografieren.',
+      chance: 'Regenwahrscheinlichkeit', key: 'Die Zahlen zeigen die Regenwahrscheinlichkeit, unterstrichen ist die Zeit Ihres Shootings.', near: 'Vorhersage für Frankfurt.',
+      hour: function (h) { return h + ' Uhr'; },
+      src: function (m, d, h) { return 'Stand: ' + d + '.' + m + '., ' + h + ' Uhr. Quelle: Deutscher Wetterdienst'; }
+    }
+  };
+  var rain = null, rainAsked = false;
+
   // 촬영 종류별 준비 체크리스트 (클라이언트 현지화, 백엔드 불필요)
   var PREP = {
     pass: {
@@ -368,6 +413,8 @@
     // 촬영 준비 체크리스트
     renderPrep();
     renderFilm();
+    if (!rainAsked) { rainAsked = true; loadRain(); }
+    renderRain();
 
     /* 작업 진행률 스테퍼 — "내 사진 어디까지 왔나" (실제 문의가 오는 질문).
        단계 판정만 여기서 하고 원시 시각은 서버가 준다. 디지털 전용(수령방식 없음)은 3단계로 축약. */
@@ -436,6 +483,27 @@
 
   /* 촬영하는 모습 동의(film.js) — 고르고, 언제든 바꾸는 곳. 메일의 '바꾸기' 링크는 #film 으로 온다 */
   var filmJump = location.hash === '#film';
+  /* 예약을 다 보여 준 뒤에 묻는다 — 날씨 서버가 느리거나 멈춰도 예약 확인에는 지장이 없다 */
+  function loadRain() {
+    var days = (new Date(String(data.date) + 'T12:00:00') - Date.now()) / 864e5;
+    if (!(days > -1 && days < 4) || ['확정됨', '변경대기'].indexOf(data.status) < 0) return;
+    fetch(API_BASE + '?api=booking-rain&ref=' + encodeURIComponent(ref) + '&_ts=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (res) { rain = (res && res.ok && res.data && res.data.rain) || null; renderRain(); })
+      .catch(function () {});
+  }
+  function renderRain() {
+    if (!rain || !rain.hours || !rain.hours.length) { hide('rainCard'); return; }
+    var L = RAIN[lang], at = String(rain.at).match(/\d+/g).map(Number), far = (new Date(String(data.date) + 'T12:00:00') - Date.now()) / 864e5 > 1.5;
+    var more = rain.level === 'rain' ? [L.move + (data.rescheduleUrl && data.status === '확정됨' ? ' ' + L.now : ''), rain.snow ? '' : L.light] : [far ? L.later : ''];
+    var cells = function (tag, text) { return rain.hours.map(function (x) { return '<' + tag + ' class="' + (x.p >= 60 ? 'wet' : x.p >= 30 ? 'damp' : '') + (x.on ? ' on' : '') + '">' + text(x) + '</' + tag + '>'; }).join(''); };
+    $('rainCard').innerHTML = '<div class="card-title">' + esc(L.title) + '</div><p class="rain-say">' + esc(L[rain.level][rain.snow ? 1 : 0] || L[rain.level][0]) + '</p>'
+      + '<table class="rain-hours"><caption>' + esc(L.chance) + '</caption><tr>' + cells('th', function (x) { return esc(L.hour(x.h)); }) + '</tr><tr>' + cells('td', function (x) { return Number(x.p) + '%'; }) + '</tr></table>'
+      + more.filter(Boolean).map(function (s) { return '<p class="rain-more">' + esc(s) + '</p>'; }).join('')
+      + '<p class="muted small rain-more">' + esc(L.key + ' ' + (rain.near ? L.near + ' ' : '') + L.src(at[1], at[2], at[3])) + '</p>';
+    show('rainCard');
+  }
+
   function renderFilm() {
     var film = data.film;
     if (!film || !film.ask || !window.smFilm) { hide('filmCard'); return; }
