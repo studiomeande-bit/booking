@@ -71,6 +71,7 @@ Updated: 2026-09-30 Europe/Berlin
 - 준비 설문(`/prep`): 문항은 `prep/questions.js` 에만 둔다. 느낌 질문이 먼저, 필수는 1~2개. 야외에도 느낌과 꼭 담고 싶은 장면을 묻고, 홈스냅은 집에 맞는 장면을 묻는다. 체형 항목은 뺐다. 예약할 때 보낸 인스타그램 링크는 다시 묻지 않는다.
 - 수령 시간(`select /pickup`): 메일의 "픽업" 을 화면에서는 "수령 시간" 으로 쓴다. 이번 달에 빈 날이 없으면 다음 달을 연다.
 - 공통 모양은 `frontend/shared/` 의 `wall.css`(글자, 단추, 아래 막대), `prints.css`(줄에 건 사진), `dates.js`(세 언어 날짜). 낱말 단위 줄바꿈(`word-break: keep-all`)은 **한국어에만** 건다. 독일어에 걸면 사파리가 "8. Januar", "10:30" 을 줄 끝에서 가른다.
+- 손님이 링크로 받는 페이지는 `og:image` 를 직접 적는다. 셀렉 사이트는 호스팅이 비어 있는 쪽에 첫 화면을 찍어 넣는데, 번호 없이 연 화면이라 "화면을 열지 못했습니다" 가 미리보기로 나갔다.
 - 예약 달력은 독일어만 월요일부터(`weekStart`). 요일 줄과 날짜는 언어를 바꿀 때 함께 다시 그린다.
 - 메일의 오시는 길, 만나는 곳도 같은 말로 고쳤다. 홈스냅(`[홈스냅]`)은 "찾아뵙겠습니다" 로 나간다. 주소는 Holzweg-Passage.
 - 점검: `scripts/check-status-page.mjs`(새로), `check-prep-survey.mjs`, `check-customer-pages.mjs`, `check-outdoor-rain.mjs`.

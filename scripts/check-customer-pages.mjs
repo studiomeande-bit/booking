@@ -50,5 +50,10 @@ const got = strip('https://booking.studio-mean.com/gutschein/?code=A&id=B&ref=C&
 if (got !== 'https://booking.studio-mean.com/gutschein/?utm_source=instagram') fails.push(`통계 주소에서 열쇠가 빠지지 않거나 캠페인 표시가 사라졌습니다 — ${got}`);
 if (/page_(location|referrer): (?!withoutKeys\()/.test(stats)) fails.push('site-analytics.js 가 걸러지지 않은 주소를 통계로 보냅니다');
 
+/* 링크로 받는 페이지는 미리보기 그림을 직접 적는다 — 비워 두면 셀렉 사이트의 호스팅이 번호 없이 연 첫 화면("화면을 열지 못했습니다")을 찍어 넣는다(2027-01-01) */
+for (const page of ['booking/status', 'booking/prep', 'booking/widerruf', 'booking/gutschein', 'select/v2', 'select/pickup']) {
+  if (!/property="og:image"/.test(read(`${page}/index.html`))) fails.push(`${page}: 링크 미리보기 그림(og:image)이 없습니다`);
+}
+
 if (fails.length) { console.error('✗ 손님 화면 검사 실패\n' + fails.map((f) => '  - ' + f).join('\n')); process.exit(1); }
 console.log(`✓ 손님 화면 — 문구 ${count}칸(한·영·독 모두 있음) · 통계 주소에 상품권 코드·세션 번호 없음`);
