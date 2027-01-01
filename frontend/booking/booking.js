@@ -985,6 +985,11 @@ const COPY = {
     otherCountryLabel: '기타 국가명',
     otherCountryPlaceholder: '예: France',
     memoLabel: '요청사항',
+    refLabel: '원하시는 컷 (선택)',
+    refHint: '인스타그램에서 마음에 드는 사진을 찾아 게시물 링크를 붙여 넣어 주세요. 참고해서 장소와 빛에 맞게 찍겠습니다. 예약한 뒤에 보내셔도 됩니다.',
+    refBrowse: '@studio_mean 사진 보기',
+    refHow: '게시물 아래 종이비행기를 누르면 ‘링크 복사’가 있습니다.',
+    refTag: '원하는 컷',
     consentTitle: '표준 촬영 계약서 및 예약 조건',
     consentCopy: '예약을 완료하기 전 아래 표준 촬영 계약 조건을 확인해 주세요. 본 조건은 예약 시 선택 또는 입력한 촬영 상품, 일정, 장소, 비용, 납품 방식 및 별도 합의사항과 함께 적용됩니다.',
     requiredConsentLabel: '필수 동의',
@@ -1238,6 +1243,11 @@ const COPY = {
     otherCountryLabel: 'Other country',
     otherCountryPlaceholder: 'e.g. France',
     memoLabel: 'Notes',
+    refLabel: 'Shots you’d like (optional)',
+    refHint: 'Seen a photo you love on Instagram? Paste the link to the post here. We’ll use it as inspiration and adapt it to the location and light. You can also send it after you book.',
+    refBrowse: 'Browse @studio_mean',
+    refHow: 'Tap the paper plane below the post, then “Copy link”.',
+    refTag: 'Shots I’d like',
     consentTitle: 'Standard photography contract and booking terms',
     consentCopy: 'Please read the standard contract terms below before completing your booking. They apply together with the shooting package, date, location, price, delivery method and any separate agreements selected or entered at booking.',
     requiredConsentLabel: 'Required',
@@ -1491,6 +1501,11 @@ const COPY = {
     otherCountryLabel: 'Anderes Land',
     otherCountryPlaceholder: 'z. B. Frankreich',
     memoLabel: 'Hinweise',
+    refLabel: 'Ihre Wunschbilder (optional)',
+    refHint: 'Gefällt Ihnen ein Foto auf Instagram? Fügen Sie hier den Link zum Beitrag ein. Wir nehmen es als Inspiration und setzen es passend zu Ort und Licht um. Sie können den Link auch nach der Buchung nachreichen.',
+    refBrowse: '@studio_mean ansehen',
+    refHow: 'Tippen Sie unter dem Beitrag auf den Papierflieger, dann auf „Link kopieren“.',
+    refTag: 'Wunschbilder',
     consentTitle: 'Standard-Fotovertrag und Buchungsbedingungen',
     consentCopy: 'Bitte prüfen Sie vor Abschluss der Buchung die folgenden Standard-Vertragsbedingungen. Diese Bedingungen gelten zusammen mit dem bei der Buchung ausgewählten oder eingegebenen Shooting-Paket, Termin, Ort, Preis, Lieferart und gesonderten Vereinbarungen.',
     requiredConsentLabel: 'Pflicht',
@@ -2637,6 +2652,7 @@ function applyCopy() {
   setText('babyNameLabel', copy.babyNameLabel);
   setText('otherCountryLabel', copy.otherCountryLabel);
   setText('memoLabel', copy.memoLabel);
+  ['refLabel', 'refHint', 'refBrowse', 'refHow'].forEach((key) => setText(key, copy[key]));
   setText('consentTitle', copy.consentTitle);
   setText('consentCopy', copy.consentCopy);
   renderContractTerms(copy);
@@ -6022,9 +6038,15 @@ function syncConditionalFields() {
   els.payerNameField.classList.toggle('hidden-field', !needsPayerName);
   els.reshootingField.classList.toggle('hidden-field', !needsReshootingConsent(state.selectedProduct));
   els.bgField.classList.toggle('hidden-field', !(group === 'prof' || group === 'stud'));
+  document.getElementById('refField').classList.toggle('hidden-field', !wantsReference());
   if (group === 'biz') renderBusinessOptions();
   syncMarketingConsentCopy();
   syncMemoPlaceholder();
+}
+
+/* 원하는 컷(인스타그램 링크)은 규격이 정해진 여권·컬러 프로필 사진만 빼고 모두에게 묻는다 */
+function wantsReference() {
+  return !!state.selectedProduct && state.selectedProduct.g !== 'pass' && !isColorProfile();
 }
 
 function syncMemoPlaceholder() {
@@ -7419,6 +7441,9 @@ async function onSubmit(event) {
   if (needsReshootingConsent(state.selectedProduct) && els.reshootingConsent?.checked) {
     payload.memo = `[재촬영약관동의] ${payload.memo}`.trim();
   }
+  // 손님이 고른 사진 링크는 요청사항 끝에 한 줄로 — 확인 메일에도 실리므로 이름표는 손님 언어로 적는다
+  const refLinks = wantsReference() ? String(formData.get('refLinks') || '').trim().replace(/\s+/g, ' ') : '';
+  if (refLinks) payload.memo = `${payload.memo}\n${getCopy().refTag}: ${refLinks}`.trim();
   els.submitBtn.disabled = true;
   els.submitBtn.textContent = getCopy().submitLoading;
   try {

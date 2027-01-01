@@ -424,6 +424,11 @@ details[open] > summary::after { transform: translateY(5px) rotate(-135deg); }
 /* ---------- 4단계: 입력과 주문 내용 ---------- */
 .booking-form { margin-top: 4px; }
 .booking-form > label:not(.checkbox-row), .invoice-fields-grid label, .extras > label:not(.checkbox-row) { display: block; margin-top: 22px; font-size: 15px; font-weight: 500; }
+.ref-field { margin-top: 22px; }
+.ref-field > label { font-size: 15px; font-weight: 500; }
+.ref-field > p { margin-top: 5px; text-wrap: pretty; }
+.ref-field > a { display: inline-flex; align-items: center; min-height: 44px; font-size: 15px; }
+.ref-field > textarea { margin-top: 0; }
 .booking-form small { display: block; margin-top: 7px; font-size: 13.5px; line-height: 1.55; font-weight: 400; color: var(--soft); }
 #nameWarn, #emailGmailWarn { color: var(--bad); }
 .contact-helper-phone { display: grid; grid-template-columns: 112px 1fr; gap: 10px; }
