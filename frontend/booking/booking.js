@@ -2740,9 +2740,9 @@ function applyCopy() {
   try {
     if (state.selectedProduct && els.calendarGrid && !els.calendarGrid.classList.contains('empty-state')) {
       const dur = getCalendarDuration();
-      const monthKey = `${state.calendarYear}_${state.calendarMonth}_${slotGroupOf(state.selectedProduct)}_${dur}`;
-      const monthData = state.calendarCache.get(monthKey);
-      if (monthData) renderCalendar(monthData);
+      // 요일 줄과 날짜는 늘 함께 바뀐다(독일어만 월요일 시작) — 지금 그려진 달을 그대로 다시 그린다
+      if (els.calendarGrid.querySelector('[data-date]')) renderCalendar(state.calendarDrawn);
+      else if (els.calendarGrid.querySelector('.skeleton')) els.calendarGrid.innerHTML = renderCalendarSkeleton();
       if (state.selectedDate) {
         const cs = getCachedSlots(`${state.selectedDate}_${slotGroupOf(state.selectedProduct)}_${dur}`);
         if (Array.isArray(cs)) renderSlots(cs);
@@ -3672,11 +3672,14 @@ function getGroupProducts(groupKey) {
   return list;
 }
 
+/* 독일어 달력은 월요일부터, 한국어와 영어 달력은 일요일부터 — 요일 줄과 첫날의 빈칸이 같은 값을 쓴다 */
+const weekStart = () => (state.lang === 'de' ? 1 : 0);
+
 function renderWeekdayHeader() {
   const labels = state.lang === 'en'
     ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
     : state.lang === 'de'
-      ? ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
+      ? ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
       : ['일', '월', '화', '수', '목', '금', '토'];
   els.calendarWeekdays.innerHTML = labels.map((label) => `<div class="calendar-weekday">${escapeHtml(label)}</div>`).join('');
 }
@@ -6638,7 +6641,7 @@ async function loadSlotsForDate(dateKey) {
 
 function renderCalendarSkeleton() {
   // 로딩 중에도 달력 구조(요일 오프셋 + 날짜 숫자)를 유지해 화면 흔들림과 혼란을 줄임
-  const firstDay = new Date(state.calendarYear, state.calendarMonth, 1).getDay();
+  const firstDay = (new Date(state.calendarYear, state.calendarMonth, 1).getDay() - weekStart() + 7) % 7;
   const daysInMonth = new Date(state.calendarYear, state.calendarMonth + 1, 0).getDate();
   const cells = [];
   for (let i = 0; i < firstDay; i += 1) cells.push('<div class="calendar-cell muted"></div>');
@@ -6650,6 +6653,7 @@ function renderCalendarSkeleton() {
 
 function renderCalendar(data) {
   const copy = getCopy();
+  state.calendarDrawn = data;
   const safeData = data && typeof data === 'object' ? data : {};
   const unavailSource = Array.isArray(safeData.unavail) ? safeData.unavail : [];
   const closedSource = Array.isArray(safeData.closed) ? safeData.closed : [];
@@ -6658,7 +6662,7 @@ function renderCalendar(data) {
   const closed = new Set(closedSource);
   const today = new Date();
   const todayKey = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Berlin' }).format(new Date()); // 예약 기준 시간대 — 로컬 날짜로 재면 한국 방문자에게 베를린 당일이 잠긴다
-  const firstDay = new Date(state.calendarYear, state.calendarMonth, 1).getDay();
+  const firstDay = (new Date(state.calendarYear, state.calendarMonth, 1).getDay() - weekStart() + 7) % 7;
   const daysInMonth = new Date(state.calendarYear, state.calendarMonth + 1, 0).getDate();
   const cells = [];
   for (let i = 0; i < firstDay; i += 1) cells.push('<div class="calendar-cell muted"></div>');

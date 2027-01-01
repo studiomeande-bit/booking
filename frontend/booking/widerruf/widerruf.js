@@ -17,46 +17,49 @@
 
   var T = {
     ko: {
-      intro: '예약 계약을 철회하시려면 아래 내용을 확인하고 「철회 확정」을 눌러 주세요. 접수되는 즉시 내용과 접수 시각이 담긴 확인 메일을 보내 드립니다.',
-      name: '이름', contract: '철회할 계약', email: '수신 확인을 받을 이메일',
-      contractHint: '예약한 상품과 촬영 일시(예: 스튜디오 Basic, 2026-10-10 11:00) 또는 계약 번호를 적어 주세요.',
-      emailHint: '접수 확인은 이 주소로 보내 드립니다.',
-      statement: '보내실 의사표시', statementDone: '의사표시', sending: '보내는 중…',
-      errName: '이름을 입력해 주세요.', errContract: '철회할 계약을 적어 주세요.', errEmail: '올바른 이메일 주소를 입력해 주세요.',
-      errGeneric: '전송하지 못했습니다. 잠시 후 다시 시도하시거나 studio.mean.de@gmail.com 으로 철회 의사를 보내 주세요. 기간 안에 보내신 이메일도 똑같이 유효합니다.',
-      doneTitle: '철회가 접수되었습니다',
-      doneText: '아래 내용이 접수되었습니다. 같은 내용을 {email} 으로 보내 드렸습니다.',
-      doneNoMail: '아래 내용이 접수되었습니다. 확인 메일을 보내지 못해 스튜디오가 따로 연락드립니다. 이 화면을 저장해 두세요.',
-      received: '접수 일시',
-      pass: '여권·비자 사진 예약은 무구속 예약이라 철회가 필요 없습니다. 예약 메일의 「예약 취소 요청」으로 취소만 해 주세요.'
+      intro: '여기에서 예약 계약을 철회하실 수 있습니다. 내용을 확인하고 「철회 확정」을 누르시면 접수한 내용과 시각을 바로 메일로 보내 드립니다.',
+      name: '이름', contract: '철회할 계약', email: '접수 확인을 받을 이메일', mail: '이메일',
+      contractHint: '예약한 상품과 촬영 날짜, 또는 계약 번호를 적어 주세요. 예: 스튜디오 Basic, 2027년 3월 10일 11:00',
+      emailHint: '접수 확인을 이 주소로 보내 드립니다.',
+      statement: '보내실 내용', statementDone: '보내신 내용', sending: '보내는 중',
+      errName: '이름을 적어 주세요.', errContract: '철회할 계약을 적어 주세요.', errEmail: '이메일 주소를 다시 확인해 주세요.',
+      errGeneric: '보내지 못했습니다. 잠시 뒤에 다시 눌러 주세요. studio.mean.de@gmail.com 으로 철회하신다고 메일을 보내셔도 됩니다. 기간 안에 보내신 메일은 똑같이 효력이 있습니다.',
+      doneTitle: '철회를 접수했습니다.',
+      doneText: '같은 내용을 {email} 으로 보내 드렸습니다.',
+      doneNoMail: '확인 메일을 보내지 못했습니다. 저희가 따로 연락드리겠습니다. 이 화면을 저장해 두세요.',
+      received: '접수 시각', clock: '독일 시간',
+      pass: '여권·비자 사진 예약은 구속력이 없어 철회하지 않으셔도 됩니다. 예약 메일의 「예약 취소 요청」을 눌러 주세요.',
+      foot: '오버우어젤 스튜디오와 프랑크푸르트 야외에서 사진과 영상을 찍습니다.'
     },
     en: {
-      intro: 'To withdraw from your booking contract, check the details below and press “Confirm withdrawal”. We will immediately email you an acknowledgement with the content and the time of receipt.',
-      name: 'Name', contract: 'Contract to withdraw from', email: 'Email for the acknowledgement',
-      contractHint: 'The booked package and shoot date/time (e.g. Studio Basic, 2026-10-10 11:00) or the contract number.',
-      emailHint: 'We will send the acknowledgement of receipt to this address.',
-      statement: 'Your statement', statementDone: 'Statement', sending: 'Sending…',
-      errName: 'Please enter your name.', errContract: 'Please describe the contract.', errEmail: 'Please enter a valid email address.',
-      errGeneric: 'Could not send. Please try again shortly, or email your withdrawal to studio.mean.de@gmail.com — an email sent within the period is equally valid.',
-      doneTitle: 'Your withdrawal has been received',
-      doneText: 'We have received the statement below and sent the same details to {email}.',
-      doneNoMail: 'We have received the statement below. The acknowledgement email could not be sent — the studio will contact you. Please keep this page.',
-      received: 'Received',
-      pass: 'Passport/visa photo reservations are non-binding, so no withdrawal is needed — just cancel via “Request cancellation” in your booking email.'
+      intro: 'You can withdraw from your booking contract here. Check the details and press “Confirm withdrawal”. We’ll email you right away with what we received and when.',
+      name: 'Name', contract: 'Contract to withdraw from', email: 'Email for the confirmation of receipt', mail: 'Email',
+      contractHint: 'Your package and the date of the shoot, or the contract number. Example: Studio Basic, March 10, 2027, 11:00',
+      emailHint: 'We’ll send the confirmation of receipt to this address.',
+      statement: 'Your statement', statementDone: 'Your statement', sending: 'Sending',
+      errName: 'Please enter your name.', errContract: 'Please describe the contract.', errEmail: 'Please check the email address.',
+      errGeneric: 'That didn’t go through. Please try again in a moment, or email your withdrawal to studio.mean.de@gmail.com. An email sent within the withdrawal period is just as valid.',
+      doneTitle: 'We’ve received your withdrawal.',
+      doneText: 'We’ve sent the same details to {email}.',
+      doneNoMail: 'We couldn’t send the confirmation email, so we’ll contact you separately. Please save this page.',
+      received: 'Received', clock: 'German time',
+      pass: 'Passport and visa photo appointments aren’t binding, so you don’t need to withdraw. Just use “Request cancellation” in your booking email.',
+      foot: 'Photos and video in our Oberursel studio and outdoors in Frankfurt.'
     },
     de: {
-      intro: 'Wenn Sie Ihren Vertrag widerrufen möchten, prüfen Sie bitte die Angaben unten und klicken Sie auf „Widerruf bestätigen“. Wir senden Ihnen sofort eine Eingangsbestätigung mit dem Inhalt und dem Zeitpunkt des Eingangs per E-Mail.',
-      name: 'Name', contract: 'Vertrag, den Sie widerrufen', email: 'E-Mail für die Eingangsbestätigung',
-      contractHint: 'Gebuchtes Paket und Termin (z. B. Studio Basic, 10.10.2026 11:00) oder Vertragsnummer.',
-      emailHint: 'An diese Adresse senden wir die Eingangsbestätigung.',
-      statement: 'Ihre Erklärung', statementDone: 'Erklärung', sending: 'Wird gesendet…',
-      errName: 'Bitte geben Sie Ihren Namen ein.', errContract: 'Bitte geben Sie den Vertrag an.', errEmail: 'Bitte geben Sie eine gültige E-Mail-Adresse ein.',
-      errGeneric: 'Senden fehlgeschlagen. Bitte versuchen Sie es gleich noch einmal oder senden Sie Ihren Widerruf per E-Mail an studio.mean.de@gmail.com — eine innerhalb der Frist gesendete E-Mail ist ebenso wirksam.',
-      doneTitle: 'Ihr Widerruf ist eingegangen',
-      doneText: 'Wir haben die folgende Erklärung erhalten und dieselben Angaben an {email} gesendet.',
-      doneNoMail: 'Wir haben die folgende Erklärung erhalten. Die Eingangsbestätigung per E-Mail ist fehlgeschlagen — das Studio meldet sich bei Ihnen. Bitte bewahren Sie diese Seite auf.',
-      received: 'Eingegangen am',
-      pass: 'Reservierungen für Pass- und Visafotos sind unverbindlich — ein Widerruf ist nicht nötig. Bitte sagen Sie den Termin einfach über „Stornierung anfragen“ in Ihrer Buchungs-E-Mail ab.'
+      intro: 'Hier können Sie Ihren Vertrag widerrufen. Prüfen Sie die Angaben und klicken Sie auf „Widerruf bestätigen“. Sie erhalten sofort eine E-Mail mit dem Inhalt und dem Zeitpunkt des Eingangs.',
+      name: 'Name', contract: 'Vertrag, den Sie widerrufen', email: 'E-Mail für die Eingangsbestätigung', mail: 'E-Mail',
+      contractHint: 'Gebuchtes Paket und Termin oder Vertragsnummer. Beispiel: Studio Basic, 10. März 2027, 11:00 Uhr',
+      emailHint: 'An diese Adresse schicken wir die Eingangsbestätigung.',
+      statement: 'Ihre Erklärung', statementDone: 'Ihre Erklärung', sending: 'Wird gesendet',
+      errName: 'Bitte geben Sie Ihren Namen ein.', errContract: 'Bitte geben Sie den Vertrag an.', errEmail: 'Bitte prüfen Sie die E-Mail-Adresse.',
+      errGeneric: 'Das hat nicht geklappt. Bitte versuchen Sie es gleich noch einmal oder senden Sie Ihren Widerruf per E-Mail an studio.mean.de@gmail.com. Eine E-Mail innerhalb der Frist ist genauso wirksam.',
+      doneTitle: 'Ihr Widerruf ist eingegangen.',
+      doneText: 'Dieselben Angaben haben wir an {email} geschickt.',
+      doneNoMail: 'Die Bestätigung per E-Mail konnten wir nicht senden. Wir melden uns deshalb bei Ihnen. Bitte speichern Sie diese Seite.',
+      received: 'Eingegangen am', clock: 'deutsche Zeit',
+      pass: 'Termine für Pass- und Visafotos sind unverbindlich, ein Widerruf ist nicht nötig. Sagen Sie den Termin einfach über „Stornierung anfragen“ in Ihrer Buchungs-E-Mail ab.',
+      foot: 'Fotos und Videos im Studio in Oberursel und draußen in Frankfurt am Main.'
     }
   };
 
@@ -68,6 +71,12 @@
   function $(id) { return document.getElementById(id); }
   function el(tag, text, cls) { var n = document.createElement(tag); n.textContent = text; if (cls) n.className = cls; return n; }
   function form() { return $('wrForm'); }
+  /* '2027-01-15 14:30' → 그 나라 말로. 계약을 가리키는 글이라 해를 늘 적는다 */
+  function when(ymd, hm) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || '')), t = String(hm || '').trim();
+    var day = m ? new Intl.DateTimeFormat({ ko: 'ko-KR', en: 'en-US', de: 'de-DE' }[lang], { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(ymd + 'T12:00:00Z')) : String(ymd || '');
+    return day + (t ? (lang === 'ko' ? ' ' : ', ') + t + (lang === 'de' ? ' Uhr' : '') : '');
+  }
 
   function renderLegal() {
     var box = $('legal');
@@ -101,6 +110,7 @@
     document.documentElement.lang = lang;
     Array.prototype.forEach.call(document.querySelectorAll('.lang-btn'), function (b) {
       b.classList.toggle('active', b.dataset.lang === lang);
+      b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
     });
     if (W) {
       $('pageTitle').textContent = W[lang].withdrawLabel;
@@ -116,6 +126,7 @@
     $('hintEmail').textContent = t.emailHint;
     $('lblStatement').textContent = t.statement;
     $('passHint').textContent = t.pass;
+    $('foot').textContent = t.foot;
     renderLegal();
   }
 
@@ -140,8 +151,8 @@
         if (!f.elements.email.value) f.elements.email.value = d.email || '';
         if (!f.elements.contract.value) {
           f.elements.contract.value = what === 'select' && W
-            ? W[lang].selectContract + ' — ' + [d.product, d.date].filter(Boolean).join(' · ')
-            : [d.product, [d.date, d.time].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+            ? W[lang].selectContract + ': ' + [d.product, when(d.date)].filter(Boolean).join(', ')
+            : [d.product, when(d.date, d.time)].filter(Boolean).join(', ');
         }
         if (!params.get('lang') && !storedLang() && d.lang) { lang = normalizeLang(d.lang); render(); }
       })
@@ -156,10 +167,10 @@
     var name = f.elements.name.value.trim();
     var contract = f.elements.contract.value.trim();
     var email = f.elements.email.value.trim();
-    if (name.length < 2) { showError(t.errName); f.elements.name.focus(); return; }
-    if (!contract) { showError(t.errContract); f.elements.contract.focus(); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError(t.errEmail); f.elements.email.focus(); return; }
-    showError('');
+    var bad = name.length < 2 ? 'name' : !contract ? 'contract' : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'email' : '';
+    ['name', 'contract', 'email'].forEach(function (k) { f.elements[k].setAttribute('aria-invalid', String(k === bad)); });
+    showError(bad ? { name: t.errName, contract: t.errContract, email: t.errEmail }[bad] : '');
+    if (bad) { f.elements[bad].focus(); return; }
     sending = true;
     $('confirmBtn').disabled = true;
     $('confirmBtn').textContent = t.sending;
@@ -191,7 +202,7 @@
     $('formCard').classList.add('hidden');
     $('doneTitle').textContent = t.doneTitle;
     $('doneText').textContent = d.receiptSent ? t.doneText.replace('{email}', email) : t.doneNoMail;
-    var rows = [[t.statementDone, W ? W[lang].statement : ''], [t.name, name], [t.contract, contract], [t.email, email], [t.received, d.receivedAt + ' (Europe/Berlin)']];
+    var rows = [[t.statementDone, W ? W[lang].statement : ''], [t.name, name], [t.contract, contract], [t.mail, email], [t.received, when(String(d.receivedAt || '').slice(0, 10), String(d.receivedAt || '').slice(11)) + ' (' + t.clock + ')']];
     var list = $('doneList');
     list.replaceChildren();
     rows.forEach(function (row) {
@@ -200,7 +211,8 @@
       list.appendChild(wrap);
     });
     $('doneCard').classList.remove('hidden');
-    $('doneCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.scrollTo(0, 0);
+    $('doneTitle').focus({ preventScroll: true });
   }
 
   Array.prototype.forEach.call(document.querySelectorAll('.lang-btn'), function (btn) {
@@ -212,7 +224,7 @@
   });
   form().addEventListener('submit', submit);
   render();
-  if (what === 'select' && !ref && W) form().elements.contract.value = W[lang].selectContract + ' — ';
+  if (what === 'select' && !ref && W) form().elements.contract.value = W[lang].selectContract + ': ';
   prefill();
   // 웹앱 콜드 스타트(최대 30초대) 완화 — 폼을 채우는 동안 컨테이너를 데운다
   try { fetch(API_BASE + '?api=warmup', { cache: 'no-store' }).catch(function () {}); } catch (e) {}

@@ -251,7 +251,7 @@ export const LOOK = {
 };
 
 /* ---------- 사진 ---------- */
-const file = (id, w) => `./photos/${id}-${w}.webp`;
+const file = (id, w) => `/photos/${id}-${w}.webp`;   // 절대 경로 — /status/ 같은 하위 페이지도 같은 사진을 건다
 function img(id, sizes, eager) {
   const set = [160, 320, ...(LARGE.has(id) ? [640] : []), ...(LARGE.has(id) && !NO_960.has(id) ? [960] : [])];
   return `<img src="${file(id, 320)}" srcset="${set.map((w) => `${file(id, w)} ${w}w`).join(', ')}" sizes="${sizes}" width="320" height="480" alt=""${eager ? '' : ' loading="lazy"'} decoding="async">`;
@@ -282,8 +282,8 @@ export const thumbs = (key, n) => `<span class="pc-prints${n > 10 ? ' many' : n 
 
 const setOf = (key) => PHOTOS[key] || PHOTOS.prof;
 /* 밀착 인화지 아홉 칸(원본 전체), 겹쳐 놓은 사진(보정본) */
-const sheet = (key, ring) => `<i class="sheet">${Array.from({ length: 9 }, (_, i) => `<i>${img(setOf(key)[i % setOf(key).length], '40px')}${ring && [1, 3, 8].includes(i) ? pen('ring') : ''}</i>`).join('')}</i>`;
-const stack = (key, n) => `<i class="stack">${Array.from({ length: Math.min(4, Math.max(1, n || 1)) }, (_, i) => `<i style="--i:${i}">${img(setOf(key)[i % setOf(key).length], '60px')}</i>`).join('')}</i>`;
+export const sheet = (key, ring) => `<i class="sheet">${Array.from({ length: 9 }, (_, i) => `<i>${img(setOf(key)[i % setOf(key).length], '40px')}${ring && [1, 3, 8].includes(i) ? pen('ring') : ''}</i>`).join('')}</i>`;
+export const stack = (key, n) => `<i class="stack">${Array.from({ length: Math.min(4, Math.max(1, n || 1)) }, (_, i) => `<i style="--i:${i}">${img(setOf(key)[i % setOf(key).length], '60px')}</i>`).join('')}</i>`;
 
 /* 여권사진으로 받는 것: 한국은 여덟 장, 독일은 QR 코드가 인쇄된 종이, 그 밖의 나라는 인화 */
 const face = (x, y) => `<g transform="translate(${x} ${y})"><rect class="sh" width="35" height="45"/><path class="h" d="M17.500 5C10.800 5 7.900 10 8.100 17.200 8.300 25 12 38.500 17.500 38.500S26.700 25 26.900 17.200C27.100 10 24.200 5 17.500 5ZM13 36.200V39C13 41.500 6 41.800 2.200 45M22 36.200V39C22 41.500 29 41.800 32.800 45"/></g>`;
@@ -531,7 +531,7 @@ const ICON = {
   mail: 'M4 8h40v26H4ZM4 9l20 15L44 9',
   bank: 'M4 15 24 5l20 10ZM9 19v12M19 19v12M29 19v12M39 19v12M4 35h40'
 };
-const icon = (name) => `<svg viewBox="0 0 48 40" aria-hidden="true"><path d="${ICON[name]}"/></svg>`;
+export const icon = (name) => `<svg viewBox="0 0 48 40" aria-hidden="true"><path d="${ICON[name]}"/></svg>`;
 
 export function planHtml(L, plan) {
   const row = (pic, [name, big, small], cls = '') => `<li class="${cls}"><span class="pic">${pic}</span><div><b>${esc(name)}</b>${big ? `<strong>${esc(big)}</strong>` : ''}${small ? `<span>${small}</span>` : ''}</div></li>`;

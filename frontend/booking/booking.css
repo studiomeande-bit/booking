@@ -16,7 +16,8 @@
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: calc(var(--head) + 24px); }
-body { margin: 0; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 400 16px/1.6 "Schibsted Grotesk", "Noto Sans KR", system-ui, sans-serif; -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: break-word; }
+body { margin: 0; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); font: 400 16px/1.6 "Schibsted Grotesk", "Noto Sans KR", system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
+body:lang(ko) { word-break: keep-all; }   /* 한국어만 — 사파리는 keep-all 이면 '8. Januar' 와 '10:30' 을 줄 끝에서 가른다 */
 .hidden, .hidden-field, .hidden-step, [hidden] { display: none !important; }
 b, strong { font-weight: 500; }
 h1, h2, h3, h4, h5, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }

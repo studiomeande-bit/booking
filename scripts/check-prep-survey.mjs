@@ -1,55 +1,58 @@
 #!/usr/bin/env node
 /**
- * check-prep-survey.mjs — 촬영 준비 설문(/prep) 문항 목록 검사기
+ * check-prep-survey.mjs — 촬영 준비 설문(/prep) 문항 검사기. 문항은 frontend/booking/prep/questions.js 한 곳에만 있다.
  *
- * 왜 필요한가: 야외(snap) 목록은 웨딩 목록에서 골라 만든다. 2026-08-26 에 웨딩 목록 맨 앞에 문항 하나를
- *   끼워 넣자, 자리 번호로 고르던 야외 목록이 한 칸씩 밀려 야외 고객에게 '청첩장·드레스·부케'를 넉 달 동안
- *   물었다(2026-12-29 수리 — 이제 id 로 고른다). id 를 바꾸거나 지우면 목록에 빈 칸이 생겨 야외 설문 페이지가
- *   통째로 멈추므로, 그 경우도 여기서 잡는다.
+ * 왜 필요한가: 2026-08-26 에 웨딩 목록 맨 앞에 문항 하나를 끼워 넣자, 자리 번호로 골라 만들던 야외 목록이 밀려 야외 고객에게
+ *   '청첩장·드레스·부케'를 넉 달 동안 물었다. 보기에서 낱말 하나가 빠지거나 한 언어만 비어도 화면은 조용히 이상해진다.
+ *   ① 문항의 모양과 세 언어 ② 꼭 답할 질문(느낌 말 16개 중 3개까지) ③ 야외에 웨딩 질문이 섞이지 않는지 ④ 고르기와 요약의 규칙.
  *
  * 사용법:  node scripts/check-prep-survey.mjs       (불일치 시 exit 1)
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runInNewContext } from 'node:vm';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const src = readFileSync(join(ROOT, 'frontend', 'booking', 'prep', 'prep.js'), 'utf8');
-// 문항 정의 구간 = 'var Q = {' 부터 다음 선언 'var T = {' 앞까지. 저장소의 자기 파일만 읽어 빈 컨텍스트에서 실행한다.
-const from = src.indexOf('  var Q = {');
-const to = src.indexOf('\n  var T = {');
-let Q;
-try {
-  if (from < 0 || to < from) throw new Error("'var Q = {' … 'var T = {' 구간이 없습니다");
-  Q = runInNewContext(`${src.slice(from, to)}\n;Q`, {});
-} catch (error) {
-  console.error(`✗ prep.js 의 문항 정의를 읽지 못했습니다 — ${error.message}`);
-  process.exit(1);
-}
+const load = (path) => import('data:text/javascript,' + encodeURIComponent(readFileSync(join(ROOT, 'frontend', 'booking', path), 'utf8')));
+const fails = [], ok = (cond, msg) => { if (!cond) fails.push(msg); };
+const HANGUL = /[가-힣]/, GROUPS = ['prof', 'stud', 'wed', 'snap'], LANGS = ['ko', 'en', 'de'];
+const { Q, questionsFor, picked, summaryOf } = await load('prep/questions.js');
 
-const fails = [];
-const ok = (cond, msg) => { if (!cond) fails.push(msg); };
-const arr = (list) => (Array.isArray(list) ? list : []);   // 목록이 통째로 없어도 아래 검사가 제 문구로 실패하게
-const ids = (list) => arr(list).map((q) => q && q.id);
-const options = (list, id) => (arr(list).find((q) => q && q.id === id)?.c || []).map((o) => o[0]);
-const text = (v) => (typeof v === 'function' ? String(v) : JSON.stringify(v));   // JSON 은 함수(when)를 버린다
-const same = (a, b) => text(a) === text(b);
-
-for (const [group, list] of Object.entries(Q)) {
-  ok(Array.isArray(list) && list.every((q) => q && q.id && q.t && Array.isArray(q.c)), `${group}: 빈 칸이나 모양이 틀린 문항이 있습니다 — ${JSON.stringify(ids(list))}`);
-  ok(new Set(ids(list)).size === arr(list).length, `${group}: 문항 id 가 겹칩니다 — ${JSON.stringify(ids(list))}`);
+ok(JSON.stringify(Object.keys(Q).sort()) === JSON.stringify([...GROUPS].sort()), `촬영 종류가 다릅니다 — ${Object.keys(Q)}`);
+ok(questionsFor({ itemGroup: 'pass' }).length === 0, '여권에는 설문이 없어야 합니다');
+const three = (o, where) => LANGS.forEach((l) => ok(o && o[l] && (l === 'ko' || !HANGUL.test(o[l])), `${where}: ${l} 문구가 없거나 한글이 섞였습니다 — ${o && o[l]}`));
+const counts = [];
+for (const g of GROUPS) {
+  const all = questionsFor({ itemGroup: g, people: 4, memo: '', optionKeys: ['dog'] }), home = questionsFor({ itemGroup: g, people: 4, memo: '[홈스냅]', optionKeys: ['dog'] });
+  const ids = all.map((q) => q.id), list = [...new Set([...all, ...home])];
+  counts.push(`${g} ${questionsFor({ itemGroup: g, people: 2, memo: '', optionKeys: [] }).length}`);
+  ok(new Set(ids).size === ids.length, `${g}: 문항 이름이 겹칩니다 — ${ids}`);
+  for (const q of list) {
+    const at = `${g} ${q.id}`;
+    ok(q.s && HANGUL.test(q.s), `${at}: 요약에 쓸 짧은 이름이 없습니다`); three(q.t, `${at} 질문`); if (q.hint) three(q.hint, `${at} 설명`); if (q.free) three(q.free, `${at} 직접 적는 칸`);
+    ok(Array.isArray(q.c) && (q.c.length > 1 || (q.free && q.free.open === true)), `${at}: 보기가 없습니다`);
+    ok(new Set(q.c.map((c) => c[0])).size === q.c.length, `${at}: 보기의 저장 이름이 겹칩니다`);
+    for (const c of q.c) ok(/^[A-Za-z0-9]+$/.test(c[0]) && c[1] && c[2] && c[3] && !HANGUL.test(c[2] + c[3]), `${at}: 보기 '${c[0]}' 의 세 언어가 갖춰지지 않았습니다`);
+    if (q.free && typeof q.free.open === 'string') ok(q.c.some((c) => c[0] === q.free.open), `${at}: 적는 칸을 여는 보기 '${q.free.open}' 가 없습니다`);
+  }
+  const first = all[0];
+  ok(first && first.id === 'feel' && first.need && first.max === 3 && first.c.length === 16, `${g}: 느낌 말 16개(3개까지)가 꼭 답할 첫 질문이 아닙니다`);
+  ok(all.filter((q) => q.need).map((q) => q.id).join() === (g === 'prof' || g === 'stud' ? 'feel,background' : 'feel'), `${g}: 꼭 답할 질문이 달라졌습니다 — ${all.filter((q) => q.need).map((q) => q.id)}`);
+  ok(ids.slice(-2).join() === 'printplan,deadline' && ids.includes('occasion'), `${g}: 계기·인화·기한이 빠졌습니다`);
+  ok(!/slim|날씬|통통/.test(JSON.stringify(list)), `${g}: 체형 보기가 다시 들어왔습니다(사장님 2026-12-30 에 뺐다)`);
 }
-ok(ids(Q.snap).join() === 'mood,colorTone,posed,concerns', `야외(snap) 문항이 무드·색감·연출 비율·신경 쓰이는 부분이 아닙니다 — ${JSON.stringify(ids(Q.snap))}`);
-ok(!options(Q.snap, 'concerns').includes('guests'), '야외(snap) 설문에 웨딩 전용 보기(하객)가 있습니다.');
-// 야외 문항은 웨딩 문항 그대로다 — 달라도 되는 것은 '신경 쓰이는 부분'에서 뺀 하객 보기 하나뿐(복수 선택·선택 문항 표시가 빠지거나 보기가 비면 여기서 잡힌다)
-for (const q of arr(Q.snap).filter(Boolean)) {
-  const orig = arr(Q.wed).find((w) => w && w.id === q.id) || {};
-  const wantC = arr(orig.c).filter((o) => q.id !== 'concerns' || o[0] !== 'guests');
-  ok(wantC.length > 0 && Object.keys({ ...orig, ...q }).every((k) => same(q[k], k === 'c' ? wantC : orig[k])), `야외(snap) '${q.id}' 문항이 웨딩 문항과 다릅니다 — 하객 보기 말고는 같아야 합니다.`);
-}
-ok(options(Q.wed, 'concerns').includes('guests'), '웨딩 설문에서 하객 보기가 빠졌습니다 — 야외용으로 걸러낼 때 웨딩 목록까지 바뀌었습니다.');
-for (const id of ['usage', 'moments']) ok(ids(Q.wed).includes(id) && !ids(Q.snap).includes(id), `웨딩 전용 문항 '${id}' 는 웨딩에만 있어야 합니다.`);
+const snap = questionsFor({ itemGroup: 'snap', people: 2, memo: '', optionKeys: [] }), wed = questionsFor({ itemGroup: 'wed', people: 2, memo: '', optionKeys: [] });
+ok(!/하객|청첩장|드레스|부케/.test(JSON.stringify(snap)), '야외 설문에 웨딩 전용 말이 있습니다');
+ok(wed.some((q) => q.id === 'usage') && wed.some((q) => q.id === 'moments') && !snap.some((q) => ['usage', 'moments'].includes(q.id)), '웨딩 전용 문항은 웨딩에만 있어야 합니다');
+const where = (memo) => questionsFor({ itemGroup: 'snap', people: 2, memo, optionKeys: [] }).map((q) => q.id);
+ok(where('').includes('scenes') && !where('').includes('homeScenes') && where('[홈스냅] 안녕').includes('homeScenes') && !where('[홈스냅] 안녕').includes('scenes'), '야외와 홈스냅의 장면 질문이 갈리지 않습니다');
 
-if (fails.length) { console.error(`✗ 준비 설문 문항 검사 실패 ${fails.length}건`); fails.forEach((f) => console.error(`  - ${f}`)); process.exit(1); }
-console.log(`✓ 준비 설문 문항: ${Object.entries(Q).map(([g, l]) => `${g} ${l.length}`).join(' · ')} — 야외 = ${ids(Q.snap).join(' · ')}`);
+const max = { c: [], max: 3 }, one = { c: [], one: true }, any = { c: [] };
+ok(picked(max, ['a', 'b', 'c'], 'd').join() === 'b,c,d' && picked(max, ['a', 'b'], 'a').join() === 'b', '세 개까지: 넘치면 가장 먼저 고른 것이 빠지고, 다시 누르면 취소된다');
+ok(picked(one, ['a'], 'b').join() === 'b' && picked(any, ['a', 'b'], 'none').join() === 'none' && picked(any, ['none'], 'a').join() === 'a', "하나만 고르는 문항과 '없습니다'는 다른 답과 같이 남지 않는다");
+const long = summaryOf(wed, Object.fromEntries(wed.map((q) => [q.id, q.c.slice(0, q.one ? 1 : q.max || 9).map((c) => c[0])])), Object.fromEntries(wed.map((q) => [q.id, '가'.repeat(300)])), '휠체어를 씁니다 ' + '나'.repeat(400));
+ok(long.startsWith('메모 휠체어를 씁니다') && long.indexOf(' / ') < 210, '손님이 직접 쓴 메모가 요약 맨 앞에 200자까지 있어야 한다(서버가 900자에서 자른다)');
+ok(summaryOf(snap, { feel: [snap[0].c[0][0]] }, { scenes: '강가' }, '') === `느낌 ${snap[0].c[0][1].split(' — ')[0]} / ${snap.find((q) => q.id === 'scenes').s} 강가`, `보기를 고르지 않고 적기만 한 답도 요약에 나온다 — ${summaryOf(snap, { feel: [snap[0].c[0][0]] }, { scenes: '강가' }, '')}`);
+
+if (fails.length) { console.error(`✗ 준비 설문 검사 실패 ${fails.length}건\n${fails.map((f) => `  - ${f}`).join('\n')}`); process.exit(1); }
+console.log(`✓ 준비 설문 문항: ${counts.join(' · ')} — 세 언어, 꼭 답할 질문, 야외와 웨딩의 구분, 요약`);

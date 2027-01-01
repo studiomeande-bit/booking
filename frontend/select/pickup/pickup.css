@@ -1,0 +1,70 @@
+/* 인화한 사진을 찾으러 올 시간 고르기 — 흰 벽. 바탕은 shared/wall.css, 걸린 종이와 이름표는 shared/prints.css */
+@import "../../shared/wall.css";
+@import "../../shared/prints.css";
+@import "../font.css";
+
+.waiting { padding: 30vh 0; text-align: center; color: var(--soft); }
+.info { max-width: 560px; padding-top: 64px; }
+.info p { margin-top: 10px; color: var(--soft); white-space: pre-line; }
+.acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.acts > * { display: inline-grid; place-items: center; min-height: 54px; padding: 12px 22px; text-align: center; text-decoration: none; }
+.intro { padding-top: 38px; }
+
+/* ---------- 종이 달력(예약 화면과 같은 모양) ---------- */
+.cal { position: relative; margin-top: 62px; padding: 12px 11px 16px; background: #fff; box-shadow: var(--hang); }
+.cal::before { content: ""; position: absolute; inset: -40px -10px auto; height: 40px; background: linear-gradient(var(--wire) 0 0) 24% 0 / 1px 100% no-repeat, linear-gradient(var(--wire) 0 0) 76% 0 / 1px 100% no-repeat, var(--rail) 0 0 / 100% 4px no-repeat, linear-gradient(rgb(26 26 46 / .1), transparent); }
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.cal-head strong { font-size: 18px; }
+.month-btn { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: none; }
+.month-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.month-btn:disabled { opacity: .25; cursor: default; }
+.week, .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.week span { padding: 8px 0; text-align: center; font-size: 13px; color: var(--soft); }
+.day { position: relative; display: grid; place-items: center; height: 50px; padding: 0; border: 0; background: none; font-weight: 500; font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; }
+.day:disabled { color: #a3a3ad; font-weight: 400; cursor: default; }
+.day .pen { inset: 3px calc(50% - 23px); width: 46px; height: 44px; }
+.cal-note { margin: 8px 6px 0; font-size: 14px; color: var(--soft); }
+.cal-note:empty { display: none; }
+.cal-note button, #slotNote button { margin-left: 8px; }
+
+.times { margin-top: 38px; scroll-margin-bottom: calc(var(--barh) + 20px); }
+.slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 10px; margin-top: 14px; }
+.slots:empty { display: none; }
+.slot { position: relative; min-height: 50px; padding: 4px; border: 1px solid #c6c6cf; border-radius: 3px; background: #fff; -webkit-tap-highlight-color: transparent; }
+.slot.on { border-color: transparent; }
+.slot .pen { inset: -4px -4px; width: calc(100% + 8px); height: calc(100% + 8px); }
+#slotNote { margin-top: 8px; font-size: 15px; }
+#slotNote:empty { display: none; }
+@media (hover: hover) { .day:not(:disabled):hover { color: var(--pen); } .slot:not(.on):hover { border-color: var(--ink); } }
+
+/* ---------- 예약한 뒤: 달력에서 떼어 건 한 장 ---------- */
+.leaf { display: grid; align-content: center; justify-items: center; aspect-ratio: 3 / 4; padding: 10px; text-align: center; font-size: 15px; line-height: 1.4; }
+.leaf b { font-size: 58px; line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.booked h1 { margin-top: 36px; }
+.booked > p { margin-top: 9px; max-width: 34em; color: var(--soft); }
+.booked .side { grid-template-columns: 132px 1fr; }
+
+/* ---------- 우편으로 받기 ---------- */
+.fold { margin-top: 52px; border-top: 1px solid var(--line); }
+.mail-in { max-width: 560px; }
+.mail-in label { display: block; margin-top: 20px; font-size: 15px; font-weight: 500; }
+.fold .hint { margin-top: 8px; }
+.fold .hint:empty { display: none; }
+.fold .bad { margin-top: 12px; font-size: 15px; font-weight: 500; color: var(--bad); }
+.mail-in [aria-invalid="true"] { border-color: var(--bad); }
+.mail-in .btn { margin: 20px 0 26px; }
+
+@media (min-width: 900px) {
+  .intro { grid-column: 1 / -1; padding-top: 54px; }
+  .intro h1, .info h1, .booked h1 { font-size: 34px; line-height: 1.28; }
+  .lede, .booked > p { font-size: 17px; }
+  .choose:not([hidden]) { display: grid; grid-template-columns: minmax(0, 500px) minmax(0, 1fr); gap: 0 84px; align-items: start; }
+  .cal { padding: 16px 22px 20px; }
+  .day { height: 56px; }
+  .day .pen { top: 6px; }
+  .times { margin-top: 62px; }
+  .booked .side { position: static; grid-template-columns: 190px 1fr; gap: 44px; align-items: end; }
+  .leaf { font-size: 18px; }
+  .leaf b { font-size: 88px; }
+  .fold { max-width: 620px; }
+}

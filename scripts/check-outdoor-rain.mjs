@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* 야외 촬영 비 예보(사장님 2026-12-31) — 지어낸 예보와 예약으로 서버 함수를 그대로 돌린다.
    어떤 촬영이 걸리는지, 시각이 한 칸 어긋나지 않는지, 판정 경계, 밖으로 나가는 요청에 도시 좌표만 있는지,
-   손님에게 3일 전부터만 보이는지, 손님 화면(status.js)의 세 언어가 짝이 맞는지 본다. 바깥으로 나가는 것은 없다.
+   손님에게 3일 전부터만 보이는지, 손님 화면(status/text.js)의 세 언어가 짝이 맞는지 본다. 바깥으로 나가는 것은 없다.
    실행: node scripts/check-outdoor-rain.mjs */
 process.env.TZ = 'Europe/Berlin';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
@@ -89,8 +89,8 @@ const fair = M.FFM_BLOCKERS_[0], eve = new Date(Date.parse(`${fair.from}T12:00:0
 for (const [o, want, label] of [[{ shooting_location: 'Heidelberg' }, 0, '하이델베르크 스냅'], [{ 상품: '마인츠 스냅', shooting_location: 'Mainz' }, 0, '마인츠 스냅'], [{ 상품: '야외/홈스냅 Plus', shooting_location: 'Bad Homburg → Römer' }, 1, '장소 글로는 거르지 않는다'], [{ 상품: '야외/홈스냅 Plus', shooting_location: '' }, 1, '장소를 안 적은 야외 스냅']]) same(warned(o), want, `시내 행사 경고: ${label}`);
 
 // ── 8) 손님 화면 — 세 언어가 같은 열쇠를 갖고, 판정 이름이 서버와 같다
-const page = read('frontend', 'booking', 'status', 'status.js'), block = page.match(/var RAIN = (\{[\s\S]*?\n  \});/);
-ok(block, 'status.js 에 RAIN 문구'); if (block) { const R = new Function(`return ${block[1]}`)(); const shape = (o) => JSON.stringify(Object.keys(o).sort()); ok(['de', 'en'].every((l) => shape(R[l]) === shape(R.ko)) && ['dry', 'maybe', 'rain'].every((k) => R.ko[k]), '세 언어의 열쇠', R && Object.keys(R.ko)); ok(!/[가-힣]/.test(JSON.stringify([R.de, R.en], (k, v) => (typeof v === 'function' ? String(v) : v))), '독일어·영어에 한글이 없다'); ok(['ko', 'de', 'en'].every((l) => /Deutscher Wetterdienst|DWD/.test(String(R[l].src))), '출처(독일 기상청)를 적는다'); }
+const page = read('frontend', 'booking', 'status', 'text.js'), block = page.match(/export const RAIN = (\{[\s\S]*?\n\});/);
+ok(block, 'text.js 에 RAIN 문구'); if (block) { const R = new Function(`return ${block[1]}`)(); const shape = (o) => JSON.stringify(Object.keys(o).sort()); ok(['de', 'en'].every((l) => shape(R[l]) === shape(R.ko)) && ['dry', 'maybe', 'rain'].every((k) => R.ko[k]), '세 언어의 열쇠', R && Object.keys(R.ko)); ok(!/[가-힣]/.test(JSON.stringify([R.de, R.en], (k, v) => (typeof v === 'function' ? String(v) : v))), '독일어·영어에 한글이 없다'); ok(['ko', 'de', 'en'].every((l) => /Deutscher Wetterdienst|DWD/.test(String(R[l].src))), '출처(독일 기상청)를 적는다'); }
 
 if (fail) { console.error(`✗ ${fail}건 실패 (${n}건 중)`); process.exit(1); }
 console.log(`✓ 야외 촬영 비 예보 ${n}건 통과`);

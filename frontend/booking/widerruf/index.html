@@ -3,83 +3,96 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Vertrag widerrufen — Studio mean</title>
+  <title>Vertrag widerrufen · Studio mean</title>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+  <link rel="preload" href="/font/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="/studio-mean-logo.png" type="image/png">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="description" content="Studio mean — Widerrufsbelehrung und Online-Widerruf (§ 356a BGB)">
-  <!-- 절대경로 — /widerruf(슬래시 없음)로 들어와도 에셋이 루트로 풀리지 않게(/status 와 같은 이유) -->
-  <link rel="stylesheet" href="/status/status.min.css?v=9ba6ab6875">
+  <meta name="description" content="Studio mean: Widerrufsbelehrung und Online-Widerruf (§ 356a BGB)">
+  <!-- 절대경로 — /widerruf(슬래시 없음)로 들어와도 에셋이 루트로 풀리지 않게(/status 와 같은 이유). 글자·칸·단추는 예약 확인 페이지와 한 벌 -->
+  <link rel="stylesheet" href="/status/status.min.css?v=012d1fa8f1">
   <style>
-    .wr-title{font-size:22px;font-weight:800;letter-spacing:-.03em;color:var(--brand);margin-bottom:8px;}
-    .wr-form{display:grid;gap:14px;margin-top:18px;}
-    .wr-field{display:grid;gap:6px;font-size:13px;font-weight:700;color:var(--brand);}
-    .wr-field input{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;font-size:16px;font-weight:400;color:var(--ink);background:#fff;}
-    .wr-field input:focus-visible{outline:2px solid var(--brand);outline-offset:1px;}
-    .wr-field small{font-weight:400;}
-    .wr-statement{padding:12px 14px;background:var(--soft);border:1px solid var(--line);border-radius:12px;font-size:13.5px;}
-    .wr-statement p + p{margin-top:4px;}
-    .wr-error{color:#b91c1c;font-size:13px;}
-    .wr-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0;}
-    .wr-pass{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font-size:13px;}
-    .wr-done{display:grid;gap:10px;width:100%;margin-top:6px;text-align:left;}
-    .wr-done div{display:grid;grid-template-columns:minmax(96px,34%) 1fr;gap:10px;font-size:13.5px;}
-    .wr-done dt{color:var(--faint);font-weight:700;}
-    .wr-done dd{margin:0;word-break:break-word;}
-    .wr-legal{font-size:13px;line-height:1.7;color:var(--ink);}
-    .wr-legal h2{font-size:15px;font-weight:800;color:var(--brand);margin:0 0 8px;}
-    .wr-legal h3{font-size:13.5px;font-weight:700;color:var(--brand);margin:14px 0 4px;}
-    .wr-legal p{margin:0 0 8px;}
-    .wr-legal .wr-binding{color:var(--mute);font-size:12.5px;}
-    .wr-legal .wr-original{margin-top:16px;padding-top:6px;border-top:1px dashed var(--line);}
-    .wr-legal .wr-form-line{margin:0 0 3px;}
-    .foot a{color:inherit;}
+    .wr { max-width: 620px; }
+    .wr-head { padding-top: 38px; }
+    .wr-field { display: block; margin-top: 22px; font-size: 15px; font-weight: 500; }
+    .wr-field small { display: block; margin-top: 7px; font-size: 14px; line-height: 1.55; font-weight: 400; color: var(--soft); }
+    .wr-field [aria-invalid="true"] { border-color: var(--bad); }
+    .wr-say { margin-top: 28px; padding: 16px 0; border: solid var(--line); border-width: 1px 0; }
+    .wr-say h2 { font-size: 15px; }
+    .wr-say p { margin-top: 5px; font-size: 17px; }
+    .wr-say p + p { font-size: 15px; color: var(--soft); }
+    .wr-error { margin-top: 16px; font-weight: 500; color: var(--bad); }
+    .wr form .btn { display: block; width: 100%; min-height: 56px; margin-top: 22px; }
+    .wr-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+    .wr-pass { margin-top: 20px; }
+    .wr-done .rev { margin-top: 20px; }
+    .wr-legal { margin-top: 64px; padding-top: 34px; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.7; }
+    .wr-legal h2 { margin: 26px 0 0; font-size: 19px; }
+    .wr-legal h3 { margin: 22px 0 0; font-size: 15px; }
+    .wr-legal p { margin-top: 7px; text-wrap: pretty; }
+    .wr-legal .wr-binding { color: var(--soft); }
+    .wr-legal .wr-original { margin-top: 40px; padding-top: 8px; border-top: 1px solid var(--line); }
+    .wr-legal .wr-form-line { margin-top: 3px; }
+    @media (min-width: 600px) { .wr form .btn { width: auto; min-width: 260px; } }
+    @media (min-width: 900px) { .wr-head { padding-top: 54px; } .wr-head h1 { font-size: 34px; line-height: 1.28; } .wr-head .lede { font-size: 17px; } }
   </style>
 </head>
 <body>
-  <main class="shell">
-    <header class="topbar">
-      <a href="/"><img class="brand-logo" src="/studio-mean-logo.svg?v=20260415-logo3" alt="Studio mean" width="150" height="46"></a>
-      <div class="lang-panel" aria-label="Language">
-        <button type="button" class="lang-btn" data-lang="ko">한국어</button>
-        <button type="button" class="lang-btn" data-lang="en">EN</button>
-        <button type="button" class="lang-btn" data-lang="de">DE</button>
+  <header class="top">
+    <div class="top-in">
+      <a class="logo" href="https://studio-mean.com/"><img src="/studio-mean-logo.svg?v=20260415-logo3" alt="Studio mean" width="160" height="48"></a>
+      <div class="lang-panel" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" data-lang="de" lang="de" aria-label="Deutsch">DE</button>
+        <button type="button" class="lang-btn" data-lang="en" lang="en" aria-label="English">EN</button>
+        <button type="button" class="lang-btn" data-lang="ko" lang="ko" aria-label="한국어">KO</button>
       </div>
-    </header>
-
-    <section id="formCard" class="card">
-      <h1 id="pageTitle" class="wr-title">Vertrag widerrufen</h1>
-      <p id="pageIntro" class="muted small"></p>
-      <form id="wrForm" class="wr-form" novalidate>
-        <label class="wr-field"><span id="lblName"></span><input name="name" autocomplete="name" maxlength="120" required></label>
-        <label class="wr-field"><span id="lblContract"></span><input name="contract" maxlength="500" required><small id="hintContract" class="muted"></small></label>
-        <label class="wr-field"><span id="lblEmail"></span><input name="email" type="email" autocomplete="email" maxlength="120" required><small id="hintEmail" class="muted"></small></label>
-        <input type="text" name="website" class="wr-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <div class="wr-statement">
-          <div id="lblStatement" class="sum-label"></div>
-          <p id="statementText"></p>
-          <p id="statementDe" class="muted small" lang="de"></p>
+    </div>
+    <div class="rail" aria-hidden="true"></div>
+  </header>
+  <main class="shell">
+    <div class="wr">
+      <section id="formCard">
+        <div class="wr-head">
+          <h1 id="pageTitle">Vertrag widerrufen</h1>
+          <p id="pageIntro" class="lede"></p>
         </div>
-        <p id="formError" class="wr-error hidden" role="alert"></p>
-        <button id="confirmBtn" class="btn btn-primary" type="submit">Widerruf bestätigen</button>
-      </form>
-      <p id="passHint" class="wr-pass muted"></p>
-    </section>
+        <form id="wrForm" novalidate>
+          <label class="wr-field"><span id="lblName"></span><input name="name" autocomplete="name" maxlength="120" required></label>
+          <label class="wr-field"><span id="lblContract"></span><input name="contract" maxlength="500" aria-describedby="hintContract" required><small id="hintContract"></small></label>
+          <label class="wr-field"><span id="lblEmail"></span><input name="email" type="email" autocomplete="email" maxlength="120" aria-describedby="hintEmail" required><small id="hintEmail"></small></label>
+          <input type="text" name="website" class="wr-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <div class="wr-say">
+            <h2 id="lblStatement"></h2>
+            <p id="statementText"></p>
+            <p id="statementDe" lang="de"></p>
+          </div>
+          <p id="formError" class="wr-error hidden" role="alert"></p>
+          <button id="confirmBtn" class="btn" type="submit">Widerruf bestätigen</button>
+        </form>
+        <p id="passHint" class="fine wr-pass"></p>
+      </section>
 
-    <section id="doneCard" class="card center hidden" aria-live="polite">
-      <h2 id="doneTitle"></h2>
-      <p id="doneText" class="muted small"></p>
-      <dl id="doneList" class="wr-done"></dl>
-    </section>
+      <section id="doneCard" class="wr-head wr-done hidden">
+        <h1 id="doneTitle" tabindex="-1"></h1>
+        <p id="doneText" class="lede"></p>
+        <dl id="doneList" class="rev"></dl>
+      </section>
 
-    <section class="card">
-      <div id="legal" class="wr-legal"></div>
-    </section>
-
-    <footer class="foot">Studio mean · Holzweg-Passage 3 · 61440 Oberursel · studio.mean.de@gmail.com · <a href="/impressum/">Impressum</a> · <a href="/datenschutz/">Datenschutz</a></footer>
+      <section id="legal" class="wr-legal"></section>
+    </div>
   </main>
+  <footer class="site-footer" aria-label="Studio information and legal notice">
+    <div class="site-footer-in">
+      <p id="foot"></p>
+      <nav class="site-footer-links" aria-label="Legal links">
+        <a href="/impressum/">Impressum</a>
+        <a href="/datenschutz/">Datenschutz</a>
+      </nav>
+      <address>Studio mean, Taewoong Min<br>Holzweg-Passage 3, 61440 Oberursel (Taunus)<br><a href="tel:+4917660939400">+49 176 6093 9400</a>, <a href="https://wa.me/4917660939400" target="_blank" rel="noopener">WhatsApp</a><br><a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a></address>
+    </div>
+  </footer>
   <script src="/widerruf/widerruf-text.js?v=988727a276"></script>
-  <script defer src="/widerruf/widerruf.js?v=9ace54b746"></script>
+  <script defer src="/widerruf/widerruf.js?v=f28c6ff71d"></script>
 </body>
 </html>

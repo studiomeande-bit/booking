@@ -3,146 +3,80 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Abholtermin · Studio mean</title>
+  <title>Studio mean</title>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
-  <link rel="dns-prefetch" href="https://script.google.com">
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
-  <link rel="icon" href="../studio-mean-logo.svg" type="image/svg+xml">
+  <link rel="preload" href="/font/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="/studio-mean-logo.png" type="image/png">
   <meta name="description" content="Studio mean - Book your print pickup time.">
   <meta name="robots" content="noindex, nofollow">
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: "Noto Sans KR", "Avenir Next", sans-serif;
-      background:
-        radial-gradient(circle at top right, rgba(245, 235, 220, 0.52), transparent 28%),
-        linear-gradient(180deg, #f9f6ef 0%, #f7f2e8 100%);
-      color: #2f2924;
-      min-height: 100vh;
-    }
-    .shell { width: min(560px, calc(100% - 32px)); margin: 0 auto; padding: 28px 0 72px; }
-    .hidden { display: none !important; }
-    .brand { display: block; width: min(260px, 60vw); margin: 0 auto 6px; }
-    h1 { text-align: center; font-size: 22px; margin: 8px 0 4px; }
-    .lede { text-align: center; color: #6b5f52; font-size: 13.5px; margin: 0 0 20px; line-height: 1.6; }
-    .card {
-      background: #fffdf8;
-      border: 1px solid #e7ddcc;
-      border-radius: 18px;
-      padding: 20px;
-      margin-bottom: 14px;
-      box-shadow: 0 10px 26px rgba(80, 62, 40, 0.06);
-    }
-    .card-title { font-weight: 700; font-size: 14px; margin-bottom: 8px; }
-    .copy { font-size: 13.5px; color: #55493d; line-height: 1.7; }
-    .status-banner {
-      text-align: center; font-size: 13.5px; padding: 12px 16px; border-radius: 12px;
-      background: #f3ecdd; color: #6b5f52; margin-bottom: 16px; line-height: 1.6;
-    }
-    .status-banner.error { background: #fdecec; color: #a13c3c; }
-    .status-banner.ok { background: #e8f2e4; color: #3f6b34; }
-    .cal-toolbar { display: flex; align-items: center; justify-content: space-between; margin: 14px 0 10px; }
-    .cal-toolbar strong { font-size: 15px; }
-    .nav-btn {
-      border: 1px solid #d9cfbf; background: #fff; color: #3c3129;
-      border-radius: 999px; padding: 8px 16px; min-height: 44px; min-width: 44px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
-    }
-    .center-btn { display: flex; margin: 0 auto 16px; }
-    .success-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
-    .nav-btn:disabled { opacity: .4; cursor: default; }
-    .weekdays, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-    .weekdays span { text-align: center; font-size: 13px; color: #6b5f52; padding: 4px 0; }
-    .day-btn {
-      border: 1px solid #e7ddcc; background: #fff; color: #3c3129; border-radius: 12px;
-      padding: 0; min-height: 44px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; text-align: center;
-    }
-    .day-btn:disabled { background: #f6f1e6; color: #c9bda9; border-color: #efe7d6; cursor: default; }
-    .day-btn.selected { background: #2f2924; border-color: #2f2924; color: #fff; }
-    .slot-hint { font-size: 14px; font-weight: 600; color: #3c3129; margin: 18px 0 8px; }
-    .cal-note { font-size: 14px; color: #6b5f52; margin: 10px 0 0; }
-    .cal-note:empty, .field-hint:empty { display: none; }
-    .field-hint { font-size: 13.5px; color: #6b5f52; margin: 0; line-height: 1.6; }
-    .form-msg { font-size: 14px; font-weight: 600; color: #a13c3c; margin: 16px 0 0; line-height: 1.6; }
-    [aria-invalid="true"] { border-color: #a13c3c !important; }
-    .slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
-    .slot-btn {
-      border: 1px solid #d9cfbf; border-radius: 999px; background: #fff; color: #3c3129;
-      padding: 0 12px; min-height: 46px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
-    }
-    .slot-btn.selected { background: #2f2924; border-color: #2f2924; color: #fff; }
-    .empty-state { grid-column: 1 / -1; margin: 0; font-size: 14px; color: #6b5f52; padding: 10px 0; }
-    .confirm-btn {
-      display: block; width: 100%; border: 0; border-radius: 999px; margin-top: 18px;
-      background: #2f2924; color: #fff; padding: 14px 18px; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer;
-    }
-    .confirm-btn:disabled { opacity: .35; cursor: default; }
-    .success-when { text-align: center; font-size: 19px; font-weight: 800; margin: 6px 0 14px; }
-    .addr { text-align: center; font-size: 13px; color: #55493d; line-height: 1.7; }
-    .current-line { font-size: 13.5px; background: #eef4ea; border: 1px solid #cfe0c6; color: #3f6b34; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; line-height: 1.6; }
-    .footer { text-align: center; font-size: 13px; color: #6b5f52; margin-top: 26px; line-height: 1.7; }
-    .footer a { color: inherit; display: inline-block; padding: 8px 2px; }
-  </style>
+  <link rel="stylesheet" href="/pickup/pickup.min.css?v=dc98791ee8">
 </head>
 <body>
+  <header class="top">
+    <div class="top-in">
+      <a class="logo" href="https://studio-mean.com/"><img src="/studio-mean-logo.svg?v=20260415-logo3" alt="Studio mean" width="160" height="48"></a>
+      <div class="lang-panel" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" data-lang="de" lang="de" aria-label="Deutsch">DE</button>
+        <button type="button" class="lang-btn" data-lang="en" lang="en" aria-label="English">EN</button>
+        <button type="button" class="lang-btn" data-lang="ko" lang="ko" aria-label="한국어">KO</button>
+      </div>
+    </div>
+    <div class="rail" id="rail" aria-hidden="true"><svg viewBox="0 0 400 6" preserveAspectRatio="none"><path d="M0 3.400C52 2.200 96 4.300 158 3.100s98 .9 146-.2 70 .9 96 .3"/></svg></div>
+  </header>
   <main class="shell">
-    <img src="../studio-mean-logo.svg?v=20260415-logo3" alt="Studio mean" class="brand">
-    <h1 id="pageTitle">픽업 시간 예약</h1>
-    <p class="lede" id="pageLede">인화가 완료된 사진을 수령할 시간을 선택해 주세요.</p>
-
-    <div id="statusBanner" class="status-banner" role="status">불러오는 중입니다.</div>
-    <button id="retryBtn" class="nav-btn center-btn hidden" type="button"></button>
-
-    <section id="currentBox" class="card hidden">
-      <div id="currentLine" class="current-line"></div>
-      <button id="changeBtn" class="nav-btn" type="button">다른 시간으로 바꾸기</button>
+    <p id="waiting" class="waiting" role="status"></p>
+    <section id="info" class="info" hidden>
+      <h1 tabindex="-1"></h1>
+      <p></p>
+      <div class="acts"><button id="retry" class="btn" type="button" hidden></button><a class="ghost-btn" href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a></div>
     </section>
-
-    <section id="schedulerCard" class="card hidden">
-      <div class="card-title" id="calTitle">날짜 선택</div>
-      <div class="copy" id="calCopy">스튜디오 운영 일정이 있는 날에만 픽업이 가능합니다.</div>
-      <div class="cal-toolbar">
-        <button id="prevMonthBtn" class="nav-btn" type="button">←</button>
-        <strong id="monthLabel" aria-live="polite">-</strong>
-        <button id="nextMonthBtn" class="nav-btn" type="button">→</button>
+    <section id="booked" class="booked" hidden></section>
+    <section id="choose" class="choose" hidden>
+      <div class="intro"><h1 id="chooseTitle" tabindex="-1"></h1><p id="chooseLede" class="lede"></p></div>
+      <div class="cal">
+        <div class="cal-head">
+          <button id="prev" class="month-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <strong id="month" aria-live="polite"></strong>
+          <button id="next" class="month-btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+        <div id="week" class="week" aria-hidden="true"></div>
+        <div id="days" class="days"></div>
+        <p id="calNote" class="cal-note" role="status"></p>
       </div>
-      <div class="weekdays" id="weekdayRow"></div>
-      <div class="cal-grid" id="calGrid"></div>
-      <p class="cal-note" id="calNote" role="status"></p>
-      <div class="slot-hint" id="slotHint"></div>
-      <div class="slot-grid" id="slotGrid"></div>
-      <p id="confirmMsg" class="form-msg hidden" role="alert"></p>
-      <button id="confirmBtn" class="confirm-btn" type="button" disabled>픽업 예약 확정</button>
-    </section>
-
-    <section id="mailSwitchCard" class="card hidden">
-      <div class="card-title" id="msTitle">우편 수령으로 변경</div>
-      <div class="copy" id="msCopy">직접 방문이 어려우시면 우편 수령으로 변경할 수 있습니다. 예약된 픽업이 있다면 자동으로 취소됩니다.</div>
-      <button id="msOpenBtn" class="nav-btn" type="button" style="margin-top:10px;">우편으로 받기</button>
-      <div id="msForm" class="hidden" style="margin-top:14px;">
-        <label class="copy" for="msName" id="msNameLabel" style="display:block;font-weight:700;margin-bottom:4px;">받으실 분 성함</label>
-        <input id="msName" type="text" autocomplete="name" style="width:100%;border:1px solid #d9cfbf;border-radius:12px;background:#fff;color:#2f2924;padding:11px 14px;font:inherit;font-size:16px;margin-bottom:10px;">
-        <label class="copy" for="msAddr" id="msAddrLabel" style="display:block;font-weight:700;margin-bottom:4px;">주소 (우편번호 + 도시 포함)</label>
-        <textarea id="msAddr" rows="3" autocomplete="street-address" placeholder="Musterstraße 1, 61440 Oberursel" style="width:100%;border:1px solid #d9cfbf;border-radius:12px;background:#fff;color:#2f2924;padding:11px 14px;font:inherit;font-size:16px;resize:vertical;"></textarea>
-        <p id="msLatin" class="field-hint"></p>
-        <p id="msMsg" class="form-msg hidden" role="alert"></p>
-        <button id="msSubmitBtn" class="confirm-btn" type="button">우편으로 받기 확정</button>
+      <div class="times">
+        <h2 id="timesTitle"></h2>
+        <div id="slots" class="slots" role="group" aria-labelledby="timesTitle"></div>
+        <p id="slotNote" class="fine" role="status"></p>
       </div>
     </section>
-
-    <section id="successCard" class="card hidden">
-      <div class="success-when" id="successWhen"></div>
-      <div class="addr" id="successAddr"></div>
-      <div class="copy" id="successNote" style="text-align:center;margin-top:12px;"></div>
-      <div class="success-actions">
-        <a id="mapLink" class="nav-btn" href="https://maps.app.goo.gl/pVtCh1R4WWGUMfD67" target="_blank" rel="noopener">지도에서 보기</a>
-        <button id="rebookBtn" class="nav-btn" type="button">다른 시간으로 바꾸기</button>
+    <details id="mail" class="fold" hidden>
+      <summary></summary>
+      <div class="mail-in">
+        <p id="mailCopy"></p>
+        <label id="mailNameLabel" for="mailName"></label><input id="mailName" type="text" autocomplete="name" maxlength="120">
+        <label id="mailAddrLabel" for="mailAddr"></label><textarea id="mailAddr" rows="3" autocomplete="street-address" maxlength="400" placeholder="Musterstraße 1, 61440 Oberursel"></textarea>
+        <p id="mailLatin" class="hint"></p>
+        <p id="mailBad" class="bad" role="alert" hidden></p>
+        <button id="mailSend" class="btn" type="button"></button>
       </div>
-    </section>
-
-    <footer class="footer">Studio mean · Holzweg-Passage 3, 61440 Oberursel (Taunus)<br><a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a> · <a href="tel:+4917660939400">+49 176 60939400</a><br><nav aria-label="Legal"><a href="/impressum/">Impressum</a> · <a href="/datenschutz/">Datenschutz</a></nav></footer>
+    </details>
   </main>
-  <script src="./pickup.js?v=0fa0d62b38"></script>
+  <footer class="site-footer" aria-label="Studio information and legal notice">
+    <div class="site-footer-in">
+      <p id="foot"></p>
+      <nav class="site-footer-links" aria-label="Legal links">
+        <a href="/impressum/">Impressum</a>
+        <a href="/datenschutz/">Datenschutz</a>
+      </nav>
+      <address>Studio mean, Taewoong Min<br>Holzweg-Passage 3, 61440 Oberursel (Taunus)<br><a href="tel:+4917660939400">+49 176 6093 9400</a>, <a href="https://wa.me/4917660939400" target="_blank" rel="noopener">WhatsApp</a><br><a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a></address>
+    </div>
+  </footer>
+  <div id="bar" class="bar hidden"><div class="bar-in">
+    <div aria-live="polite"><p id="barMain" class="bar-main"></p></div>
+    <button id="book" class="btn" type="button"></button>
+  </div></div>
+  <div id="note" class="note" role="alert"><p></p><button type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <script defer src="/pickup/pickup.min.js?v=44f13804e6"></script>
 </body>
 </html>

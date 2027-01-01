@@ -3,117 +3,70 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Studio mean — 내 예약 / My Booking</title>
+  <title>Studio mean</title>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
-  <link rel="dns-prefetch" href="https://script.google.com">
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
-  <link rel="icon" href="../studio-mean-logo.png" type="image/png">
+  <link rel="preload" href="/font/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="/studio-mean-logo.png" type="image/png">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="description" content="Studio mean — Buchungsstatus ansehen und verwalten">
-  <link rel="stylesheet" href="/status/status.min.css?v=9ba6ab6875">
+  <link rel="stylesheet" href="/status/status.min.css?v=012d1fa8f1">
 </head>
 <body>
+  <header class="top">
+    <div class="top-in">
+      <a class="logo" href="https://studio-mean.com/"><img src="/studio-mean-logo.svg?v=20260415-logo3" alt="Studio mean" width="160" height="48"></a>
+      <div class="lang-panel" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" data-lang="de" lang="de" aria-label="Deutsch">DE</button>
+        <button type="button" class="lang-btn" data-lang="en" lang="en" aria-label="English">EN</button>
+        <button type="button" class="lang-btn" data-lang="ko" lang="ko" aria-label="한국어">KO</button>
+      </div>
+    </div>
+    <div class="rail" id="rail" aria-hidden="true"><svg viewBox="0 0 400 6" preserveAspectRatio="none"><path d="M0 3.400C52 2.200 96 4.300 158 3.100s98 .9 146-.2 70 .9 96 .3"/></svg></div>
+  </header>
   <main class="shell">
-    <header class="topbar">
-      <img class="brand-logo" src="../studio-mean-logo.svg?v=20260415-logo3" alt="Studio mean" width="150" height="46">
-      <div class="lang-panel" id="langPanel" aria-label="Language">
-        <button type="button" class="lang-btn active" data-lang="ko">한국어</button>
-        <button type="button" class="lang-btn" data-lang="en">EN</button>
-        <button type="button" class="lang-btn" data-lang="de">DE</button>
-      </div>
-    </header>
-
-    <section id="loadingCard" class="card center">
-      <div class="spinner" aria-hidden="true"></div>
-      <p id="loadingText" class="muted">예약 정보를 불러오는 중입니다…</p>
+    <p id="waiting" class="waiting" role="status"></p>
+    <section id="failed" class="failed" hidden>
+      <h1 id="failTitle"></h1>
+      <p id="failText"></p>
+      <div class="acts"><button id="retry" class="btn" type="button" hidden></button><a class="ghost-btn" href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a></div>
     </section>
-
-    <section id="errorCard" class="card center hidden">
-      <div class="emoji">🔒</div>
-      <h2 id="errorTitle">링크를 확인할 수 없습니다</h2>
-      <p id="errorText" class="muted"></p>
-      <button id="retryBtn" class="btn btn-primary hidden" type="button"></button>
-      <a id="errorMail" class="btn btn-outline" href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a>
-    </section>
-
-    <section id="statusApp" class="hidden">
-      <div class="card">
-        <div class="status-head">
-          <div>
-            <div class="kicker" id="greetLabel"></div>
-            <h1 id="customerName" class="name"></h1>
-          </div>
-          <span id="statusBadge" class="badge"></span>
-        </div>
-        <div class="summary-grid" id="summaryGrid"></div>
-        <div id="requestMemoBlock" class="memo hidden">
-          <div class="memo-label" id="requestMemoLabel"></div>
-          <div id="requestMemoText" class="memo-text"></div>
-        </div>
+    <div id="page" class="pair" hidden>
+      <div class="side">
+        <div id="hung" class="hung sway"></div>
+        <div id="tag" class="tag"></div>
       </div>
-
-      <div class="card hidden" id="rainCard"></div>
-
-      <div class="card">
-        <div class="card-title" id="paymentTitle"></div>
-        <div class="pay-rows" id="payRows"></div>
-        <p class="muted small" id="payNote"></p>
-        <div id="resendRow" class="resend-row hidden">
-          <button id="resendBtn" class="btn btn-outline btn-sm" type="button"></button>
-          <span id="resendHint" class="muted small"></span>
-        </div>
+      <div>
+        <section id="now" class="now"></section>
+        <section id="rain" class="part" hidden></section>
+        <section id="steps" class="part" hidden></section>
+        <section id="details" class="part"></section>
+        <section id="before" class="part" hidden></section>
+        <section id="way" class="part" hidden></section>
+        <div id="filmBox" class="part" hidden></div>
+        <section class="part">
+          <h2 id="talkTitle"></h2>
+          <p id="talkIntro" class="fine"></p>
+          <div id="talk" class="talk"></div>
+          <textarea id="talkText" rows="3" maxlength="2000"></textarea>
+          <button id="talkSend" class="ghost-btn" type="button"></button>
+          <p id="talkSaid" class="said" role="status"></p>
+        </section>
+        <section id="change" class="part"></section>
       </div>
-
-      <div class="card hidden" id="selectCard">
-        <div class="card-title" id="selectTitle"></div>
-        <p class="muted small" id="selectIntro"></p>
-        <div id="selectProgress"></div>
-        <div class="btn-row"><a id="selectBtn" class="btn btn-primary" target="_blank" rel="noopener"></a></div>
-      </div>
-
-      <div class="card hidden" id="prepCard">
-        <div class="card-title" id="prepTitle"></div>
-        <p class="muted small" id="prepIntro"></p>
-        <ul class="checklist" id="prepList"></ul>
-      </div>
-
-      <div class="card hidden" id="filmCard"></div>
-
-      <div class="card" id="manageCard">
-        <div class="card-title" id="manageTitle"></div>
-        <p class="muted small" id="manageIntro"></p>
-        <div class="btn-row" id="manageBtns"></div>
-      </div>
-
-      <div class="card" id="threadCard">
-        <div class="card-title" id="threadTitle"></div>
-        <p class="muted small" id="threadIntro"></p>
-        <div id="threadList" class="thread-list"></div>
-        <div class="thread-composer">
-          <textarea id="threadInput" rows="2" maxlength="2000"></textarea>
-          <button id="threadSendBtn" class="btn btn-primary" type="button"></button>
-        </div>
-        <p class="muted small" id="threadHint" style="margin-top:8px;"></p>
-      </div>
-
-      <div class="card">
-        <div class="card-title" id="infoTitle"></div>
-        <div id="directionsBox" class="directions"></div>
-        <div class="btn-row">
-          <a id="mapBtn" class="btn btn-primary" target="_blank" rel="noopener"></a>
-          <a id="waBtn" class="btn btn-outline" href="https://wa.me/4917660939400" target="_blank" rel="noopener">💬 WhatsApp</a>
-          <a id="mailBtn" class="btn btn-outline" href="mailto:studio.mean.de@gmail.com"></a>
-          <a id="igBtn" class="btn btn-outline" target="_blank" rel="noopener">Instagram</a>
-        </div>
-      </div>
-    </section>
-
-    <footer class="foot">Studio mean · Oberursel (Taunus) · studio.mean.de@gmail.com
-      <nav aria-label="Legal"><a href="/impressum/">Impressum</a> · <a href="/datenschutz/">Datenschutz</a></nav>
-    </footer>
+    </div>
   </main>
-
+  <footer class="site-footer" aria-label="Studio information and legal notice">
+    <div class="site-footer-in">
+      <p id="foot"></p>
+      <nav class="site-footer-links" aria-label="Legal links">
+        <a href="/impressum/">Impressum</a>
+        <a href="/datenschutz/">Datenschutz</a>
+        <a id="footWay" href="https://maps.app.goo.gl/pVtCh1R4WWGUMfD67?g_st=com.google.maps.preview.copy" target="_blank" rel="noreferrer">Anfahrt</a>
+      </nav>
+      <address>Studio mean, Taewoong Min<br>Holzweg-Passage 3, 61440 Oberursel (Taunus)<br><a href="tel:+4917660939400">+49 176 6093 9400</a>, <a href="https://wa.me/4917660939400" target="_blank" rel="noopener">WhatsApp</a><br><a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a></address>
+    </div>
+  </footer>
   <script defer src="/film.js?v=c6c7e0ab6c"></script>
-  <script defer src="/status/status.js?v=a23406edce"></script>
+  <script defer src="/status/status.min.js?v=538389565c"></script>
 </body>
 </html>
