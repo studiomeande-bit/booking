@@ -119,4 +119,17 @@ const sel = (c, st, o, more) => ({ rowIndex: c.rowIndex, name: c.name, product: 
   const rows = page.homeFailuresOf({ messages: [{ 상태: '실패', 일시: `${day(0)} 08:00:00`, 유형: '예약확정' }, { 상태: '실패', 일시: `${day(-9)} 08:00:00` }, { 상태: '성공', 일시: day(0) }], automations: [{ 작업명: 'A', 상태: '성공', 종료일시: day(0) }, { 작업명: 'A', 상태: '실패', 종료일시: day(0) }, { 작업명: 'B', 상태: '실패', 종료일시: day(-1) }] });
   same(rows.map((r) => r.name), ['메일', '자동화'], '사흘 안의 메일 실패, 마지막 실행이 실패한 자동화만');
 }
+// ── 7) 휴대폰 화면 — 표의 칸 이름표(카드 자리)와 걸 수 있는 번호
+{
+  const names = (from) => { const i = html.indexOf(from); return [...html.slice(i, html.indexOf('</tr>`', i)).matchAll(/<td data-c="(?:\$\{[^}]*?\?')?([a-z]+)/g)].map((m) => m[1]).join(' '); };
+  same(names('<td data-c="chk"><input type="checkbox" class="row-chk"'), 'chk when state who what price dep pay bal memo act', '예약 장부 카드의 칸');
+  same(names('<td data-c="chk" style="text-align:center;"><input type="checkbox" class="sel-row-chk"'), 'chk when who what state sent count rev extra hand act', '사진셀렉 카드의 칸');
+  same(names('<td data-c="state">${kindTag}'), 'state when price who what memo act', '문의 카드의 칸');
+  same([(html.match(/class="[^"]*phone-cards"/g) || []).length, (html.match(/<(?:tr|td)[^>]*data-c=/g) || []).length > 0], [3, true], '카드로 바꾸는 표 셋');
+  const nav = [...html.slice(html.indexOf('id="mainNav"'), html.indexOf('class="phone-bar"')).matchAll(/data-tab="([a-z]+)"/g)].map((m) => m[1]), bar = [...html.slice(html.indexOf('class="phone-bar"'), html.indexOf('id="phoneMenuBtn"')).matchAll(/data-tab="([a-z]+)"/g)].map((m) => m[1]);
+  same([nav.length, bar, bar.every((t) => nav.includes(t))], [19, ['dashboard', 'booking', 'select', 'consultation'], true], '아래 다섯 칸과 전체 메뉴');
+  const dial = new Function(`${fn('dialNumber')};return dialNumber;`)();
+  same(['+49 176 1234567', '0049 176 1234567', '0176 1234567', '1761234567', '15123456789', '491761234567', '+49 0176 1234567', '010-1234-5678', '1012345678', '821012345678', '+82 10 1234 5678', '+41 79 123 45 67'].map(dial), ['+491761234567', '+491761234567', '+491761234567', '+491761234567', '+4915123456789', '+491761234567', '+491761234567', '+821012345678', '+821012345678', '+821012345678', '+821012345678', '+41791234567'], '시트가 떨어뜨린 + 와 0 을 되살린다');
+  same(['', '-', '+49', '1234', '(미기재)', '999999999'].map(dial), ['', '', '', '', '', ''], '모르는 모양이면 전화 단추를 만들지 않는다');
+}
 console.log(fail ? `✗ ${fail}/${n} 실패` : `✓ ERP 첫 화면 점검 ${n}개 통과`); process.exit(fail ? 1 : 0);
