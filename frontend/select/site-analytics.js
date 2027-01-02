@@ -135,6 +135,11 @@
   function grantAnalyticsConsent() {
     if (!VALID_ANALYTICS_ID || !window.gtag) return;
     window.gtag("consent", "update", analyticsConsentState("granted"));
+    /* 구글 스크립트는 동의한 뒤에만 부른다(홈페이지와 같다, 사장님 2027-01-02). 그 전에는 구글에 아무 신호도 가지 않는다. */
+    const tag = document.createElement("script");
+    tag.async = true;
+    tag.src = "https://www.googletagmanager.com/gtag/js?id=" + GOOGLE_ANALYTICS_ID;
+    document.head.appendChild(tag);
   }
 
   function sendAnalyticsPageView() {
