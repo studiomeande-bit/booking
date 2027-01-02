@@ -1,6 +1,4 @@
 (() => {
-  // Until the year ends in Berlin the pages show the prices of 2026 (.n26), after that those of 2027 (.n27). Dead after 2027-01-01: take it out with the .n26 parts.
-  if (Date.now() < Date.UTC(2026, 11, 31, 23)) document.documentElement.classList.add("y26");
   const GOOGLE_ANALYTICS_ID = "G-YHP3VVZ6GN";
   const CONSENT_KEY = "studio-mean-analytics-consent";
   const MAP_CONSENT_KEY = "studio-mean-google-map-consent";
