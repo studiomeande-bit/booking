@@ -107,6 +107,18 @@ ok(g.visitOrigin.en?.fallback === 1 && g.visitOrigin.en?.url === 1, '방문의 �
 ok(g.langSwitch.en_ko === 1 && g.langSwitch.booking === 1 && Object.keys(g.langSwitch).length === 2, '언어 전환: 허용 형식만 방향 그대로, 밖은 booking');
 ok(!('lang_switch' in (g.byLang.en || {})) && g.byLang.en?.visit === 2, '언어 전환은 방문·단계 숫자에 섞이지 않는다');
 
+// 3c) 2027-01-02 — '어떻게 알고 오셨나요?' 답은 접수의 대상으로만 온다. 화면의 선택지와 서버 허용 목록이 같아야 센다
+M.__reset__(); cache.clear();
+const booking = readFileSync(join(ROOT, 'frontend', 'booking', 'booking.js'), 'utf8');
+const heardKeys = [...booking.matchAll(/heardOptions: \{ '': '[^']+', (.+) \},/g)].map((m) => [...m[1].matchAll(/(\w+): '/g)].map((x) => x[1]));
+ok(heardKeys.length === 3 && heardKeys.every((k) => k.join() === heardKeys[0].join()), `알게 된 경로: 세 언어의 선택지가 같다 (${heardKeys[0]?.join()})`);
+(heardKeys[0] || []).forEach((t) => hit({ k: 'submit', t, s: 'web', lang: 'ko', g: 'pass' }));
+hit({ k: 'submit', t: '', s: 'web', lang: 'ko', g: 'pass' });
+hit({ k: 'submit', t: '=evil', s: 'web', lang: 'ko', g: 'pass' });
+const h = M.buildSiteFunnelStats_(30);
+ok(Object.keys(h.heardFrom).join() === (heardKeys[0] || []).join() && h.heardFrom.insta?.pass === 1, '선택지마다 세고, 비었거나 모르는 값은 경로에 넣지 않는다');
+ok(h.submits === (heardKeys[0] || []).length + 2, '경로를 안 골라도 접수 수는 그대로 센다');
+
 // 4) 분당 상한 — 공개 쓰기라 넘치면 버린다
 M.__reset__(); cache.clear();
 for (let i = 0; i < 90; i++) hit({ k: 'visit', s: 'web' });

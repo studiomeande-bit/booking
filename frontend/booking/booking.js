@@ -985,6 +985,9 @@ const COPY = {
     otherCountryLabel: '기타 국가명',
     otherCountryPlaceholder: '예: France',
     memoLabel: '요청사항',
+    heardLabel: '어떻게 알고 오셨나요? (선택)',
+    heardHint: '이 답은 통계에만 쓰고, 예약 정보에는 저장하지 않습니다.',
+    heardOptions: { '': '선택해 주세요', insta: '인스타그램', threads: '스레드', google: '구글 검색·지도', blog: '네이버·블로그·커뮤니티', friend: '지인 소개', walkby: '지나가다가', back: '예전에 온 적이 있습니다', other: '기타' },
     refLabel: '원하시는 컷 (선택)',
     refHint: '인스타그램에서 마음에 드는 사진을 찾아 게시물 링크를 붙여 넣어 주세요. 참고해서 장소와 빛에 맞게 찍겠습니다. 예약한 뒤에 보내셔도 됩니다.',
     refBrowse: '@studio_mean 사진 보기',
@@ -1244,6 +1247,9 @@ const COPY = {
     otherCountryLabel: 'Other country',
     otherCountryPlaceholder: 'e.g. France',
     memoLabel: 'Notes',
+    heardLabel: 'How did you hear about us? (optional)',
+    heardHint: 'We only use your answer for our statistics. It isn’t saved with your booking details.',
+    heardOptions: { '': 'Please choose', insta: 'Instagram', threads: 'Threads', google: 'Google Search or Maps', blog: 'Blog or online community', friend: 'Recommended by someone', walkby: 'Walked past the studio', back: 'I’ve been here before', other: 'Other' },
     refLabel: 'Shots you’d like (optional)',
     refHint: 'Seen a photo you love on Instagram? Paste the link to the post here. We’ll use it as inspiration and adapt it to the location and light. You can also send it after you book.',
     refBrowse: 'Browse @studio_mean',
@@ -1503,6 +1509,9 @@ const COPY = {
     otherCountryLabel: 'Anderes Land',
     otherCountryPlaceholder: 'z. B. Frankreich',
     memoLabel: 'Hinweise',
+    heardLabel: 'Wie sind Sie auf uns aufmerksam geworden? (optional)',
+    heardHint: 'Ihre Antwort nutzen wir nur für unsere Statistik. Sie wird nicht bei Ihren Buchungsdaten gespeichert.',
+    heardOptions: { '': 'Bitte wählen', insta: 'Instagram', threads: 'Threads', google: 'Google-Suche oder Maps', blog: 'Blog oder Online-Forum', friend: 'Persönliche Empfehlung', walkby: 'Im Vorbeigehen gesehen', back: 'Ich war schon einmal hier', other: 'Sonstiges' },
     refLabel: 'Ihre Wunschbilder (optional)',
     refHint: 'Gefällt Ihnen ein Foto auf Instagram? Fügen Sie hier den Link zum Beitrag ein. Wir nehmen es als Inspiration und setzen es passend zu Ort und Licht um. Sie können den Link auch nach der Buchung nachreichen.',
     refBrowse: '@studio_mean ansehen',
@@ -2666,6 +2675,14 @@ function applyCopy() {
   setText('otherCountryLabel', copy.otherCountryLabel);
   setText('memoLabel', copy.memoLabel);
   ['refLabel', 'refHint', 'refBrowse', 'refHow'].forEach((key) => setText(key, copy[key]));
+  setText('heardLabel', copy.heardLabel);
+  setText('heardHint', copy.heardHint);
+  const heard = els.form.elements.heardFrom;
+  if (heard) {   // 배포 순간 옛 HTML 에 새 스크립트가 붙어도 화면이 멎지 않게
+    const picked = heard.value;   // 언어를 바꿔도 고른 답은 남긴다
+    heard.innerHTML = Object.entries(copy.heardOptions).map(([key, label]) => `<option value="${key}">${label}</option>`).join('');
+    heard.value = picked;
+  }
   setText('consentTitle', copy.consentTitle);
   setText('consentCopy', copy.consentCopy);
   renderContractTerms(copy);
@@ -8142,7 +8159,7 @@ function renderSubmitResult(payload, result) {
   /* 접수 완료 화면 = 퍼널의 끝. 같은 화면에 실린 협력업체 블록도 노출 1회로 센다(재렌더는 다시 세지 않는다).
      GA4 이벤트는 동의한 방문자에게서만 나간다 — 채널별 전환을 GA 에서도 보기 위한 보조. */
   if (!funnelSent.has('submit')) window.gtag?.('event', 'booking_complete', { item_group: state.selectedProduct?.g || '' });
-  pingFunnelOnce('submit');
+  pingFunnelOnce('submit', { targets: [els.form.elements.heardFrom?.value || ''] });   // 알게 된 경로는 집계에만 — 예약 내용에는 싣지 않는다
   const shownPartnerIds = getPartnersForSuccess(payload).map((p) => p.id);
   if (shownPartnerIds.length) pingFunnelOnce('partner_view', { targets: shownPartnerIds });
   els.hero?.classList.add('hidden-step');
