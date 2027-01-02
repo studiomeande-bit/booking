@@ -3,19 +3,19 @@ import { CONFIG } from '../../shared/config.js';
 import { escapeHtml } from '../../shared/utils.js';
 
 const COPY = {
-  loading: 'Das mobile Ticket wird vorbereitet.',
+  loading: 'Ihr Gutschein wird geöffnet.',
   eyebrow: 'Studio mean mobiles Ticket',
   heroTitle: 'Mobiles Gutschein-Ticket',
   heroLead: 'Bitte zeigen Sie im Studio den QR-Code oder den Code vor. Wir prüfen ihn direkt bei Ihrer Buchung.',
-  invalidTitle: 'Das Ticket konnte nicht geladen werden.',
-  invalidBody: 'Bitte prüfen Sie den Link oder den Gutscheincode erneut.',
+  invalidTitle: 'Der Gutschein konnte nicht geöffnet werden.',
+  invalidBody: 'Bitte prüfen Sie den Link oder den Gutscheincode.',
   retry: 'Noch einmal versuchen',
   ticketEyebrow: 'Gutschein',
   codeLabel: 'Code',
   validLabel: 'Gültig bis',
   issuedLabel: 'Ausgestellt am',
   guideTitle: 'Einlösung',
-  guideCopy: 'Bitte zeigen Sie im Studio den QR-Code oder den Code vor. Unser Team prüft den Gutschein und verrechnet ihn bei der Buchung.',
+  guideCopy: 'Bitte zeigen Sie im Studio den QR-Code oder den Code vor. Wir prüfen den Gutschein und verrechnen ihn bei der Buchung.',
   guideNotes: [
     /* PDF 약관과 같은 문구를 유지한다 — SPV 분류의 근거(독일 내 제공·개인 전용)가 고객 대면물에
        빠지면 분류 근거가 약해진다. '발행일로부터 3년'은 실제 유효기한(발행연도+3년의 12/31,
@@ -35,11 +35,11 @@ const COPY = {
   states: {
     active: { badge: 'Einlösbar', lead: 'Dieses mobile Ticket ist aktuell gültig.' },
     held: { badge: 'Reserviert', lead: 'Dieser Gutschein ist für eine Buchung vorgemerkt.' },   // 예약에 걸어 둔 상태(서버 getGutscheinDisplayState_)
-    used: { badge: 'Eingelöst', lead: 'Dieses Ticket wurde bereits eingelöst.' },
-    expired: { badge: 'Abgelaufen', lead: 'Die Gültigkeit dieses Tickets ist abgelaufen.' },
-    inactive: { badge: 'Noch nicht aktiviert', lead: 'Dieses Ticket wurde noch nicht über den Verkauf aktiviert.' },
-    cancelled: { badge: 'Storniert', lead: 'Dieses Ticket wurde storniert.' },
-    invalid: { badge: 'Nicht verfügbar', lead: 'Der Ticketstatus konnte nicht geprüft werden.' }
+    used: { badge: 'Eingelöst', lead: 'Dieser Gutschein wurde bereits eingelöst.' },
+    expired: { badge: 'Abgelaufen', lead: 'Die Gültigkeit dieses Gutscheins ist abgelaufen.' },
+    inactive: { badge: 'Noch nicht aktiviert', lead: 'Dieser Gutschein ist noch nicht freigeschaltet. Bitte melden Sie sich bei uns.' },
+    cancelled: { badge: 'Storniert', lead: 'Dieser Gutschein wurde storniert.' },
+    invalid: { badge: 'Nicht verfügbar', lead: 'Der Status dieses Gutscheins konnte nicht geprüft werden.' }
   }
 };
 
@@ -182,8 +182,11 @@ function renderTicketB(ticket) {
   els.vbValue.textContent = isProduct ? maskBlank(ticket.productSnapshot, 'Studio mean Gutschein') : formatMoney(ticket.amount);
   els.vbComp.textContent = isProduct ? String(ticket.composition || '') : 'Wertgutschein';
   const st = ticket.displayState;
-  els.vbState.textContent = st === 'active' ? '' : (COPY.states[st] || COPY.states.invalid).badge;
+  const told = COPY.states[st] || COPY.states.invalid, [badge, lead] = els.vbState.children;
+  badge.textContent = told.badge; lead.textContent = told.lead;
   els.vbState.classList.toggle('hidden', st === 'active');
+  els.vbUse.classList.toggle('hidden', st !== 'active');      // 쓸 수 있는 상품권만 예약으로 보낸다
+  els.vbGo.href = `/?lang=de&code=${encodeURIComponent(ticket.code || '')}`;
   const forName = String(ticket.recipientName || '').trim();
   const fromName = String(ticket.purchaserName || '').trim();
   const message = String(ticket.message || '').trim();
@@ -205,7 +208,7 @@ function renderTicketB(ticket) {
   const sat = Number(ticket.saturdaySurcharge || 0);
   if (sat > 0) terms.push(`Samstags Aufpreis ${sat} €, zahlbar vor Ort.`);
   if (!isProduct) terms.push('Restguthaben wird bei Teileinlösung als neuer Gutscheincode übertragen.');
-  els.vbTerms.innerHTML = terms.map((t) => escapeHtml(t)).join('<br>');
+  els.vbTerms.innerHTML = terms.map((t) => `<p>${escapeHtml(t)}</p>`).join('');
 }
 
 /* 선물 개봉 연출(사장님 2026-12-15): 받는 분이 처음 열면 봉투 → 보내는 분 메시지 → 상품권 순서.
@@ -236,6 +239,7 @@ function maybeShowGiftIntro() {
   els.giftIntroMessage.textContent = message;
   els.giftIntroMessage.classList.toggle('hidden', !message);
   els.ticketPanel.classList.add('is-veiled');
+  els.ticketPanel.inert = true;                        // 봉투를 여는 동안 뒤의 단추로 넘어가지 않게
   els.giftIntro.classList.remove('hidden');
   document.body.classList.add('gift-lock');
   globalThis.requestAnimationFrame(() => els.giftIntro.classList.add('is-in'));
@@ -253,6 +257,7 @@ function maybeShowGiftIntro() {
     markGiftSeen(ticket.code);
     els.giftIntro.classList.add('is-out');
     els.ticketPanel.classList.remove('is-veiled');
+    els.ticketPanel.inert = false;
     els.ticketPanel.classList.add('is-revealed');      // 상품권 카드가 떠오른다
     document.body.classList.remove('gift-lock');
     globalThis.setTimeout(() => els.giftIntro.classList.add('hidden'), reduce ? 0 : 650);
@@ -326,7 +331,7 @@ function bindUi() {
   els.contactLabel = document.querySelector('#contactLabel');
   els.contactBody = document.querySelector('#contactBody');
   els.toast = document.querySelector('#toast');
-  ['ticketB', 'vbValid', 'vbValue', 'vbComp', 'vbState', 'vbForBox', 'vbFor', 'vbMsg', 'vbFromBox', 'vbFrom', 'vbQr', 'vbCode', 'vbCopy', 'vbTerms']
+  ['ticketB', 'vbValid', 'vbValue', 'vbComp', 'vbState', 'vbUse', 'vbGo', 'vbForBox', 'vbFor', 'vbMsg', 'vbFromBox', 'vbFrom', 'vbQr', 'vbCode', 'vbCopy', 'vbTerms']
     .forEach((id) => { els[id] = document.querySelector(`#${id}`); });
   els.vbCopy.addEventListener('click', copyCode);
   els.copyCodeBtn.addEventListener('click', copyCode);

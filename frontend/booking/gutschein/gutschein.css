@@ -1,4 +1,5 @@
 @import "../../shared/tokens.css";
+@import "../font.css";
 
 :root {
   color-scheme: light;
@@ -846,45 +847,82 @@ body.gift-lock { overflow: hidden; }
 }
 
 
-/* ===== 미니멀 B 디자인 (2026-12-16~ 발행분) — 전송용·출력용 PDF 와 같은 결 ===== */
-body.design-b { background: #fff; color: #222; font-family: "Helvetica Neue", Helvetica, Arial, "Noto Sans KR", sans-serif; }
-body.design-b .hero,
-body.design-b .ticket-card,
-body.design-b .guide-panel { display: none !important; }
-body.design-b .shell { max-width: 460px; margin: 0 auto; padding: calc(28px + var(--safe-top)) 30px calc(28px + var(--safe-bottom)); }
+/* ===== 미니멀 B 디자인 (2026-12-16~ 발행분) — 전송용·출력용 PDF 와 같은 모습을 흰 벽의 레일에 걸었다 (2027-01-02).
+   shared/wall.css 를 쓰지 않는 까닭: 그 전 상품권 화면의 글자·단추까지 바뀐다. 값은 그 파일과 같다 ===== */
+.wall-top { display: none; }
+body.design-b { --soft: #55555e; --hair: #e2e2e7; background: #fff; color: #15151a; font: 400 16px/1.6 "Schibsted Grotesk", "Noto Sans KR", system-ui, sans-serif; }
+body.design-b .wall-top { display: block; }
+.wall-top a { display: block; width: max-content; padding: 14px 12px 8px 20px; }
+.wall-top img { display: block; width: 112px; height: auto; }
+.rail { height: 4px; background: linear-gradient(#f2f2f5, #c3c3cb 60%, #a9a9b3); box-shadow: 0 3px 4px -2px rgb(26 26 46 / .24); }
+body.design-b .loading-screen { background: #fff; backdrop-filter: none; }
+body.design-b .loading-card { border: 0; background: none; box-shadow: none; }
+body.design-b .loading-card .loading-dots { display: none; }
+body.design-b :is(.hero, .ticket-card, .guide-panel) { display: none !important; }
+body.design-b .shell { width: auto; max-width: 440px; margin: 0 auto; padding: 0 20px calc(28px + var(--safe-bottom)); }
 body.design-b .ticket-layout { display: block; }
-.vb { color: #222; }
-.vb-top { display: flex; justify-content: space-between; gap: 10px; font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; color: #999; white-space: nowrap; }
-.vb-title { display: block; width: 72%; max-width: 300px; height: auto; margin: 44px 0 0 -4px; }
-.vb-val { margin-top: 22px; font-size: 19px; letter-spacing: .03em; }
-.vb-val small { margin-left: 8px; font-size: 13px; color: #888; }
-.vb-state { margin-top: 14px; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: #9a594f; }
-.vb-block { margin-top: 40px; }
-.vb-msg + .vb-block { margin-top: 0; }
-.vb-k { font-size: 10px; letter-spacing: .26em; text-transform: uppercase; color: #999; }
-.vb-v { margin-top: 5px; font-size: 18px; overflow-wrap: anywhere; }
-.vb-msg { margin: 22px 0 26px; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 17px; line-height: 1.65; color: #333; white-space: pre-wrap; overflow-wrap: anywhere; }
-.vb-qr { display: flex; align-items: center; gap: 18px; margin-top: 46px; }
-.vb-qr img { width: 112px; height: 112px; display: block; }
-.vb-code { font-size: 13px; letter-spacing: .22em; }
-.vb-copy { appearance: none; margin-top: 10px; padding: 0; border: 0; border-bottom: 1px solid #bbb; background: none; font: inherit; font-size: 12px; color: #666; cursor: pointer; }
-.vb-hint { margin: 16px 0 0; font-size: 12px; color: #888; line-height: 1.5; }
-.vb-terms { margin-top: 34px; font-size: 11px; line-height: 1.6; color: #999; }
-.vb-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-top: 34px; padding-top: 18px; border-top: 1px solid #eee; }
-.vb-addr { font-size: 10.5px; line-height: 1.6; color: #999; }
-.vb-logo { width: 104px; height: auto; }
-body.design-b .foot { margin-top: 26px; }
+body.design-b :is(p, h1) { margin: 0; }
+body.design-b a { color: inherit; text-underline-offset: 3px; }
+body.design-b :focus-visible { outline: 2px solid #2236c7; outline-offset: 3px; }
 
-/* 봉투 연출도 같은 결: 흰 종이·가는 선·회색 */
-body.design-b .gift-intro { background: #f7f7f5; }
-body.design-b .gift-env-back { background: #e9e9e6; box-shadow: 0 18px 40px rgba(0, 0, 0, .08); }
-body.design-b .gift-env-front { background: #fbfbfa; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06); }
-body.design-b .gift-env-flap { background: #f1f1ef; }
+.vb-sheet { position: relative; margin-top: 44px; padding: 24px 22px 26px; background: #fff; box-shadow: 0 0 0 .5px rgb(26 26 46 / .1), 0 1px 1.5px rgb(26 26 46 / .2), 2px 12px 16px -7px rgb(26 26 46 / .42); }
+.vb-sheet::before, .vb-sheet::after { content: ""; position: absolute; left: 24%; bottom: 100%; width: 1px; height: 44px; background: #9c9ca6; }
+.vb-sheet::after { left: 76%; }
+.vb-valid { font-size: 15px; color: var(--soft); }
+.vb-title { display: block; width: 72%; max-width: 280px; height: auto; margin: 26px 0 0 -4px; }
+body.design-b .vb-val { margin-top: 20px; font-size: 20px; line-height: 1.4; }
+.vb-val small { display: block; margin-top: 2px; font-size: 15px; color: var(--soft); }
+.vb-block { margin-top: 28px; }
+.vb-msg + .vb-block { margin-top: 0; }
+.vb-k { font-size: 14px; color: var(--soft); }
+.vb-v { font-size: 18px; line-height: 1.5; overflow-wrap: anywhere; }
+body.design-b .vb-msg { margin: 18px 0 22px; font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 18px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.vb-qr { display: flex; align-items: center; gap: 18px; margin-top: 34px; }
+.vb-qr img { width: 116px; height: 116px; display: block; }
+.vb-code { font-size: 16px; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.vb-copy { min-height: 44px; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.vb-side { margin-top: 30px; }
+.vb-state { padding: 14px 0; border: solid var(--hair); border-width: 1px 0; }
+.vb-state p:first-child { font-size: 18px; font-weight: 500; }
+.vb-state p + p { color: var(--soft); font-size: 15px; }
+body.design-b .vb-go { display: grid; place-items: center; min-height: 54px; border-radius: 3px; background: #15151a; color: #fff; font-weight: 500; text-decoration: none; transition: background .2s; }
+body.design-b .vb-hint { margin-top: 14px; font-size: 15px; color: var(--soft); }
+.vb-terms { margin-top: 26px; font-size: 14px; color: var(--soft); }
+.vb-terms p + p { margin-top: 5px !important; }
+body.design-b .foot { display: grid; gap: 10px; margin-top: 44px; padding-top: 22px; border-color: var(--hair); text-align: left; font-size: 14px; line-height: 1.7; color: var(--soft); }
+body.design-b .foot a { display: inline-block; padding: 4px 0; letter-spacing: 0; text-transform: none; text-decoration: underline; text-underline-offset: 3px; }
+body.design-b .foot nav a { margin-right: 16px; padding: 9px 0; }
+body.design-b .foot nav span { display: none; }
+.foot address { font-style: normal; }
+body:not(.design-b) .foot address { display: none; }
+body.design-b .toast { border-radius: 3px; background: #15151a; font-size: 15px; font-weight: 500; }
+@media (hover: hover) { body.design-b .vb-go:hover { background: #2236c7; } }
+@media (min-width: 900px) {
+  body.design-b .shell { max-width: 940px; padding: 0 40px 40px; }
+  .wall-top a { padding: 18px 8px 10px max(32px, calc(50vw - 438px)); } .wall-top img { width: 136px; }
+  .vb { display: grid; grid-template-columns: 400px 1fr; gap: 84px; }
+  .vb-sheet { margin-top: 56px; padding: 30px 30px 34px; } .vb-sheet::before, .vb-sheet::after { height: 56px; }
+  .vb-side { margin-top: 84px; }
+  body.design-b .vb-go { width: 260px; }
+}
+
+/* 열 수 없는 상품권, 스튜디오 전용 칸 */
+body.design-b .panel { border: 0; border-radius: 0; background: none; box-shadow: none; }
+body.design-b .state-panel { max-width: 440px; margin: 40px 0 0; padding: 0; text-align: left; }
+body.design-b .panel-title { font-size: 20px; line-height: 1.4; font-weight: 500; letter-spacing: 0; color: inherit; }
+body.design-b .panel-copy { margin-top: 8px; font-size: 16px; line-height: 1.6; color: var(--soft); }
+body.design-b .copy-btn { width: auto; min-height: 52px; margin: 20px 0 8px; padding: 10px 22px; border: 0; border-radius: 3px; background: #15151a; color: #fff; font-size: 16px; font-weight: 500; letter-spacing: 0; }
+body.design-b .studio-panel { max-width: 440px; margin-top: 40px; padding: 22px 0 0; border-top: 1px solid var(--hair); }
+
+/* 선물 봉투 — B 디자인은 무채색 */
+body.design-b .gift-intro { background: #f5f5f7; }
+body.design-b .gift-env-back { background: #e4e4e9; box-shadow: 0 18px 40px rgb(26 26 46 / .1); }
+body.design-b .gift-env-front { background: #fbfbfc; box-shadow: inset 0 0 0 1px rgb(26 26 46 / .06); }
+body.design-b .gift-env-flap { background: #efeff3; }
 body.design-b .gift-env-letter { background: #fff; }
-body.design-b .gift-env-seal { background: #fff; box-shadow: 0 3px 10px rgba(0, 0, 0, .12); }
-body.design-b .gift-env-for,
-body.design-b .gift-card-for { color: #222; }
-body.design-b .gift-card { background: #fff; border-color: #eee; box-shadow: 0 24px 60px rgba(0, 0, 0, .08); text-align: left; }
-body.design-b .gift-card-eyebrow { letter-spacing: .26em; color: #999; font-size: 10px; }
-body.design-b .gift-card-message { color: #333; }
-body.design-b .gift-btn { background: #222; border-color: #222; color: #fff; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; }
+body.design-b .gift-env-seal { background: #fff; box-shadow: 0 3px 10px rgb(26 26 46 / .14); }
+body.design-b :is(.gift-env-for, .gift-card-for, .gift-card-message) { color: #15151a; }
+body.design-b .gift-card { background: #fff; border-color: var(--hair); box-shadow: 0 24px 60px rgb(26 26 46 / .1); text-align: left; }
+body.design-b .gift-card-eyebrow { letter-spacing: 0; text-transform: none; color: var(--soft); font-size: 15px; }
+body.design-b .gift-card-message { margin-top: 16px; }
+body.design-b .gift-btn { min-height: 52px; border: 0; border-radius: 3px; background: #15151a; color: #fff; font-size: 16px; font-weight: 500; letter-spacing: 0; }

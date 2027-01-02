@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * check-mails.mjs — 손님께 나가는 메일 70가지(한·독·영 210통)의 글과 배선 (2027-01, 사장님 "안내메일 디자인 및 발송내용도 수정할것")
+ * check-mails.mjs — 손님께 나가는 메일 71가지(한·독·영 213통)의 글과 배선 (2027-01, 사장님 "안내메일 디자인 및 발송내용도 수정할것")
  *
  * 왜: 메일은 보내 봐야 보이는데, 시험 삼아 손님께 보낼 수는 없다. 그래서 진짜 Code.gs 를 가짜 구글 서비스 위에서 돌려
  *   전부 뽑아 낸다(scripts/lib/mail-preview.cjs). 눈으로 보려면 `node scripts/lib/mail-preview.cjs <폴더>` 뒤 index.html.
  *
  * 보는 것: ① 경우마다 꼭 한 통 ② 글 규칙(이모지·느낌표·긴 줄표·날것 날짜·섞인 한국어·독일어 첫 글자) ③ 틀·링크
  *   ④ 사이트 안내문과 같은 글 ⑤ 내부 메모·수신 거부 표식이 새지 않음 ⑥ 수신 거부 ⑦ 홈스냅 주소
- *   ⑧ 옛 견적 문구 갱신·손으로 고친 글 보존 ⑨ ERP 인보이스 글 = 서버 글 ⑩ 자동화가 읽는 제목
+ *   ⑦-2 여권 나라 구성·행사 장소 안내 ⑧ 옛 견적 문구 갱신·손으로 고친 글 보존 ⑨ ERP 인보이스 글 = 서버 글 ⑩ 자동화가 읽는 제목
  */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -71,6 +71,17 @@ same([pass(''), pass('[안내메일 그만]')], [[true], [false]], '여권사진
 const home = mails.filter((m) => m.key === 'confirmHome');
 ok(home.length === 3 && home.every((m) => V.text(m.html).includes('Musterweg 1, 61440 Oberursel')), '홈스냅: 손님 집이 오버우어젤이어도 주소가 사라지지 않는다');
 same([box.isHomeAddress_('Musterweg 1, 61440 Oberursel', true), box.isHomeAddress_('Holzweg-Passage 3, 61440 Oberursel', true), box.isHomeAddress_('Musterweg 1, 61440 Oberursel', false)], [true, false, false], '스튜디오 주소와 손님 집을 가린다');
+
+// ── 여권: 계산용 토큰 대신 읽을 수 있는 줄. 손님 말은 한 글자도 사라지지 않는다 ──
+same(LANGS.map((l) => box.passMemoForCustomer_('[국가별 신청] 2명:한국+독일, 1명:베트남\n창가', l)), ['2명: 한국 + 독일\n1명: 베트남\n창가', '2 Personen: Südkorea + Deutschland\n1 Person: 베트남\n창가', '2 people: South Korea + Germany\n1 person: 베트남\n창가'], '여권 나라 구성(언어별)');
+same(['[국가별 신청] 1명:한국', '[국가별 신청] 1명:기타 창가', '앞 [국가별 신청] 1명:독일+한국 뒤\n둘째', '[국가별 신청] 1명:독일용 사진', '[국가별 신청] 2명:독일, 창가, 벽', '창가'].map((m) => box.passMemoForCustomer_(m, 'ko')), ['', '창가', '앞\n뒤\n둘째', '1명: 독일용\n사진', '2명: 독일\n창가, 벽', '창가'], '여권 나라 구성(같은 줄에 이어진 말)');
+for (const m of mails) ok(!/국가별 신청/.test(`${V.text(m.html)}${m.files.map((f) => f.text).join('')}`), `${m.key} ${m.lang}: 계산용 토큰이 보인다`);
+for (const m of mails.filter((x) => x.key === 'confirmPass3')) ok({ ko: /2명: 한국 \+ 독일\n1명: Kanada/, de: /2 Personen: Südkorea \+ Deutschland\n1 Person: Kanada/, en: /2 people: South Korea \+ Germany\n1 person: Kanada/ }[m.lang].test(V.text(m.html)), `여권 세 분(${m.lang}): 나라 구성 줄`);
+
+// ── 만나는 곳: 행사는 먼저 가서 준비하고, 야외 촬영만 10분 전에 만난다 ──
+const TEN = /10분 전|10 Minuten vor|10 minutes before/, SETUP = /도착해 준비하겠습니다|bereiten alles vor|before the start to set up/;
+for (const m of mails.filter((x) => ['confirmBiz', 'confirmCity', 'confirmWed'].includes(x.key))) { const t = V.text(m.html), work = m.key === 'confirmBiz'; ok(SETUP.test(t) === work && TEN.test(t) === !work, `${m.key} ${m.lang}: ${work ? '행사 장소' : '만나는 곳'} 안내`); }
+for (const l of LANGS) for (const g of ['biz', 'other', 'snap', 'wed']) { const t = box.getDirectionHtml_(l, { itemGroup: g, location: 'Römerberg, Frankfurt' }).replace(/<[^>]+>/g, ''), work = g === 'biz' || g === 'other'; ok(SETUP.test(t) === work && TEN.test(t) === !work, `오시는 길(${g} ${l})`, t); }
 
 // ── 계약금 기한: 촬영이 먼저 오면 날짜도 '자동 취소' 도 적지 않는다(그 예약은 자동취소되지 않는다) ──
 const BEFORE_SHOOT = { ko: /촬영 전까지/, de: /vor Ihrem Termin/, en: /before your session/ }, CANCEL = { ko: /자동으로 취소/, de: /automatisch storniert/, en: /canceled automatically/ };

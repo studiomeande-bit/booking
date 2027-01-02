@@ -63,7 +63,7 @@ const prefixConst = SRC.match(/const MEMO_AUDIT_PREFIXES_='[^']*';/);
 assert.ok(prefixConst, 'MEMO_AUDIT_PREFIXES_ 를 Code.gs 에서 찾지 못했다 — 이름이 바뀌었나요?');
 vm.runInContext(prefixConst[0], ctx);
 vm.runInContext([
-  'buildBookingDetailsRows_', 'customerVisibleMemo_',
+  'buildBookingDetailsRows_', 'customerVisibleMemo_', 'passMemoForCustomer_',
   '_bookingDetailLabels_', '_addBookingDetailRow_', 'getBookingAgeGroupLabel_',
   'getBookingAgeDiscountLabel_', '_bookingOptionText_', '_bookingSurveyText_', '_bookingList_',
   'getPassportFamilyDiscountLabel_', 'getBookingBabyTypeLabel_', '_bookingTruthyLabel_',

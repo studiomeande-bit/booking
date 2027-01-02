@@ -3,28 +3,28 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Studio mean - Mobiles Gutschein-Ticket</title>
+  <title>Geschenkgutschein · Studio mean</title>
   <link rel="preconnect" href="https://script.google.com" crossorigin>
   <link rel="dns-prefetch" href="https://script.google.com">
   <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
   <link rel="dns-prefetch" href="https://script.googleusercontent.com">
   <base href="/gutschein/">
-  <link rel="preload" href="./gutschein.min.css?v=7f51745790" as="style">
+  <link rel="preload" href="/font/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./gutschein.min.css?v=0c747f275f" as="style">
   <link rel="icon" href="../studio-mean-logo.png" type="image/png">
-  <meta name="description" content="Studio mean mobiles Gutschein-Ticket">
-  <meta property="og:title" content="Studio mean Mobiles Gutschein-Ticket">
-  <meta property="og:description" content="Mobiles Gutschein-Ticket von Studio mean öffnen">
+  <meta name="description" content="Geschenkgutschein von Studio mean">
+  <meta property="og:title" content="Geschenkgutschein von Studio mean">
+  <meta property="og:description" content="Hier öffnen Sie Ihren Gutschein.">
   <meta property="og:image" content="https://booking.studio-mean.com/studio-mean-logo.png">
   <meta property="og:type" content="website">
-  <link rel="stylesheet" href="./gutschein.min.css?v=7f51745790">
-  <script src="/site-analytics.js?v=85c791b34c"></script>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YHP3VVZ6GN"></script>
+  <link rel="stylesheet" href="./gutschein.min.css?v=0c747f275f">
 </head>
-<body>
+<body class="design-b">
+  <!-- design-b = 2026-12-16 뒤에 발행한 상품권과 오류·여는 화면. 그 전 상품권은 gutschein.js 가 이 표시를 떼어 받으신 그대로의 화면을 보여 준다 -->
   <div id="loadingScreen" class="loading-screen">
     <div class="loading-card">
       <img class="brand-logo" src="../studio-mean-logo.svg?v=20260415-logo3" alt="Studio mean logo" width="160" height="48">
-      <div id="loadingCopy" class="loading-copy">Das mobile Ticket wird vorbereitet.</div>
+      <div id="loadingCopy" class="loading-copy">Ihr Gutschein wird geöffnet.</div>
       <div class="loading-dots" aria-hidden="true"><span></span><span></span><span></span></div>
     </div>
   </div>
@@ -51,6 +51,8 @@
     <button type="button" id="giftIntroOpen" class="gift-btn gift-btn-open">Öffnen</button>
   </div>
 
+  <header class="wall-top"><a href="https://studio-mean.com/"><img src="../studio-mean-logo.svg?v=20260415-logo3" alt="Studio mean" width="160" height="48"></a><div class="rail" aria-hidden="true"></div></header>
+
   <main class="shell">
     <section class="hero">
       <div class="hero-top">
@@ -62,8 +64,8 @@
     </section>
 
     <section id="errorPanel" class="panel state-panel hidden">
-      <div id="errorTitle" class="panel-title">Das Ticket konnte nicht geladen werden.</div>
-      <p id="errorBody" class="panel-copy">Bitte prüfen Sie den Link erneut.</p>
+      <h1 id="errorTitle" class="panel-title">Der Gutschein konnte nicht geöffnet werden.</h1>
+      <p id="errorBody" class="panel-copy">Bitte prüfen Sie den Link oder den Gutscheincode.</p>
       <button type="button" id="retryBtn" class="copy-btn hidden">Noch einmal versuchen</button>
       <p class="panel-copy">Fragen? <a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a></p>
     </section>
@@ -108,30 +110,33 @@
 
       </article>
 
-      <!-- 미니멀 B 디자인(2026-12-16~ 발행분) — 전송용·출력용 PDF 와 같은 모습 -->
-      <article id="ticketB" class="vb hidden">
-        <div class="vb-top"><span>Geschenkgutschein</span><span id="vbValid"></span></div>
-        <img class="vb-title" src="./gutschein-title.png" alt="Geschenkgutschein" width="900" height="318">
-        <div class="vb-val"><span id="vbValue"></span> <small id="vbComp"></small></div>
-        <div id="vbState" class="vb-state hidden"></div>
-        <div id="vbForBox" class="vb-block"><div class="vb-k">Für</div><div id="vbFor" class="vb-v"></div></div>
-        <p id="vbMsg" class="vb-msg"></p>
-        <div id="vbFromBox" class="vb-block"><div class="vb-k">Von</div><div id="vbFrom" class="vb-v"></div></div>
-        <div class="vb-qr">
-          <img id="vbQr" alt="QR-Code">
-          <div><div id="vbCode" class="vb-code"></div><button type="button" id="vbCopy" class="vb-copy">Code kopieren</button></div>
+      <!-- 미니멀 B 디자인(2026-12-16~ 발행분) — 전송용·출력용 PDF 와 같은 모습을 레일에 걸었다. 조건 문구는 PDF 와 같아야 한다 -->
+      <div id="ticketB" class="vb hidden">
+        <article class="vb-sheet">
+          <p id="vbValid" class="vb-valid"></p>
+          <h1><img class="vb-title" src="./gutschein-title.png" alt="Geschenkgutschein" width="900" height="318"></h1>
+          <p class="vb-val"><span id="vbValue"></span> <small id="vbComp"></small></p>
+          <div id="vbForBox" class="vb-block"><p class="vb-k">Für</p><p id="vbFor" class="vb-v"></p></div>
+          <p id="vbMsg" class="vb-msg"></p>
+          <div id="vbFromBox" class="vb-block"><p class="vb-k">Von</p><p id="vbFrom" class="vb-v"></p></div>
+          <div class="vb-qr">
+            <img id="vbQr" alt="QR-Code">
+            <div><p id="vbCode" class="vb-code"></p><button type="button" id="vbCopy" class="vb-copy">Code kopieren</button></div>
+          </div>
+        </article>
+        <div class="vb-side">
+          <div id="vbState" class="vb-state hidden"><p></p><p></p></div>
+          <div id="vbUse">
+            <a id="vbGo" class="vb-go" href="/?lang=de">Termin buchen</a>
+            <p class="vb-hint">Bei der Online-Buchung ist der Code schon eingetragen. Im Studio zeigen Sie bitte den QR-Code oder den Code vor.</p>
+          </div>
+          <div id="vbTerms" class="vb-terms"></div>
         </div>
-        <p class="vb-hint">Bitte zeigen Sie im Studio den QR-Code oder den Code vor.</p>
-        <div id="vbTerms" class="vb-terms"></div>
-        <div class="vb-foot">
-          <div class="vb-addr">Holzwegpassage 3, 61440 Oberursel<br>+49 176 6093 9400 · studio.mean.de@gmail.com</div>
-          <img class="vb-logo" src="../studio-mean-logo.svg?v=20260415-logo3" alt="Studio mean" width="160" height="48">
-        </div>
-      </article>
+      </div>
 
       <section class="panel guide-panel">
         <div id="guideTitle" class="panel-title">Einlösung</div>
-        <p id="guideCopy" class="panel-copy">Bitte zeigen Sie im Studio den QR-Code oder den Code vor. Unser Team prüft den Gutschein und verrechnet ihn bei der Buchung.</p>
+        <p id="guideCopy" class="panel-copy">Bitte zeigen Sie im Studio den QR-Code oder den Code vor. Wir prüfen den Gutschein und verrechnen ihn bei der Buchung.</p>
         <ul id="guideNotes" class="guide-notes"></ul>
         <div class="contact-box">
           <div id="contactLabel" class="meta-label">Studio mean</div>
@@ -162,11 +167,11 @@
       <p id="studioMsg" class="studio-msg" aria-live="polite"></p>
       <button id="studioKeyClear" type="button" class="studio-clear">이 기기에서 키 삭제</button>
     </section>
-    <footer class="foot"><nav aria-label="Legal"><a href="/impressum/">Impressum</a> · <a href="/datenschutz/">Datenschutz</a></nav></footer>
+    <footer class="foot"><nav aria-label="Legal"><a href="/impressum/">Impressum</a> <span>·</span> <a href="/datenschutz/">Datenschutz</a></nav><address>Studio mean, Taewoong Min<br>Holzweg-Passage 3, 61440 Oberursel (Taunus)<br><a href="tel:+4917660939400">+49 176 6093 9400</a><br><a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a></address></footer>
   </main>
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script type="module" src="./gutschein.min.js?v=36be321b6b"></script>
+  <script type="module" src="./gutschein.min.js?v=3f834389fb"></script>
 </body>
 </html>

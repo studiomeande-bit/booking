@@ -1,891 +1,212 @@
+/* 방문 접수(스튜디오에서 손님께 여는 링크, ?service=pass|prof|stud|snap|wed|biz|other) — 흰 벽 2027-01-02.
+   예약이 아니라 연락처와 인보이스 정보만 받는다. 서버는 고른 것을 손님이 본 말 그대로 저장한다(Code.gs submitWalkinIntake_). */
 import { fetchWalkinToken, submitWalkinIntake } from '../../shared/api-booking.js';
-import { isPersonName, NAME_RULE_TEXT } from '../../shared/utils.js';
+import { createRequestId, escapeHtml as esc, isPersonName, NAME_RULE_TEXT } from '../../shared/utils.js';
+import { calm, pen, stroke, swing, swingOnScroll } from '../../shared/wall.js';
+import { momentText } from '../../shared/dates.js';
+import { tilePicture } from '../wall.js';
 
 const LANG_KEY = 'studio-mean-walkin-lang';
+const $ = (id) => document.getElementById(id);
 
 const COPY = {
   ko: {
-    pageTitle: 'Studio mean - 워크인 정보 입력',
-    heroTitle: '워크인 고객 정보 작성',
-    heroLead: '직원 안내에 따라 기본 정보와 송장 정보를 입력해 주세요.',
-    statusReady: '현장 안내용 정보 입력 폼입니다. 예약 링크가 아니며 일정은 스튜디오에서 안내해 드립니다.',
-    noteTitle: '입력 안내',
-    noteCopy: '연락처와 송장 정보만 먼저 받아 두는 전용 링크입니다. 예약 생성은 스튜디오에서 별도로 진행합니다.',
-    successTitle: '워크인 정보가 접수되었습니다.',
-    successCopy: '스튜디오에서 내용을 확인해 현장 안내 또는 후속 연락에 반영하겠습니다.',
-    restart: '다른 고객 정보 입력',
-    serviceLabel: '촬영 종류',
-    servicePlaceholder: '촬영 종류를 선택해 주세요.',
-    detailPanelTitle: '예약 내용',
-    detailPanelCopy: '선택한 촬영에 필요한 항목만 골라 주세요.',
-    detailLabel: '예약 내용 / 상품명',
-    detailPlaceholder: '예약 내용을 선택해 주세요.',
-    preferredScheduleLabel: '희망 일정 / 시간',
-    preferredSchedulePlaceholder: '희망 일정을 선택해 주세요.',
-    passCountriesLabel: '필요 국가',
-    passPurposeLabel: '사용 용도',
-    passPeopleLabel: '촬영 인원',
-    passPeoplePlaceholder: '인원을 선택해 주세요.',
-    shootingLocationLabel: '촬영 / 행사 장소',
-    shootingLocationPlaceholder: '장소를 선택해 주세요.',
-    eventCompanyLabel: '주최 유형',
-    eventCompanyPlaceholder: '주최 유형을 선택해 주세요.',
-    eventDetailsLabel: '행사 구성',
-    eventDetailsPlaceholder: '행사 구성을 선택해 주세요.',
-    nameLabel: '이름',
-    phoneLabel: '연락처',
-    emailLabel: '이메일 (선택)',
-    addressLabel: '주소 (선택)',
-    payerNameLabel: '입금자명 (선택)',
-    babyNameLabel: '아기 이름 (선택)',
-    memoLabel: '메모 / 요청사항',
-    memoPlaceholder: '직원이 참고해야 할 내용을 적어 주세요.',
-    businessInvoiceToggle: '사업자 송장 필요',
-    businessInvoiceCopy: '사업자 송장이 필요하면 아래 정보를 추가로 입력해 주세요.',
-    companyNameLabel: '사업자명',
-    companyAddressLabel: '사업자 주소',
-    vatIdLabel: 'VAT 번호',
-    invoiceEmailLabel: '송장 받을 이메일',
-    invoiceRefLabel: '참조 번호 / 메모',
-    consentTitle: '동의',
-    consentCopy: '현장 확인과 결과 안내를 위해 필요한 항목입니다.',
-    gdprLabel: '[필수] 개인정보 수집 및 이용에 동의합니다.',
-    gdprSub: '연락 및 송장 발행, 촬영 결과 안내를 위한 최소한의 정보를 처리합니다.',
-    aiLabel: '[필수] AI 리터칭/보정 보조 사용 안내에 동의합니다.',
-    aiSub: '리터칭 및 전달 과정에서 AI 보조 도구가 함께 사용될 수 있습니다.',
-    marketingLabel: '[선택] 포트폴리오/SNS 활용에 동의합니다.',
-    marketingSub: '완성본 일부가 웹사이트나 SNS 예시 이미지로 사용될 수 있습니다.',
-    submit: '정보 보내기',
-    submitting: '전송 중...',
-    summarySubmittedAt: '접수 시각',
-    summaryService: '촬영 종류',
-    summaryContact: '연락처',
-    summaryEmail: '이메일',
-    summaryInvoice: '사업자 송장',
-    invoiceYes: '필요',
-    invoiceNo: '불필요',
-    serviceError: '촬영 종류를 선택해 주세요.',
-    requiredError: '이름과 연락처를 입력해 주세요.',
-    emailError: '이메일 형식을 확인해 주세요.',
-    invoiceError: '사업자 송장이 필요하면 사업자명을 입력해 주세요.',
-    consentError: '필수 동의 항목을 체크해 주세요.',
-    detailError: '예약 내용을 선택해 주세요.',
-    passDetailError: '여권/비자는 필요 국가와 사용 용도를 선택해 주세요.',
-    locationError: '촬영 또는 행사 장소를 선택해 주세요.',
-    securityError: '연결을 확인하지 못했습니다. 잠시 뒤에 다시 눌러 주세요. 적으신 내용은 그대로 있습니다.',
-    submitError: '보내지 못했습니다. 잠시 뒤에 다시 눌러 주세요. 적으신 내용은 그대로 있습니다.'
+    title: '방문 고객 정보', lede: '연락처와 인보이스에 필요한 정보를 적어 주세요. 이 페이지는 예약이 아닙니다. 일정은 스튜디오에서 안내해 드립니다.',
+    service: '어떤 촬영인가요?', many: '여러 개 가능', optional: '선택',
+    you: '연락처', name: '이름', phone: '전화번호', email: '이메일 (선택)', emailHint: '적어 주시면 이 내용을 메일로도 보내 드립니다.', address: '주소 (선택)', addressHint: '인보이스에 들어갑니다.',
+    payer: '다른 이름으로 입금하시면 그 이름 (선택)', baby: '아기 이름 (선택)', memo: '더 알려 주실 것 (선택)',
+    firmToggle: '사업자용 인보이스가 필요합니다', firmName: '사업자명', firmAddress: '사업자 주소 (선택)', firmVat: '부가세 번호, USt-IdNr. (선택)', firmEmail: '인보이스 받을 이메일 (선택)', firmRef: '참조 번호나 메모 (선택)',
+    consent: '동의', gdpr: '[필수] 개인정보 수집 및 이용에 동의합니다.', gdprSub: '연락 및 인보이스 발행, 촬영 결과 안내를 위한 최소한의 정보를 처리합니다.',
+    ai: '[필수] AI 리터칭/보정 보조 사용 안내에 동의합니다.', aiSub: '리터칭 및 전달 과정에서 AI 보조 도구가 함께 사용될 수 있습니다.',
+    marketing: '[선택] 포트폴리오/SNS 활용에 동의합니다.', marketingSub: '완성본 일부가 웹사이트나 SNS 예시 이미지로 사용될 수 있습니다.',
+    send: '정보 보내기', sending: '보내는 중', done: '정보를 받았습니다.', doneText: '이제 스튜디오에서 이어서 안내해 드립니다.', again: '다른 분 정보 적기',
+    sum: { at: '보내신 시각', service: '촬영', phone: '전화번호', email: '이메일', firm: '인보이스' }, firmYes: '사업자용으로 필요',
+    needService: '촬영 종류를 골라 주세요.', needOne: '하나를 골라 주세요.', needCountry: '나라를 하나 이상 골라 주세요.', needName: '이름을 적어 주세요.', needPhone: '전화번호를 적어 주세요.',
+    badEmail: '이메일 주소를 다시 확인해 주세요.', needFirm: '사업자명을 적어 주세요.', needConsent: '필수 동의입니다. 확인하고 체크해 주세요.',
+    failToken: '연결을 확인하지 못했습니다. 잠시 뒤에 다시 눌러 주세요. 적으신 내용은 그대로 있습니다.', fail: '보내지 못했습니다. 잠시 뒤에 다시 눌러 주세요. 적으신 내용은 그대로 있습니다.',
+    foot: '오버우어젤 스튜디오와 프랑크푸르트 야외에서 사진과 영상을 찍습니다.'
   },
   en: {
-    pageTitle: 'Studio mean - Walk-in Info',
-    heroTitle: 'Walk-in Customer Form',
-    heroLead: 'Please fill in your basic contact and invoice details as guided by our staff.',
-    statusReady: 'This page is for on-site information intake only. It is not a booking link and the schedule will be handled by the studio.',
-    noteTitle: 'Before You Start',
-    noteCopy: 'This link is used only to collect customer information quickly. The actual booking entry is handled separately by Studio mean.',
-    successTitle: 'Your walk-in information has been received.',
-    successCopy: 'Studio mean will review it and use it for on-site guidance or follow-up communication if needed.',
-    restart: 'Enter another customer',
-    serviceLabel: 'Service',
-    servicePlaceholder: 'Select a service',
-    detailPanelTitle: 'Booking Details',
-    detailPanelCopy: 'Only the fields needed for the selected service are shown.',
-    detailLabel: 'Request / product',
-    detailPlaceholder: 'Select a request',
-    preferredScheduleLabel: 'Preferred date / time',
-    preferredSchedulePlaceholder: 'Select a preferred time',
-    passCountriesLabel: 'Required country',
-    passPurposeLabel: 'Purpose',
-    passPeopleLabel: 'Number of people',
-    passPeoplePlaceholder: 'Select people',
-    shootingLocationLabel: 'Shooting / event location',
-    shootingLocationPlaceholder: 'Select a location',
-    eventCompanyLabel: 'Host type',
-    eventCompanyPlaceholder: 'Select a host type',
-    eventDetailsLabel: 'Event scope',
-    eventDetailsPlaceholder: 'Select event scope',
-    nameLabel: 'Name',
-    phoneLabel: 'Phone',
-    emailLabel: 'Email (optional)',
-    addressLabel: 'Address (optional)',
-    payerNameLabel: 'Payer name (optional)',
-    babyNameLabel: 'Baby name (optional)',
-    memoLabel: 'Notes / Requests',
-    memoPlaceholder: 'Anything our staff should know in advance.',
-    businessInvoiceToggle: 'Business invoice needed',
-    businessInvoiceCopy: 'If you need a company invoice, please fill in the fields below as well.',
-    companyNameLabel: 'Company name',
-    companyAddressLabel: 'Company address',
-    vatIdLabel: 'VAT ID',
-    invoiceEmailLabel: 'Invoice email',
-    invoiceRefLabel: 'Reference / memo',
-    consentTitle: 'Consent',
-    consentCopy: 'These items are needed for contact, invoice handling, and delivery guidance.',
-    gdprLabel: '[Required] I agree to the collection and use of personal data.',
-    gdprSub: 'We process only the minimum information needed for contact, invoice handling, and delivery guidance.',
-    aiLabel: '[Required] I understand that AI-assisted retouching tools may be used.',
-    aiSub: 'AI tools may be used as supporting tools during retouching and delivery.',
-    marketingLabel: '[Optional] I agree to portfolio / social media usage.',
-    marketingSub: 'Some final images may be used as examples on the website or social media.',
-    submit: 'Send Information',
-    submitting: 'Sending...',
-    summarySubmittedAt: 'Submitted at',
-    summaryService: 'Service',
-    summaryContact: 'Phone',
-    summaryEmail: 'Email',
-    summaryInvoice: 'Business invoice',
-    invoiceYes: 'Needed',
-    invoiceNo: 'Not needed',
-    serviceError: 'Please select a service.',
-    requiredError: 'Please enter both name and phone number.',
-    emailError: 'Please check the email format.',
-    invoiceError: 'If a business invoice is needed, please enter the company name.',
-    consentError: 'Please check the required consent items.',
-    detailError: 'Please select the booking details.',
-    passDetailError: 'For passport / visa, please select the country and purpose.',
-    locationError: 'Please select the shooting or event location.',
-    securityError: 'We couldn’t confirm the connection. Please try again in a moment. Nothing you entered is lost.',
-    submitError: 'We couldn’t send your details. Please try again in a moment. Nothing you entered is lost.'
+    title: 'Your details', lede: 'Please enter your contact details and anything we need for your invoice. This isn’t a booking. We’ll arrange the time in the studio.',
+    service: 'What kind of shoot is it?', many: 'select all that apply', optional: 'optional',
+    you: 'Your contact details', name: 'Name', phone: 'Phone number', email: 'Email (optional)', emailHint: 'If you enter it, we’ll also email you a copy of these details.', address: 'Address (optional)', addressHint: 'This goes on your invoice.',
+    payer: 'Account holder, if it’s someone else (optional)', baby: 'Baby’s name (optional)', memo: 'Anything else we should know (optional)',
+    firmToggle: 'I need a business invoice', firmName: 'Company name', firmAddress: 'Company address (optional)', firmVat: 'VAT ID (optional)', firmEmail: 'Email for the invoice (optional)', firmRef: 'Reference number or note (optional)',
+    consent: 'Consent', gdpr: '[Required] I agree to the collection and use of personal data.', gdprSub: 'We process only the minimum information needed for contact, invoice handling, and delivery guidance.',
+    ai: '[Required] I understand that AI-assisted retouching tools may be used.', aiSub: 'AI tools may be used as supporting tools during retouching and delivery.',
+    marketing: '[Optional] I agree to portfolio / social media usage.', marketingSub: 'Some final images may be used as examples on the website or social media.',
+    send: 'Send my details', sending: 'Sending', done: 'Thank you. We have your details.', doneText: 'We’ll take it from here in the studio.', again: 'Enter another person',
+    sum: { at: 'Sent', service: 'Shoot', phone: 'Phone', email: 'Email', firm: 'Invoice' }, firmYes: 'Business invoice',
+    needService: 'Please choose the kind of shoot.', needOne: 'Please choose one.', needCountry: 'Please choose at least one country.', needName: 'Please enter your name.', needPhone: 'Please enter your phone number.',
+    badEmail: 'Please check the email address.', needFirm: 'Please enter the company name.', needConsent: 'This one is required. Please read it and check the box.',
+    failToken: 'We couldn’t confirm the connection. Please try again in a moment. Nothing you entered is lost.', fail: 'We couldn’t send your details. Please try again in a moment. Nothing you entered is lost.',
+    foot: 'Photos and video in our Oberursel studio and outdoors in Frankfurt.'
   },
   de: {
-    pageTitle: 'Studio mean - Walk-in Formular',
-    heroTitle: 'Walk-in Kundenformular',
-    heroLead: 'Bitte tragen Sie Ihre Kontakt- und Rechnungsdaten entsprechend der Anleitung unseres Teams ein.',
-    statusReady: 'Diese Seite dient nur zur Erfassung der Kundendaten vor Ort. Es handelt sich nicht um einen Buchungslink.',
-    noteTitle: 'Vor dem Ausfüllen',
-    noteCopy: 'Über diesen Link werden nur die Kundendaten erfasst. Die eigentliche Buchung wird anschließend vom Studio angelegt.',
-    successTitle: 'Ihre Walk-in-Informationen wurden übermittelt.',
-    successCopy: 'Studio mean prüft die Angaben und nutzt sie bei Bedarf für die Betreuung vor Ort oder die weitere Kommunikation.',
-    restart: 'Weitere Kundendaten eingeben',
-    serviceLabel: 'Leistung',
-    servicePlaceholder: 'Leistung auswählen',
-    detailPanelTitle: 'Buchungsdetails',
-    detailPanelCopy: 'Es werden nur die passenden Felder für die gewählte Leistung angezeigt.',
-    detailLabel: 'Wunsch / Produkt',
-    detailPlaceholder: 'Wunsch auswählen',
-    preferredScheduleLabel: 'Wunschtermin / Uhrzeit',
-    preferredSchedulePlaceholder: 'Wunschtermin auswählen',
-    passCountriesLabel: 'Benötigtes Land',
-    passPurposeLabel: 'Verwendungszweck',
-    passPeopleLabel: 'Personenanzahl',
-    passPeoplePlaceholder: 'Personenanzahl auswählen',
-    shootingLocationLabel: 'Shooting- / Eventort',
-    shootingLocationPlaceholder: 'Ort auswählen',
-    eventCompanyLabel: 'Veranstaltertyp',
-    eventCompanyPlaceholder: 'Veranstaltertyp auswählen',
-    eventDetailsLabel: 'Eventumfang',
-    eventDetailsPlaceholder: 'Eventumfang auswählen',
-    nameLabel: 'Name',
-    phoneLabel: 'Telefon',
-    emailLabel: 'E-Mail (optional)',
-    addressLabel: 'Adresse (optional)',
-    payerNameLabel: 'Kontoinhaber (optional)',
-    babyNameLabel: 'Babyname (optional)',
-    memoLabel: 'Hinweis / Wunsch',
-    memoPlaceholder: 'Alles, was unser Team wissen sollte.',
-    businessInvoiceToggle: 'Firmenrechnung benötigt',
-    businessInvoiceCopy: 'Wenn Sie eine Firmenrechnung benötigen, ergänzen Sie bitte die folgenden Angaben.',
-    companyNameLabel: 'Firmenname',
-    companyAddressLabel: 'Firmenadresse',
-    vatIdLabel: 'USt-IdNr.',
-    invoiceEmailLabel: 'E-Mail für Rechnung',
-    invoiceRefLabel: 'Referenz / Notiz',
-    consentTitle: 'Einwilligung',
-    consentCopy: 'Diese Angaben benötigen wir für Kontakt, Rechnungsstellung und weitere Hinweise.',
-    gdprLabel: '[Pflicht] Ich stimme der Erhebung und Nutzung personenbezogener Daten zu.',
-    gdprSub: 'Es werden nur die notwendigen Daten für Kontakt, Rechnung und weitere Hinweise verarbeitet.',
-    aiLabel: '[Pflicht] Ich stimme dem Hinweis zur KI-gestützten Retusche zu.',
-    aiSub: 'KI-Tools können unterstützend bei Retusche und Übergabe eingesetzt werden.',
-    marketingLabel: '[Optional] Ich stimme der Nutzung für Portfolio / soziale Medien zu.',
-    marketingSub: 'Einzelne Ergebnisse können als Referenz auf Website oder Social Media genutzt werden.',
-    submit: 'Informationen senden',
-    submitting: 'Wird gesendet...',
-    summarySubmittedAt: 'Übermittelt am',
-    summaryService: 'Leistung',
-    summaryContact: 'Telefon',
-    summaryEmail: 'E-Mail',
-    summaryInvoice: 'Firmenrechnung',
-    invoiceYes: 'Benötigt',
-    invoiceNo: 'Nicht benötigt',
-    serviceError: 'Bitte wählen Sie eine Leistung aus.',
-    requiredError: 'Bitte geben Sie Name und Telefonnummer ein.',
-    emailError: 'Bitte prüfen Sie das E-Mail-Format.',
-    invoiceError: 'Wenn eine Firmenrechnung benötigt wird, tragen Sie bitte den Firmennamen ein.',
-    consentError: 'Bitte bestätigen Sie die Pflichtangaben.',
-    detailError: 'Bitte wählen Sie die Buchungsdetails aus.',
-    passDetailError: 'Für Pass / Visum bitte Land und Verwendungszweck auswählen.',
-    locationError: 'Bitte wählen Sie den Shooting- oder Eventort aus.',
-    securityError: 'Die Verbindung konnte nicht geprüft werden. Bitte versuchen Sie es in einem Moment noch einmal. Ihre Angaben bleiben erhalten.',
-    submitError: 'Das Senden hat nicht geklappt. Bitte versuchen Sie es in einem Moment noch einmal. Ihre Angaben bleiben erhalten.'
+    title: 'Ihre Angaben', lede: 'Bitte tragen Sie Ihre Kontaktdaten und, falls gewünscht, Ihre Rechnungsangaben ein. Das ist noch keine Buchung. Den Termin besprechen wir im Studio.',
+    service: 'Um welches Shooting geht es?', many: 'mehrere möglich', optional: 'optional',
+    you: 'Ihre Kontaktdaten', name: 'Name', phone: 'Telefonnummer', email: 'E-Mail (optional)', emailHint: 'Wenn Sie sie angeben, senden wir Ihnen diese Angaben auch per E-Mail.', address: 'Adresse (optional)', addressHint: 'Sie steht dann auf Ihrer Rechnung.',
+    payer: 'Kontoinhaber, falls abweichend (optional)', baby: 'Name des Babys (optional)', memo: 'Was wir sonst noch wissen sollten (optional)',
+    firmToggle: 'Ich brauche eine Firmenrechnung', firmName: 'Firmenname', firmAddress: 'Firmenadresse (optional)', firmVat: 'USt-IdNr. (optional)', firmEmail: 'E-Mail für die Rechnung (optional)', firmRef: 'Referenznummer oder Notiz (optional)',
+    consent: 'Einwilligung', gdpr: '[Pflicht] Ich stimme der Erhebung und Nutzung personenbezogener Daten zu.', gdprSub: 'Es werden nur die notwendigen Daten für Kontakt, Rechnung und weitere Hinweise verarbeitet.',
+    ai: '[Pflicht] Ich stimme dem Hinweis zur KI-gestützten Retusche zu.', aiSub: 'KI-Tools können unterstützend bei Retusche und Übergabe eingesetzt werden.',
+    marketing: '[Optional] Ich stimme der Nutzung für Portfolio / soziale Medien zu.', marketingSub: 'Einzelne Ergebnisse können als Referenz auf Website oder Social Media genutzt werden.',
+    send: 'Angaben senden', sending: 'Wird gesendet', done: 'Vielen Dank, Ihre Angaben sind angekommen.', doneText: 'Wir kümmern uns jetzt im Studio um alles Weitere.', again: 'Angaben für eine weitere Person',
+    sum: { at: 'Gesendet', service: 'Shooting', phone: 'Telefon', email: 'E-Mail', firm: 'Rechnung' }, firmYes: 'Firmenrechnung gewünscht',
+    needService: 'Bitte wählen Sie aus, um welches Shooting es geht.', needOne: 'Bitte wählen Sie eine Antwort.', needCountry: 'Bitte wählen Sie mindestens ein Land.', needName: 'Bitte geben Sie Ihren Namen ein.', needPhone: 'Bitte geben Sie Ihre Telefonnummer ein.',
+    badEmail: 'Bitte prüfen Sie die E-Mail-Adresse.', needFirm: 'Bitte geben Sie den Firmennamen ein.', needConsent: 'Diese Einwilligung ist erforderlich. Bitte lesen und ankreuzen.',
+    failToken: 'Die Verbindung konnte nicht geprüft werden. Bitte versuchen Sie es in einem Moment noch einmal. Ihre Angaben bleiben erhalten.', fail: 'Das Senden hat nicht geklappt. Bitte versuchen Sie es in einem Moment noch einmal. Ihre Angaben bleiben erhalten.',
+    foot: 'Fotos und Videos im Studio in Oberursel und draußen in Frankfurt am Main.'
   }
 };
 
+/* 고르는 것: [값, 한국어, 영어, 독일어]. 물음(t)과 접수 뒤 요약에 쓰는 짧은 이름(s)은 [한국어, 영어, 독일어] */
+const AT = { ko: 1, en: 2, de: 3 };
+const ADVISE = ['상담하고 정하기', 'Please advise me', 'Bitte beraten Sie mich'];
 const SERVICES = [
-  { key: 'pass', label: { ko: '여권 / 비자', en: 'Passport / Visa', de: 'Pass / Visum' } },
-  { key: 'prof', label: { ko: '프로필', en: 'Profile', de: 'Profil' } },
-  { key: 'stud', label: { ko: '스튜디오', en: 'Studio', de: 'Studio' } },
-  { key: 'snap', label: { ko: '야외 스냅', en: 'Outdoor', de: 'Outdoor' } },
-  { key: 'wed', label: { ko: '프리웨딩', en: 'Pre-Wedding', de: 'Pre-Wedding' } },
-  { key: 'biz', label: { ko: '기업 / 행사', en: 'Corporate / Event', de: 'Firma / Event' } },
-  { key: 'other', label: { ko: '기타', en: 'Other', de: 'Andere' } }
+  ['pass', '여권·비자 사진', 'Passport or visa photo', 'Pass- oder Visumfoto'], ['prof', '프로필 사진', 'Portrait', 'Porträt'], ['stud', '스튜디오 촬영', 'Studio session', 'Studio-Shooting'],
+  ['snap', '야외·홈스냅', 'Outdoors or at home', 'Draußen oder zu Hause'], ['wed', '웨딩', 'Wedding', 'Hochzeit'], ['biz', '기업·행사', 'Business or event', 'Firma oder Veranstaltung'], ['other', '그 밖의 촬영', 'Something else', 'Etwas anderes']
 ];
-
-const SERVICE_FIELD_MAP = {
-  pass: ['passCountries', 'passPurpose', 'passPeople'],
-  prof: ['serviceDetail', 'preferredSchedule'],
-  stud: ['serviceDetail', 'preferredSchedule'],
-  snap: ['serviceDetail', 'preferredSchedule', 'shootingLocation'],
-  wed: ['serviceDetail', 'preferredSchedule', 'shootingLocation'],
-  biz: ['serviceDetail', 'preferredSchedule', 'shootingLocation', 'eventCompany', 'eventDetails'],
-  other: ['serviceDetail', 'preferredSchedule']
+const DETAIL = {
+  prof: [['profile_basic', '기본 프로필', 'Basic portrait', 'Basic-Porträt'], ['profile_business', '비즈니스·링크드인', 'Business or LinkedIn', 'Business oder LinkedIn'], ['profile_actor', '배우·아티스트', 'Actor or artist', 'Schauspiel oder Kunst'], ['profile_consult', ...ADVISE]],
+  stud: [['studio_family', '가족', 'Family', 'Familie'], ['studio_baby_100', '백일', '100 days', '100-Tage-Fotos'], ['studio_baby_first', '돌', 'First birthday', 'Erster Geburtstag'], ['studio_couple', '커플·개인', 'Couple or individual', 'Paar oder einzeln'], ['studio_consult', ...ADVISE]],
+  snap: [['snap_1h', '야외 1시간', 'Outdoors, 1 hour', 'Draußen, 1 Stunde'], ['snap_2h', '야외 2시간', 'Outdoors, 2 hours', 'Draußen, 2 Stunden'], ['snap_home', '홈스냅', 'At home', 'Zu Hause'], ['snap_consult', ...ADVISE]],
+  wed: [['wed_standesamt', '암트 결혼식', 'Civil ceremony (Standesamt)', 'Standesamt'], ['wed_pre', '프리웨딩', 'Pre-wedding shoot', 'Pre-Wedding-Shooting'], ['wed_day', '결혼식 당일', 'Wedding day', 'Hochzeitsreportage'], ['wed_consult', ...ADVISE]],
+  biz: [['biz_photo', '행사 사진', 'Event photos', 'Eventfotos'], ['biz_video', '행사 영상', 'Event video', 'Eventvideo'], ['biz_photo_video', '사진과 영상', 'Photos and video', 'Fotos und Video'], ['biz_team_profile', '팀 프로필', 'Team portraits', 'Teamporträts'], ['biz_consult', ...ADVISE]],
+  other: [['other_consult', ...ADVISE], ['other_undecided', '아직 못 정했습니다', 'Not decided yet', 'Noch offen'], ['other_custom', '따로 적겠습니다', 'I’ll describe it below', 'Ich beschreibe es unten']]
 };
-
-const SERVICE_DETAIL_COPY = {
-  ko: {
-    pass: ['여권 / 비자 정보', '필요 국가와 사용 용도를 선택해 주세요.'],
-    prof: ['프로필 촬영 정보', '원하는 촬영 내용과 희망 시간을 선택해 주세요.'],
-    stud: ['스튜디오 촬영 정보', '기본 상품과 희망 시간을 선택해 주세요.'],
-    snap: ['야외 스냅 정보', '희망 장소와 시간을 선택해 주세요.'],
-    wed: ['프리웨딩 정보', '촬영 장소와 희망 일정을 선택해 주세요.'],
-    biz: ['기업 / 행사 정보', '행사 장소와 진행 구성을 선택해 주세요.'],
-    other: ['예약 내용', '가까운 항목을 선택해 주세요.']
-  },
-  en: {
-    pass: ['Passport / visa details', 'Select the country and purpose.'],
-    prof: ['Profile details', 'Select the request and preferred time.'],
-    stud: ['Studio details', 'Select the request and preferred time.'],
-    snap: ['Outdoor details', 'Select the location and preferred time.'],
-    wed: ['Pre-wedding details', 'Select the location and preferred date.'],
-    biz: ['Corporate / event details', 'Select the venue and event scope.'],
-    other: ['Booking details', 'Select the closest option.']
-  },
-  de: {
-    pass: ['Pass / Visum Details', 'Bitte Land und Zweck auswählen.'],
-    prof: ['Profil Details', 'Bitte Wunsch und Termin auswählen.'],
-    stud: ['Studio Details', 'Bitte Wunsch und Termin auswählen.'],
-    snap: ['Outdoor Details', 'Bitte Ort und Termin auswählen.'],
-    wed: ['Pre-Wedding Details', 'Bitte Ort und Termin auswählen.'],
-    biz: ['Firma / Event Details', 'Bitte Ort und Eventumfang auswählen.'],
-    other: ['Buchungsdetails', 'Bitte die passende Option auswählen.']
-  }
+const QUESTIONS = {
+  serviceDetail: { t: ['무엇을 찍으시나요?', 'What would you like?', 'Was wünschen Sie sich?'], s: ['내용', 'Details', 'Inhalt'] },
+  passCountries: { t: ['어느 나라에 내는 사진인가요?', 'Which country is it for?', 'Für welches Land ist das Foto?'], s: ['나라', 'Country', 'Land'], many: true, need: 'needCountry', c: [['de', '독일', 'Germany', 'Deutschland'], ['kr', '한국', 'Korea', 'Korea'], ['us', '미국', 'USA', 'USA'], ['eu', 'EU·쉥겐', 'EU or Schengen', 'EU oder Schengen'], ['other_multi', '그 밖의 나라', 'Another country', 'Ein anderes Land']] },
+  passPurpose: { t: ['어디에 쓰시나요?', 'What is it for?', 'Wofür brauchen Sie es?'], s: ['용도', 'Purpose', 'Zweck'], need: 'needOne', c: [['passport', '여권·신분증', 'Passport or ID card', 'Reisepass oder Ausweis'], ['visa', '비자', 'Visa', 'Visum'], ['resident', '체류증', 'Residence permit', 'Aufenthaltstitel'], ['application', '이력서', 'Job application', 'Bewerbung'], ['document', '그 밖의 증명사진', 'Another ID photo', 'Anderes Passbild']] },
+  passPeople: { t: ['몇 분이 찍으시나요?', 'How many people?', 'Für wie viele Personen?'], s: ['인원', 'People', 'Personen'], c: [['1', '1명', '1', '1'], ['2', '2명', '2', '2'], ['3', '3명', '3', '3'], ['4', '4명', '4', '4'], ['5plus', '5명 이상', '5 or more', '5 oder mehr']] },
+  shootingLocation: { t: ['어디에서 찍을까요?', 'Where should we shoot?', 'Wo soll das Shooting stattfinden?'], s: ['장소', 'Location', 'Ort'], need: 'needOne', c: [['studio_mean', '스튜디오', 'At the studio', 'Im Studio'], ['frankfurt', '프랑크푸르트', 'Frankfurt', 'Frankfurt'], ['oberursel_bad_homburg', '오버우어젤·바트홈부르크', 'Oberursel or Bad Homburg', 'Oberursel oder Bad Homburg'], ['mainz_heidelberg', '마인츠·하이델베르크', 'Mainz or Heidelberg', 'Mainz oder Heidelberg'], ['customer_location', '제가 정한 곳', 'A place of my choice', 'Ort meiner Wahl'], ['undecided', '아직 모릅니다', 'Not decided yet', 'Noch offen']] },
+  eventCompany: { t: ['누가 여는 행사인가요?', 'Who is hosting?', 'Wer veranstaltet?'], s: ['주최', 'Host', 'Veranstalter'], c: [['company', '회사', 'A company', 'Firma'], ['agency', '기관·에이전시', 'An organization or agency', 'Organisation oder Agentur'], ['private_event', '개인', 'A private host', 'Privat'], ['brand_project', '브랜드·프로젝트', 'A brand or project', 'Marke oder Projekt'], ['undecided', '아직 모릅니다', 'Not decided yet', 'Noch offen']] },
+  eventDetails: { t: ['얼마나 걸리나요?', 'How long will it take?', 'Wie lange dauert es?'], s: ['길이', 'Length', 'Dauer'], c: [['short_event', '2시간 안팎', 'About 2 hours', 'Etwa 2 Stunden'], ['full_event', '반나절 이상', 'Half a day or longer', 'Einen halben Tag oder länger'], ['quote_needed', ...ADVISE]] },
+  preferredSchedule: { t: ['언제가 좋으세요?', 'When would suit you?', 'Wann passt es Ihnen?'], s: ['희망 일정', 'Preferred time', 'Wunschtermin'], c: [['today_asap', '지금 바로', 'Right now, if possible', 'Am liebsten sofort'], ['today_morning', '오늘 오전', 'This morning', 'Heute Vormittag'], ['today_afternoon', '오늘 오후', 'This afternoon', 'Heute Nachmittag'], ['this_week', '이번 주', 'This week', 'Diese Woche'], ['next_week', '다음 주', 'Next week', 'Nächste Woche'], ['studio_guidance', ...ADVISE]] }
 };
-
-const DETAIL_OPTIONS = {
-  prof: [
-    { value: 'profile_basic', label: { ko: '프로필 베이직', en: 'Profile basic', de: 'Profil Basic' } },
-    { value: 'profile_business', label: { ko: '비즈니스 / 링크드인', en: 'Business / LinkedIn', de: 'Business / LinkedIn' } },
-    { value: 'profile_actor', label: { ko: '배우 / 아티스트 프로필', en: 'Actor / artist profile', de: 'Schauspiel / Artist Profil' } },
-    { value: 'profile_consult', label: { ko: '상담 후 결정', en: 'Decide after guidance', de: 'Nach Beratung entscheiden' } }
-  ],
-  stud: [
-    { value: 'studio_family', label: { ko: '가족사진', en: 'Family studio', de: 'Familienfoto' } },
-    { value: 'studio_baby_100', label: { ko: '백일 촬영', en: '100 days baby', de: '100 Tage Baby' } },
-    { value: 'studio_baby_first', label: { ko: '돌 촬영', en: 'First birthday', de: '1. Geburtstag' } },
-    { value: 'studio_couple', label: { ko: '커플 / 개인 촬영', en: 'Couple / individual', de: 'Paar / Einzel' } },
-    { value: 'studio_consult', label: { ko: '상담 후 결정', en: 'Decide after guidance', de: 'Nach Beratung entscheiden' } }
-  ],
-  snap: [
-    { value: 'snap_1h', label: { ko: '야외 스냅 1시간', en: 'Outdoor 1 hour', de: 'Outdoor 1 Stunde' } },
-    { value: 'snap_2h', label: { ko: '야외 스냅 2시간', en: 'Outdoor 2 hours', de: 'Outdoor 2 Stunden' } },
-    { value: 'snap_home', label: { ko: '홈스냅', en: 'Home session', de: 'Home Shooting' } },
-    { value: 'snap_consult', label: { ko: '상담 후 결정', en: 'Decide after guidance', de: 'Nach Beratung entscheiden' } }
-  ],
-  wed: [
-    { value: 'wed_standesamt', label: { ko: 'Standesamt / 시민 결혼식', en: 'Standesamt / civil wedding', de: 'Standesamt / Trauung' } },
-    { value: 'wed_pre', label: { ko: '프리웨딩', en: 'Pre-wedding', de: 'Pre-Wedding' } },
-    { value: 'wed_day', label: { ko: '본식 스냅', en: 'Wedding day coverage', de: 'Hochzeitstag Begleitung' } },
-    { value: 'wed_consult', label: { ko: '상담 후 결정', en: 'Decide after guidance', de: 'Nach Beratung entscheiden' } }
-  ],
-  biz: [
-    { value: 'biz_photo', label: { ko: '행사 사진', en: 'Event photography', de: 'Eventfotografie' } },
-    { value: 'biz_video', label: { ko: '행사 영상', en: 'Event video', de: 'Eventvideo' } },
-    { value: 'biz_photo_video', label: { ko: '사진 + 영상', en: 'Photo + video', de: 'Foto + Video' } },
-    { value: 'biz_team_profile', label: { ko: '단체 프로필', en: 'Team profile', de: 'Teamprofil' } },
-    { value: 'biz_consult', label: { ko: '상담 후 결정', en: 'Decide after guidance', de: 'Nach Beratung entscheiden' } }
-  ],
-  other: [
-    { value: 'other_consult', label: { ko: '상담 필요', en: 'Guidance needed', de: 'Beratung nötig' } },
-    { value: 'other_undecided', label: { ko: '상품 미정', en: 'Product undecided', de: 'Produkt unklar' } },
-    { value: 'other_custom', label: { ko: '기타 촬영', en: 'Other shooting', de: 'Anderes Shooting' } }
-  ]
+const ASK = {
+  pass: ['passCountries', 'passPurpose', 'passPeople'], prof: ['serviceDetail', 'preferredSchedule'], stud: ['serviceDetail', 'preferredSchedule'], snap: ['serviceDetail', 'shootingLocation', 'preferredSchedule'],
+  wed: ['serviceDetail', 'shootingLocation', 'preferredSchedule'], biz: ['serviceDetail', 'shootingLocation', 'eventCompany', 'eventDetails', 'preferredSchedule'], other: ['serviceDetail', 'preferredSchedule']
 };
+const ALIAS = { passport: 'pass', visa: 'pass', profile: 'prof', studio: 'stud', outdoor: 'snap', wedding: 'wed', prewedding: 'wed', event: 'biz', corporate: 'biz' };
+const PHOTO = { stud: 'stud', snap: 'snap', wed: 'wed', biz: 'b2b', pass: 'pass' };   // 고른 촬영에 맞는 사진이 걸린다
 
-const SCHEDULE_OPTIONS = [
-  { value: 'today_asap', label: { ko: '오늘 가능하면 바로', en: 'Today if possible', de: 'Heute wenn möglich' } },
-  { value: 'today_morning', label: { ko: '오늘 오전', en: 'Today morning', de: 'Heute Vormittag' } },
-  { value: 'today_afternoon', label: { ko: '오늘 오후', en: 'Today afternoon', de: 'Heute Nachmittag' } },
-  { value: 'this_week', label: { ko: '이번 주', en: 'This week', de: 'Diese Woche' } },
-  { value: 'next_week', label: { ko: '다음 주', en: 'Next week', de: 'Nächste Woche' } },
-  { value: 'studio_guidance', label: { ko: '스튜디오 안내 필요', en: 'Need studio guidance', de: 'Beratung durch Studio' } }
-];
+const query = new URLSearchParams(location.search);
+const known = (l) => (AT[l] ? l : '');
+const store = (v) => { try { if (v) localStorage.setItem(LANG_KEY, v); return localStorage.getItem(LANG_KEY); } catch { return ''; } };
+const asked = () => { const s = String(query.get('service') || '').trim().toLowerCase(); return SERVICES.some((o) => o[0] === s) ? s : ALIAS[s] || ''; };
+let lang = known(String(query.get('lang') || '').trim().toLowerCase()) || known(store()) || known(String(navigator.language || '').slice(0, 2).toLowerCase()) || 'en';
+let service = asked(), picked = {}, token = '', tokenAt = 0, sending = false, sent = null, hung = '';
+const t = (key) => COPY[lang][key], form = $('form');
 
-const PASS_COUNTRY_OPTIONS = [
-  { value: 'de', label: { ko: '독일', en: 'Germany', de: 'Deutschland' } },
-  { value: 'us', label: { ko: '미국', en: 'USA', de: 'USA' } },
-  { value: 'kr', label: { ko: '한국', en: 'Korea', de: 'Korea' } },
-  { value: 'eu', label: { ko: 'EU / 쉥겐', en: 'EU / Schengen', de: 'EU / Schengen' } },
-  { value: 'other_multi', label: { ko: '기타 / 복수 국가', en: 'Other / multiple', de: 'Andere / mehrere' } }
-];
-
-const PASS_PURPOSE_OPTIONS = [
-  { value: 'passport', label: { ko: '여권', en: 'Passport', de: 'Pass' } },
-  { value: 'visa', label: { ko: '비자', en: 'Visa', de: 'Visum' } },
-  { value: 'resident', label: { ko: '체류증 / Aufenthaltstitel', en: 'Residence permit', de: 'Aufenthaltstitel' } },
-  { value: 'application', label: { ko: '지원 / Bewerbungsfoto', en: 'Application photo', de: 'Bewerbungsfoto' } },
-  { value: 'document', label: { ko: '기타 증명사진', en: 'Other ID photo', de: 'Anderes Ausweisfoto' } }
-];
-
-const PASS_PEOPLE_OPTIONS = [
-  { value: '1', label: { ko: '1명', en: '1 person', de: '1 Person' } },
-  { value: '2', label: { ko: '2명', en: '2 people', de: '2 Personen' } },
-  { value: '3', label: { ko: '3명', en: '3 people', de: '3 Personen' } },
-  { value: '4', label: { ko: '4명', en: '4 people', de: '4 Personen' } },
-  { value: '5plus', label: { ko: '5명 이상', en: '5+ people', de: 'Ab 5 Personen' } }
-];
-
-const LOCATION_OPTIONS = [
-  { value: 'studio_mean', label: { ko: 'Studio mean', en: 'Studio mean', de: 'Studio mean' } },
-  { value: 'frankfurt', label: { ko: 'Frankfurt', en: 'Frankfurt', de: 'Frankfurt' } },
-  { value: 'oberursel_bad_homburg', label: { ko: 'Oberursel / Bad Homburg', en: 'Oberursel / Bad Homburg', de: 'Oberursel / Bad Homburg' } },
-  { value: 'customer_location', label: { ko: '고객 지정 장소', en: 'Customer location', de: 'Ort des Kunden' } },
-  { value: 'undecided', label: { ko: '장소 미정', en: 'Location undecided', de: 'Ort noch offen' } }
-];
-
-const EVENT_COMPANY_OPTIONS = [
-  { value: 'company', label: { ko: '회사 / 기업', en: 'Company', de: 'Firma' } },
-  { value: 'agency', label: { ko: '에이전시 / 기관', en: 'Agency / organization', de: 'Agentur / Organisation' } },
-  { value: 'private_event', label: { ko: '개인 행사', en: 'Private event', de: 'Private Veranstaltung' } },
-  { value: 'brand_project', label: { ko: '브랜드 / 프로젝트', en: 'Brand / project', de: 'Brand / Projekt' } },
-  { value: 'undecided', label: { ko: '미정', en: 'Undecided', de: 'Noch offen' } }
-];
-
-const EVENT_DETAILS_OPTIONS = [
-  { value: 'photo_only', label: { ko: '사진만', en: 'Photo only', de: 'Nur Foto' } },
-  { value: 'video_only', label: { ko: '영상만', en: 'Video only', de: 'Nur Video' } },
-  { value: 'photo_video', label: { ko: '사진 + 영상', en: 'Photo + video', de: 'Foto + Video' } },
-  { value: 'short_event', label: { ko: '짧은 행사 / 2시간 내외', en: 'Short event / around 2 hours', de: 'Kurzes Event / ca. 2 Stunden' } },
-  { value: 'full_event', label: { ko: '반나절 이상', en: 'Half day or longer', de: 'Halbtags oder länger' } },
-  { value: 'quote_needed', label: { ko: '견적 상담 필요', en: 'Quote guidance needed', de: 'Angebot nach Beratung' } }
-];
-
-const elements = {
-  form: document.getElementById('walkinForm'),
-  formPanel: document.getElementById('formPanel'),
-  successPanel: document.getElementById('successPanel'),
-  successSummary: document.getElementById('successSummary'),
-  restartBtn: document.getElementById('restartBtn'),
-  statusBanner: document.getElementById('statusBanner'),
-  submitBtn: document.getElementById('submitBtn'),
-  submitMsg: document.getElementById('submitMsg'),
-  serviceGroup: document.getElementById('serviceGroup'),
-  formToken: document.getElementById('formToken'),
-  formStartedAt: document.getElementById('formStartedAt'),
-  serviceDetailPanel: document.getElementById('serviceDetailPanel'),
-  serviceDetailTitle: document.getElementById('serviceDetailTitle'),
-  serviceDetailCopy: document.getElementById('serviceDetailCopy'),
-  serviceDetail: document.getElementById('serviceDetail'),
-  preferredSchedule: document.getElementById('preferredSchedule'),
-  passCountries: document.getElementById('passCountries'),
-  passCountriesGrid: document.getElementById('passCountriesGrid'),
-  passPurpose: document.getElementById('passPurpose'),
-  passPurposeGrid: document.getElementById('passPurposeGrid'),
-  passPeople: document.getElementById('passPeople'),
-  shootingLocation: document.getElementById('shootingLocation'),
-  eventCompany: document.getElementById('eventCompany'),
-  eventDetails: document.getElementById('eventDetails'),
-  babyNameField: document.getElementById('babyNameField'),
-  businessInvoiceNeeded: document.getElementById('businessInvoiceNeeded'),
-  businessFields: document.getElementById('businessFields'),
-  businessCompanyName: document.getElementById('businessCompanyName'),
-  email: document.getElementById('email'),
-  heroTitle: document.getElementById('heroTitle'),
-  heroLead: document.getElementById('heroLead'),
-  noteTitle: document.getElementById('noteTitle'),
-  noteCopy: document.getElementById('noteCopy'),
-  successTitle: document.getElementById('successTitle'),
-  successCopy: document.getElementById('successCopy'),
-  serviceLabel: document.getElementById('serviceLabel'),
-  serviceDetailLabel: document.getElementById('serviceDetailLabel'),
-  preferredScheduleLabel: document.getElementById('preferredScheduleLabel'),
-  passCountriesLabel: document.getElementById('passCountriesLabel'),
-  passPurposeLabel: document.getElementById('passPurposeLabel'),
-  passPeopleLabel: document.getElementById('passPeopleLabel'),
-  shootingLocationLabel: document.getElementById('shootingLocationLabel'),
-  eventCompanyLabel: document.getElementById('eventCompanyLabel'),
-  eventDetailsLabel: document.getElementById('eventDetailsLabel'),
-  nameLabel: document.getElementById('nameLabel'),
-  phoneLabel: document.getElementById('phoneLabel'),
-  emailLabel: document.getElementById('emailLabel'),
-  addressLabel: document.getElementById('addressLabel'),
-  payerNameLabel: document.getElementById('payerNameLabel'),
-  babyNameLabel: document.getElementById('babyNameLabel'),
-  memoLabel: document.getElementById('memoLabel'),
-  memo: document.getElementById('memo'),
-  businessInvoiceToggle: document.getElementById('businessInvoiceToggle'),
-  businessInvoiceCopy: document.getElementById('businessInvoiceCopy'),
-  companyNameLabel: document.getElementById('companyNameLabel'),
-  companyAddressLabel: document.getElementById('companyAddressLabel'),
-  vatIdLabel: document.getElementById('vatIdLabel'),
-  invoiceEmailLabel: document.getElementById('invoiceEmailLabel'),
-  invoiceRefLabel: document.getElementById('invoiceRefLabel'),
-  consentTitle: document.getElementById('consentTitle'),
-  consentCopy: document.getElementById('consentCopy'),
-  gdprLabel: document.getElementById('gdprLabel'),
-  gdprSub: document.getElementById('gdprSub'),
-  aiLabel: document.getElementById('aiLabel'),
-  aiSub: document.getElementById('aiSub'),
-  marketingLabel: document.getElementById('marketingLabel'),
-  marketingSub: document.getElementById('marketingSub'),
-  langButtons: Array.from(document.querySelectorAll('.lang-btn'))
-};
-
-const state = {
-  lang: getInitialLang(),
-  submitting: false,
-  error: '',          // 보내기 버튼 위에 보이는 안내 — 언어를 바꾸거나 다시 그려도 남는다
-  serviceGroup: normalizeServiceParam(new URLSearchParams(window.location.search).get('service')) || '',
-  formToken: '',
-  formStartedAt: Date.now()
-};
-
-function getInitialLang() {
-  const params = new URLSearchParams(window.location.search);
-  const queryLang = String(params.get('lang') || '').trim().toLowerCase();
-  if (queryLang === 'en' || queryLang === 'de' || queryLang === 'ko') return queryLang;
-  try {
-    const saved = window.localStorage.getItem(LANG_KEY) || 'ko';
-    if (saved === 'en' || saved === 'de' || saved === 'ko') return saved;
-  } catch (_) {}
-  return 'ko';
+/* ---------- 고르기 ---------- */
+const optionsOf = (q) => (q === 'serviceGroup' ? SERVICES : q === 'serviceDetail' ? DETAIL[service] || [] : QUESTIONS[q].c);
+const chosen = (q) => (q === 'serviceGroup' ? (service ? [service] : []) : picked[q] || []);
+const say = (q) => optionsOf(q).filter((o) => chosen(q).includes(o[0])).map((o) => o[AT[lang]]).join(', ');
+const chips = (q) => optionsOf(q).map((o) => { const on = chosen(q).includes(o[0]); return `<button type="button" class="chip${on ? ' on' : ''}" data-v="${o[0]}" aria-pressed="${on}">${esc(o[AT[lang]])}${on ? pen('loop') : ''}</button>`; }).join('');
+const box = (q) => form.querySelector(`[data-q="${q}"]`);
+function drawDetails() {
+  $('details').innerHTML = (ASK[service] || []).map((q) => { const s = QUESTIONS[q]; return `<section class="q"><h2 id="h-${q}">${esc(s.t[AT[lang] - 1])}${s.many || !s.need ? `<small>${esc(t(s.many ? 'many' : 'optional'))}</small>` : ''}</h2><div class="chips" role="group" aria-labelledby="h-${q}" data-q="${q}">${chips(q)}</div></section>`; }).join('');
+  $('baby').hidden = service !== 'stud';
+  const photo = PHOTO[service] || 'prof';
+  if (photo !== hung) { hung = photo; $('hung').innerHTML = tilePicture(photo); swing(0.2); }
+}
+function pick(q, v) {
+  tell('');
+  if (q === 'serviceGroup') { if (service !== v) { service = v; picked = {}; form.elements.babyName.value = ''; drawDetails(); } }
+  else if (QUESTIONS[q].many) { const now = chosen(q); picked[q] = now.includes(v) ? now.filter((x) => x !== v) : [...now, v]; }
+  else picked[q] = chosen(q)[0] === v && !QUESTIONS[q].need ? [] : [v];   // 안 골라도 되는 것은 다시 누르면 풀린다
+  box(q).innerHTML = chips(q);
+  const now = box(q).querySelector(`[data-v="${v}"]`); now.focus({ preventScroll: true }); stroke(now.querySelector('.pen'));
 }
 
-function setSavedLang(lang) {
-  try {
-    window.localStorage.setItem(LANG_KEY, lang);
-  } catch (_) {}
+/* ---------- 안내는 고칠 자리 바로 아래, 전송 실패는 보내기 단추 위 ---------- */
+function tell(text, field) {
+  $('said').textContent = text; $('said').hidden = !text;
+  form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+  $('send').before($('said'));
+  if (!text || !field) return;
+  const chipBox = box(field), el = chipBox ? chipBox.querySelector('button') : form.elements[field];
+  (chipBox || el.closest('label')).after($('said'));
+  if (!chipBox) el.setAttribute('aria-invalid', 'true');
+  el.focus({ preventScroll: true });
+  (chipBox ? chipBox.closest('.q') : el.closest('label')).scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'center' });
 }
-
-function normalizeServiceParam(value) {
-  const raw = String(value || '').trim().toLowerCase();
-  const aliases = {
-    passport: 'pass',
-    visa: 'pass',
-    profile: 'prof',
-    studio: 'stud',
-    outdoor: 'snap',
-    wedding: 'wed',
-    prewedding: 'wed',
-    event: 'biz',
-    corporate: 'biz'
-  };
-  return SERVICES.some((service) => service.key === raw) ? raw : aliases[raw] || '';
-}
-
-function getCopy() {
-  return COPY[state.lang] || COPY.ko;
-}
-
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}
-
-function getServiceLabel(key) {
-  const service = SERVICES.find((entry) => entry.key === key) || SERVICES[SERVICES.length - 1];
-  return service.label[state.lang] || service.label.ko;
-}
-
-function getOptionLabel(option, lang = state.lang) {
-  return option?.label?.[lang] || option?.label?.ko || String(option?.value || '');
-}
-
-function findOption(options, value) {
-  return (options || []).find((option) => String(option.value) === String(value));
-}
-
-function getFieldOptions(field, serviceGroup = state.serviceGroup) {
-  if (field === 'serviceDetail') return DETAIL_OPTIONS[serviceGroup] || [];
-  if (field === 'preferredSchedule') return SCHEDULE_OPTIONS;
-  if (field === 'passCountries') return PASS_COUNTRY_OPTIONS;
-  if (field === 'passPurpose') return PASS_PURPOSE_OPTIONS;
-  if (field === 'passPeople') return PASS_PEOPLE_OPTIONS;
-  if (field === 'shootingLocation') return LOCATION_OPTIONS;
-  if (field === 'eventCompany') return EVENT_COMPANY_OPTIONS;
-  if (field === 'eventDetails') return EVENT_DETAILS_OPTIONS;
-  return [];
-}
-
-function getSelectedOptionLabel(field, value, serviceGroup = state.serviceGroup) {
-  const option = findOption(getFieldOptions(field, serviceGroup), value);
-  return option ? getOptionLabel(option) : String(value || '').trim();
-}
-
-function createRequestId(prefix = 'walkin') {
-  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-}
-
-/* 안내 문장은 손님이 보고 있는 자리에 둔다 — 고칠 칸이 있으면 그 칸 아래로 데려가고, 없으면(전송 실패) 보내기 버튼 위.
-   맨 위 상태 상자는 버튼에서 화면 두 개쯤 떨어져 있어 보이지 않았다. */
-function setSubmitError(message = '', fieldName = '') {
-  state.error = message;
-  elements.submitMsg.textContent = message;
-  elements.submitMsg.classList.toggle('hidden-field', !message);
-  elements.form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
-  elements.submitBtn.before(elements.submitMsg);
-  if (!message) return;
-  const field = fieldName && elements.form.elements[fieldName];
-  const target = field?.type === 'hidden' ? document.getElementById(`${fieldName}Grid`)?.querySelector('button') : field;
-  if (target?.focus) {
-    target.setAttribute('aria-invalid', 'true');
-    target.focus({ preventScroll: true });
-    const box = target.closest('.form-field, .consent-item') || target;
-    if (box.matches('.consent-item')) box.after(elements.submitMsg); else box.append(elements.submitMsg);
-    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
-}
-
-function setStatus(message, mode = 'info') {
-  elements.statusBanner.className = `status-banner ${mode}`;
-  elements.statusBanner.textContent = message;
-}
-
-function renderServiceOptions() {
-  const copy = getCopy();
-  const selected = state.serviceGroup || elements.serviceGroup.value || '';
-  const options = [`<option value="">${escapeHtml(copy.servicePlaceholder)}</option>`]
-    .concat(
-      SERVICES.map((service) => (
-        `<option value="${service.key}"${service.key === selected ? ' selected' : ''}>${escapeHtml(getServiceLabel(service.key))}</option>`
-      ))
-    );
-  elements.serviceGroup.innerHTML = options.join('');
-  if (!elements.serviceGroup.value) elements.serviceGroup.value = selected;
-}
-
-function toggleBusinessFields() {
-  const visible = !!elements.businessInvoiceNeeded.checked;
-  elements.businessFields.classList.toggle('hidden-field', !visible);
-}
-
-function setFieldText(labelEl, inputEl, label, placeholder) {
-  if (labelEl) labelEl.textContent = label;
-  if (inputEl) inputEl.placeholder = placeholder || '';
-}
-
-function renderSelectControl(selectEl, options, placeholder) {
-  if (!selectEl) return;
-  const current = selectEl.value;
-  selectEl.innerHTML = [`<option value="">${escapeHtml(placeholder)}</option>`]
-    .concat(options.map((option) => (
-      `<option value="${escapeHtml(option.value)}"${String(option.value) === current ? ' selected' : ''}>${escapeHtml(getOptionLabel(option))}</option>`
-    )))
-    .join('');
-  if (current && !options.some((option) => String(option.value) === current)) {
-    selectEl.value = '';
-  }
-}
-
-function renderChoiceButtons(gridEl, inputEl, options) {
-  if (!gridEl || !inputEl) return;
-  const current = inputEl.value;
-  gridEl.innerHTML = options.map((option) => {
-    const selected = String(option.value) === current ? ' selected' : '';
-    return `<button type="button" class="choice-btn${selected}" data-value="${escapeHtml(option.value)}">${escapeHtml(getOptionLabel(option))}</button>`;
-  }).join('');
-  gridEl.querySelectorAll('.choice-btn').forEach((button) => {
-    button.addEventListener('click', () => {
-      inputEl.value = button.dataset.value || '';
-      renderChoiceButtons(gridEl, inputEl, options);
-    });
-  });
-}
-
-function renderDetailControls() {
-  const copy = getCopy();
-  const serviceGroup = state.serviceGroup || elements.serviceGroup.value || '';
-  renderSelectControl(elements.serviceDetail, getFieldOptions('serviceDetail', serviceGroup), copy.detailPlaceholder);
-  renderSelectControl(elements.preferredSchedule, getFieldOptions('preferredSchedule', serviceGroup), copy.preferredSchedulePlaceholder);
-  renderSelectControl(elements.passPeople, getFieldOptions('passPeople', serviceGroup), copy.passPeoplePlaceholder);
-  renderSelectControl(elements.shootingLocation, getFieldOptions('shootingLocation', serviceGroup), copy.shootingLocationPlaceholder);
-  renderSelectControl(elements.eventCompany, getFieldOptions('eventCompany', serviceGroup), copy.eventCompanyPlaceholder);
-  renderSelectControl(elements.eventDetails, getFieldOptions('eventDetails', serviceGroup), copy.eventDetailsPlaceholder);
-  renderChoiceButtons(elements.passCountriesGrid, elements.passCountries, getFieldOptions('passCountries', serviceGroup));
-  renderChoiceButtons(elements.passPurposeGrid, elements.passPurpose, getFieldOptions('passPurpose', serviceGroup));
-}
-
-function getVisibleDetailFields(serviceGroup) {
-  return new Set(SERVICE_FIELD_MAP[serviceGroup] || []);
-}
-
-function clearHiddenDetailFields(visibleFields) {
-  ['serviceDetail', 'preferredSchedule', 'passCountries', 'passPurpose', 'passPeople', 'shootingLocation', 'eventCompany', 'eventDetails'].forEach((key) => {
-    if (!visibleFields.has(key) && elements[key]) elements[key].value = '';
-  });
-  if (state.serviceGroup !== 'stud' && elements.babyNameField) {
-    const babyInput = document.getElementById('babyName');
-    if (babyInput) babyInput.value = '';
-  }
-}
-
-function clearAllDetailFields() {
-  ['serviceDetail', 'preferredSchedule', 'passCountries', 'passPurpose', 'passPeople', 'shootingLocation', 'eventCompany', 'eventDetails'].forEach((key) => {
-    if (elements[key]) elements[key].value = '';
-  });
-  const babyInput = document.getElementById('babyName');
-  if (babyInput) babyInput.value = '';
-}
-
-function renderServiceDetailPanel({ clearHidden = false } = {}) {
-  const copy = getCopy();
-  const serviceGroup = state.serviceGroup || elements.serviceGroup.value || '';
-  const visibleFields = getVisibleDetailFields(serviceGroup);
-  const hasService = !!serviceGroup;
-  const detailCopy = (SERVICE_DETAIL_COPY[state.lang] || SERVICE_DETAIL_COPY.ko)[serviceGroup] || [copy.detailPanelTitle, copy.detailPanelCopy];
-
-  elements.serviceDetailPanel.classList.toggle('hidden-field', !hasService);
-  elements.serviceDetailTitle.textContent = detailCopy[0];
-  elements.serviceDetailCopy.textContent = detailCopy[1];
-  document.querySelectorAll('[data-detail-field]').forEach((field) => {
-    field.classList.toggle('hidden-field', !visibleFields.has(field.dataset.detailField));
-  });
-  if (elements.babyNameField) elements.babyNameField.classList.toggle('hidden-field', serviceGroup !== 'stud');
-  if (clearHidden) clearHiddenDetailFields(visibleFields);
-  renderDetailControls();
-}
-
-async function refreshSecurityToken() {
-  state.formStartedAt = Date.now();
-  state.formToken = '';
-  elements.formStartedAt.value = String(state.formStartedAt);
-  elements.formToken.value = '';
-  try {
-    const result = await fetchWalkinToken();
-    state.formToken = String(result?.token || '');
-    elements.formToken.value = state.formToken;
-  } catch (_) { /* 보낼 때 다시 받아 보고, 그래도 없으면 버튼 위에 알린다(validatePayload) */ }
-}
-
-function render() {
-  const copy = getCopy();
-  document.documentElement.lang = state.lang;
-  document.title = copy.pageTitle;
-
-  elements.langButtons.forEach((button) => {
-    button.classList.toggle('active', button.dataset.lang === state.lang);
-  });
-
-  elements.heroTitle.textContent = copy.heroTitle;
-  elements.heroLead.textContent = copy.heroLead;
-  elements.noteTitle.textContent = copy.noteTitle;
-  elements.noteCopy.textContent = copy.noteCopy;
-  elements.successTitle.textContent = copy.successTitle;
-  elements.successCopy.textContent = copy.successCopy;
-  elements.restartBtn.textContent = copy.restart;
-  elements.serviceLabel.textContent = copy.serviceLabel;
-  setFieldText(elements.serviceDetailLabel, elements.serviceDetail, copy.detailLabel, copy.detailPlaceholder);
-  setFieldText(elements.preferredScheduleLabel, elements.preferredSchedule, copy.preferredScheduleLabel, copy.preferredSchedulePlaceholder);
-  setFieldText(elements.passCountriesLabel, elements.passCountries, copy.passCountriesLabel, copy.passCountriesPlaceholder);
-  setFieldText(elements.passPurposeLabel, elements.passPurpose, copy.passPurposeLabel, copy.passPurposePlaceholder);
-  setFieldText(elements.passPeopleLabel, elements.passPeople, copy.passPeopleLabel, copy.passPeoplePlaceholder);
-  setFieldText(elements.shootingLocationLabel, elements.shootingLocation, copy.shootingLocationLabel, copy.shootingLocationPlaceholder);
-  setFieldText(elements.eventCompanyLabel, elements.eventCompany, copy.eventCompanyLabel, copy.eventCompanyPlaceholder);
-  setFieldText(elements.eventDetailsLabel, elements.eventDetails, copy.eventDetailsLabel, copy.eventDetailsPlaceholder);
-  elements.nameLabel.textContent = copy.nameLabel;
-  elements.phoneLabel.textContent = copy.phoneLabel;
-  elements.emailLabel.textContent = copy.emailLabel;
-  elements.addressLabel.textContent = copy.addressLabel;
-  elements.payerNameLabel.textContent = copy.payerNameLabel;
-  elements.babyNameLabel.textContent = copy.babyNameLabel;
-  elements.memoLabel.textContent = copy.memoLabel;
-  elements.memo.placeholder = copy.memoPlaceholder;
-  elements.businessInvoiceToggle.textContent = copy.businessInvoiceToggle;
-  elements.businessInvoiceCopy.textContent = copy.businessInvoiceCopy;
-  elements.companyNameLabel.textContent = copy.companyNameLabel;
-  elements.companyAddressLabel.textContent = copy.companyAddressLabel;
-  elements.vatIdLabel.textContent = copy.vatIdLabel;
-  elements.invoiceEmailLabel.textContent = copy.invoiceEmailLabel;
-  elements.invoiceRefLabel.textContent = copy.invoiceRefLabel;
-  elements.consentTitle.textContent = copy.consentTitle;
-  elements.consentCopy.textContent = copy.consentCopy;
-  elements.gdprLabel.textContent = copy.gdprLabel;
-  elements.gdprSub.textContent = copy.gdprSub;
-  elements.aiLabel.textContent = copy.aiLabel;
-  elements.aiSub.textContent = copy.aiSub;
-  elements.marketingLabel.textContent = copy.marketingLabel;
-  elements.marketingSub.textContent = copy.marketingSub;
-  elements.submitBtn.textContent = state.submitting ? copy.submitting : copy.submit;
-  renderServiceOptions();
-  renderServiceDetailPanel();
-  if (!state.submitting && elements.successPanel.classList.contains('hidden-field')) {
-    setStatus(copy.statusReady, 'info');
-  }
-}
-
-function collectPayload() {
-  const formData = new FormData(elements.form);
-  const serviceGroup = formData.get('serviceGroup') || state.serviceGroup || '';
-  const rawDetail = {
-    serviceDetail: String(formData.get('serviceDetail') || '').trim(),
-    preferredSchedule: String(formData.get('preferredSchedule') || '').trim(),
-    passCountries: String(formData.get('passCountries') || '').trim(),
-    passPurpose: String(formData.get('passPurpose') || '').trim(),
-    passPeople: String(formData.get('passPeople') || '').trim(),
-    shootingLocation: String(formData.get('shootingLocation') || '').trim(),
-    eventCompany: String(formData.get('eventCompany') || '').trim(),
-    eventDetails: String(formData.get('eventDetails') || '').trim()
-  };
-  return {
-    name: String(formData.get('name') || '').trim(),
-    phone: String(formData.get('phone') || '').trim(),
-    email: String(formData.get('email') || '').trim(),
-    address: String(formData.get('address') || '').trim(),
-    payerName: String(formData.get('payerName') || '').trim(),
-    babyName: String(formData.get('babyName') || '').trim(),
-    serviceDetail: getSelectedOptionLabel('serviceDetail', rawDetail.serviceDetail, serviceGroup),
-    preferredSchedule: getSelectedOptionLabel('preferredSchedule', rawDetail.preferredSchedule, serviceGroup),
-    passCountries: getSelectedOptionLabel('passCountries', rawDetail.passCountries, serviceGroup),
-    passPurpose: getSelectedOptionLabel('passPurpose', rawDetail.passPurpose, serviceGroup),
-    passPeople: getSelectedOptionLabel('passPeople', rawDetail.passPeople, serviceGroup),
-    shootingLocation: getSelectedOptionLabel('shootingLocation', rawDetail.shootingLocation, serviceGroup),
-    eventCompany: getSelectedOptionLabel('eventCompany', rawDetail.eventCompany, serviceGroup),
-    eventDetails: getSelectedOptionLabel('eventDetails', rawDetail.eventDetails, serviceGroup),
-    detailCodes: rawDetail,
-    memo: String(formData.get('memo') || '').trim(),
-    lang: state.lang,
-    serviceGroup,
-    serviceLabel: getServiceLabel(serviceGroup),
-    formToken: String(formData.get('formToken') || state.formToken || '').trim(),
-    formStartedAt: String(formData.get('formStartedAt') || state.formStartedAt || '').trim(),
-    businessInvoiceNeeded: !!formData.get('businessInvoiceNeeded'),
-    businessCompanyName: String(formData.get('businessCompanyName') || '').trim(),
-    businessCompanyAddress: String(formData.get('businessCompanyAddress') || '').trim(),
-    businessVatId: String(formData.get('businessVatId') || '').trim(),
-    businessInvoiceEmail: String(formData.get('businessInvoiceEmail') || '').trim(),
-    businessInvoiceRef: String(formData.get('businessInvoiceRef') || '').trim(),
-    gdprConsent: !!formData.get('gdprConsent'),
-    aiConsent: !!formData.get('aiConsent'),
-    marketing: !!formData.get('marketing'),
-    website: String(formData.get('website') || '')
-  };
-}
-
-/* [안내 문장, 고칠 칸 이름] — 문제가 없으면 null */
-function validatePayload(payload) {
-  const copy = getCopy();
-  if (!payload.serviceGroup) return [copy.serviceError, 'serviceGroup'];
-  if (!payload.name || !payload.phone) return [copy.requiredError, payload.name ? 'phone' : 'name'];
-  if (!isPersonName(payload.name)) return [NAME_RULE_TEXT[state.lang] || NAME_RULE_TEXT.ko, 'name'];
-  if (payload.email && !payload.email.includes('@')) return [copy.emailError, 'email'];
-  if (payload.serviceGroup === 'pass' && (!payload.passCountries || !payload.passPurpose)) return [copy.passDetailError, payload.passCountries ? 'passPurpose' : 'passCountries'];
-  if (['snap', 'wed', 'biz'].includes(payload.serviceGroup) && !payload.shootingLocation) return [copy.locationError, 'shootingLocation'];
-  if (payload.serviceGroup === 'other' && !payload.serviceDetail) return [copy.detailError, 'serviceDetail'];
-  if (payload.businessInvoiceNeeded && !payload.businessCompanyName) return [copy.invoiceError, 'businessCompanyName'];
-  if (!payload.gdprConsent || !payload.aiConsent) return [copy.consentError, payload.gdprConsent ? 'aiConsent' : 'gdprConsent'];
-  if (!payload.formToken) return [copy.securityError, ''];
+/* [안내 문장, 고칠 곳] — 없으면 null. 서버(assertPublicWalkinPayload_)와 같은 것을 본다 */
+function problem() {
+  const v = (name) => form.elements[name].value.trim(), on = (name) => form.elements[name].checked;
+  if (!service) return ['needService', 'serviceGroup'];
+  const miss = ASK[service].find((q) => (QUESTIONS[q].need || (service === 'other' && q === 'serviceDetail')) && !chosen(q).length);
+  if (miss) return [QUESTIONS[miss].need || 'needOne', miss];
+  if (!v('name')) return ['needName', 'name'];
+  if (!isPersonName(v('name'))) return [NAME_RULE_TEXT[lang], 'name'];
+  if (!v('phone')) return ['needPhone', 'phone'];
+  if (v('email') && !/^\S+@\S+\.\S+$/.test(v('email'))) return ['badEmail', 'email'];
+  if (on('businessInvoiceNeeded') && !v('businessCompanyName')) return ['needFirm', 'businessCompanyName'];
+  if (!on('gdprConsent')) return ['needConsent', 'gdprConsent'];
+  if (!on('aiConsent')) return ['needConsent', 'aiConsent'];
   return null;
 }
 
-function showSuccess(result, payload) {
-  const copy = getCopy();
-  const submittedAt = result?.submittedAt || '-';
-  const serviceLabel = payload.serviceLabel;
-  elements.successSummary.innerHTML = [
-    `<b>${escapeHtml(copy.summarySubmittedAt)}</b>: ${escapeHtml(submittedAt)}`,
-    `<b>${escapeHtml(copy.summaryService)}</b>: ${escapeHtml(serviceLabel)}`,
-    payload.serviceDetail ? `<b>${escapeHtml(copy.detailLabel)}</b>: ${escapeHtml(payload.serviceDetail)}` : '',
-    payload.preferredSchedule ? `<b>${escapeHtml(copy.preferredScheduleLabel)}</b>: ${escapeHtml(payload.preferredSchedule)}` : '',
-    payload.shootingLocation ? `<b>${escapeHtml(copy.shootingLocationLabel)}</b>: ${escapeHtml(payload.shootingLocation)}` : '',
-    `<b>${escapeHtml(copy.summaryContact)}</b>: ${escapeHtml(payload.phone)}`,
-    payload.email ? `<b>${escapeHtml(copy.summaryEmail)}</b>: ${escapeHtml(payload.email)}` : '',
-    `<b>${escapeHtml(copy.summaryInvoice)}</b>: ${escapeHtml(payload.businessInvoiceNeeded ? copy.invoiceYes : copy.invoiceNo)}`
-  ].filter(Boolean).join('<br>');
-  elements.formPanel.classList.add('hidden-field');
-  elements.successPanel.classList.remove('hidden-field');
-  setStatus(copy.successTitle, 'success');
+/* ---------- 보내기 ---------- */
+async function newToken() {
+  token = ''; tokenAt = Date.now();
+  try { token = String((await fetchWalkinToken())?.token || ''); } catch { /* 보낼 때 다시 받아 보고, 그래도 없으면 단추 위에 알린다 */ }
 }
-
-function resetForm() {
-  elements.form.reset();
-  state.serviceGroup = normalizeServiceParam(new URLSearchParams(window.location.search).get('service')) || '';
-  elements.serviceGroup.value = state.serviceGroup;
-  elements.businessInvoiceNeeded.checked = false;
-  toggleBusinessFields();
-  renderServiceDetailPanel({ clearHidden: true });
-  refreshSecurityToken();
-  elements.formPanel.classList.remove('hidden-field');
-  elements.successPanel.classList.add('hidden-field');
-  render();
+function payload() {
+  const v = (name) => form.elements[name].value.trim(), on = (name) => form.elements[name].checked, all = Object.keys(QUESTIONS), firm = on('businessInvoiceNeeded');
+  const words = Object.fromEntries(all.map((q) => [q, ASK[service].includes(q) ? say(q) : '']));
+  return {
+    name: v('name'), phone: v('phone'), email: v('email'), address: v('address'), payerName: v('payerName'), babyName: v('babyName'), ...words,
+    detailCodes: Object.fromEntries(all.map((q) => [q, chosen(q).join(',')])), memo: v('memo'), lang, serviceGroup: service, serviceLabel: say('serviceGroup'), formToken: token, formStartedAt: String(tokenAt),
+    businessInvoiceNeeded: firm, businessCompanyName: firm ? v('businessCompanyName') : '', businessCompanyAddress: firm ? v('businessCompanyAddress') : '', businessVatId: firm ? v('businessVatId') : '', businessInvoiceEmail: firm ? v('businessInvoiceEmail') : '', businessInvoiceRef: firm ? v('businessInvoiceRef') : '',
+    gdprConsent: on('gdprConsent'), aiConsent: on('aiConsent'), marketing: on('marketing'), website: form.elements.website.value
+  };
 }
-
-async function handleSubmit(event) {
+async function submit(event) {
   event.preventDefault();
-  if (state.submitting) return;
-  setSubmitError('');
-  state.submitting = true;
-  render();
-  elements.submitBtn.disabled = true;
-
-  /* 서버의 보안 확인은 30분이면 끝난다. 현장에서 오래 열어 둔 화면이 첫 번째 누름에서 실패하지 않게 25분이 지났으면 새로 받는다.
-     서버는 받은 지 2.5초 안에 온 제출을 거르므로(자동 입력 차단) 새로 받은 직후에는 그만큼 기다린다. */
-  if (!state.formToken || Date.now() - state.formStartedAt > 25 * 60 * 1000) {
-    await refreshSecurityToken();
-    if (state.formToken) await new Promise((resolve) => setTimeout(resolve, 3200));
-  }
-  const payload = collectPayload();
-  const problem = validatePayload(payload);
-  if (problem) {
-    state.submitting = false;
-    elements.submitBtn.disabled = false;
-    render();
-    setSubmitError(...problem);
-    return;
-  }
-
+  if (sending) return;
+  const bad = problem();
+  if (bad) { tell(t(bad[0]) || bad[0], bad[1]); return; }
+  tell(''); sending = true; drawSend();
   let failure = '';
   try {
-    const result = await submitWalkinIntake(payload, createRequestId('walkin'));
-    showSuccess(result, payload);
+    /* 서버의 보안 확인은 30분이면 끝난다. 현장에서 오래 열어 둔 화면이 첫 번째 누름에서 실패하지 않게 25분이 지났으면 새로 받는다.
+       서버는 받은 지 2.5초 안에 온 제출을 거르므로(자동 입력 차단) 새로 받은 직후에는 그만큼 기다린다. */
+    if (!token || Date.now() - tokenAt > 25 * 60 * 1000) { await newToken(); if (token) await new Promise((ok) => { setTimeout(ok, 3200); }); }
+    if (!token) throw Object.assign(new Error(t('failToken')), { code: 'TOKEN' });
+    const data = payload(), result = await submitWalkinIntake(data, createRequestId('walkin'));
+    sent = { at: String(result?.submittedAt || ''), phone: data.phone, email: data.email, firm: data.businessInvoiceNeeded };
   } catch (err) {
     /* 서버 거절 문장은 한국어뿐이다 — 다른 언어에서는 같은 뜻의 안내를 쓴다. 연결 문제는 api-core 가 언어에 맞는 문장을 준다 */
-    failure = err?.code === 'SERVER' && state.lang !== 'ko' ? getCopy().submitError : (err?.message || getCopy().submitError);
-    refreshSecurityToken();
-  } finally {
-    state.submitting = false;
-    elements.submitBtn.disabled = false;
-    render();
-    if (failure) setSubmitError(failure);
+    failure = err?.code === 'SERVER' && lang !== 'ko' ? t('fail') : err?.message || t('fail');
+    newToken();
   }
+  sending = false;
+  if (failure) { drawSend(); tell(failure); return; }
+  render(); scrollTo(0, 0); $('title').focus({ preventScroll: true });
 }
 
-function bindEvents() {
-  elements.langButtons.forEach((button) => {
-    button.addEventListener('click', () => {
-      const nextLang = button.dataset.lang;
-      if (!nextLang || nextLang === state.lang) return;
-      state.lang = nextLang;
-      setSavedLang(nextLang);
-      setSubmitError('');
-      render();
-      document.dispatchEvent(new CustomEvent('studiomean:langchange'));   // 떠 있는 쿠키 안내도 같은 언어로
-    });
-  });
-
-  elements.serviceGroup.addEventListener('change', () => {
-    state.serviceGroup = elements.serviceGroup.value || '';
-    clearAllDetailFields();
-    renderServiceDetailPanel({ clearHidden: true });
-  });
-
-  elements.businessInvoiceNeeded.addEventListener('change', toggleBusinessFields);
-  elements.form.addEventListener('submit', handleSubmit);
-  elements.restartBtn.addEventListener('click', resetForm);
+/* ---------- 화면 ---------- */
+function drawSend() { $('send').textContent = t(sending ? 'sending' : 'send'); $('send').disabled = sending; }
+function drawDone() {
+  const s = t('sum'), rows = [[s.service, say('serviceGroup')], ...(ASK[service] || []).map((q) => [QUESTIONS[q].s[AT[lang] - 1], say(q)]), [s.phone, sent.phone], [s.email, sent.email], [s.firm, sent.firm ? t('firmYes') : ''], [s.at, momentText(sent.at.slice(0, 10), sent.at.slice(11, 16), lang)]];
+  $('sum').innerHTML = rows.filter((r) => r[1]).map((r) => `<div><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('');
+}
+function render() {
+  document.documentElement.lang = lang; document.title = `${t('title')} · Studio mean`;
+  document.querySelectorAll('.lang-btn').forEach((b) => { const on = b.dataset.lang === lang; b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); });
+  document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+  $('title').textContent = t(sent ? 'done' : 'title'); $('lede').textContent = t(sent ? 'doneText' : 'lede');
+  form.hidden = !!sent; $('done').hidden = !sent;
+  box('serviceGroup').innerHTML = chips('serviceGroup'); drawDetails(); drawSend(); tell('');
+  if (sent) drawDone();
 }
 
-bindEvents();
-toggleBusinessFields();
-elements.formStartedAt.value = String(state.formStartedAt);
-refreshSecurityToken();
-render();
+form.addEventListener('submit', submit);
+form.addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) pick(b.closest('[data-q]').dataset.q, b.dataset.v); });
+form.elements.businessInvoiceNeeded.addEventListener('change', (e) => { $('firm').hidden = !e.target.checked; });
+document.querySelector('.lang-panel').addEventListener('click', (e) => { const b = e.target.closest('[data-lang]'); if (!b || b.dataset.lang === lang) return; lang = b.dataset.lang; store(lang); render(); });
+$('again').addEventListener('click', () => { form.reset(); $('firm').hidden = true; sent = null; service = asked(); picked = {}; newToken(); render(); scrollTo(0, 0); $('title').focus({ preventScroll: true }); });
+swingOnScroll(); newToken(); render();

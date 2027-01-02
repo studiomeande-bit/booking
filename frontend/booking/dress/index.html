@@ -2,47 +2,45 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>웨딩드레스 무료 대여 · Studio mean</title>
+  <link rel="preload" href="/font/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="/studio-mean-logo.png" type="image/png">
   <meta name="robots" content="noindex, nofollow">
-  <title>Studio mean · 웨딩드레스 무료대여</title>
-  <link rel="icon" href="../studio-mean-logo.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&display=swap">
-  <link rel="stylesheet" href="/dress/dress.css?v=d559f01113">
+  <meta property="og:title" content="Studio mean">
+  <meta property="og:image" content="https://booking.studio-mean.com/dress/photos/03-main-1.jpg">
+  <link rel="stylesheet" href="/dress/dress.min.css?v=7a57f0d9f0">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="https://studio-mean.com/" target="_blank" rel="noopener">Studio_mean</a>
-    <div class="lang-panel" aria-label="언어 선택">
-      <button type="button" class="lang-btn active" data-lang="ko">한국어</button>
-      <button type="button" class="lang-btn" data-lang="en">EN</button>
-      <button type="button" class="lang-btn" data-lang="de">DE</button>
+  <header class="top">
+    <div class="top-in">
+      <a class="logo" href="https://studio-mean.com/"><img src="/studio-mean-logo.svg?v=20260415-logo3" alt="Studio mean" width="160" height="48"></a>
+      <div class="lang-panel" role="group" aria-label="Language">
+        <button type="button" class="lang-btn" data-lang="de" lang="de" aria-label="Deutsch">DE</button>
+        <button type="button" class="lang-btn" data-lang="en" lang="en" aria-label="English">EN</button>
+        <button type="button" class="lang-btn" data-lang="ko" lang="ko" aria-label="한국어">KO</button>
+      </div>
     </div>
+    <div class="rail" aria-hidden="true"></div>
   </header>
-
-  <main class="wrap">
-    <!-- 전 내용은 dress.js 가 copy-3lang 데이터에서 렌더한다.
-         손으로 문자열을 나열하면 언어 전환에서 한 줄씩 빠진다(HANDOFF §3-5) -->
-    <header class="page-head" id="pageHead"></header>
-    <nav class="index" id="indexStrip" aria-label="드레스 목록"></nav>
-    <div id="records"></div>
-    <section class="props" id="propsSec"></section>
-    <section class="practical" id="guideSec"></section>
+  <main class="shell">
+    <!-- 내용은 모두 dress.js 가 copy.js 에서 그린다. 손으로 적으면 언어를 바꿀 때 한 줄씩 빠진다 -->
+    <nav id="line" class="line"></nav>
+    <section id="intro" class="intro"></section>
+    <div id="dresses"></div>
+    <section id="guide" class="guide"></section>
   </main>
-
-  <footer class="foot" id="siteFoot">
-    <span>Studio mean · Holzweg-Passage 3, 61440 Oberursel</span>
-    <a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a>
-    <nav aria-label="Legal"><a href="/impressum/">Impressum</a> · <a href="/datenschutz/">Datenschutz</a></nav>
-    <p class="foot-note" id="footNote"></p>
+  <footer class="site-footer" aria-label="Studio information and legal notice">
+    <div class="site-footer-in">
+      <p id="foot"></p>
+      <nav class="site-footer-links" aria-label="Legal links">
+        <a href="/impressum/">Impressum</a>
+        <a href="/datenschutz/">Datenschutz</a>
+      </nav>
+      <address>Studio mean, Taewoong Min<br>Holzweg-Passage 3, 61440 Oberursel (Taunus)<br><a href="tel:+4917660939400">+49 176 6093 9400</a>, <a href="https://wa.me/4917660939400" target="_blank" rel="noopener">WhatsApp</a><br><a href="mailto:studio.mean.de@gmail.com">studio.mean.de@gmail.com</a></address>
+    </div>
   </footer>
-
-  <div class="lb" id="lightbox" aria-modal="true" role="dialog">
-    <button type="button" id="lbClose" aria-label="닫기">×</button>
-    <img id="lbImg" alt="">
-  </div>
-
-  <script src="/dress/dress.js?v=204d291ecd"></script>
+  <dialog id="big" class="big"><form method="dialog"><button id="bigClose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></form><img id="bigImg" alt=""></dialog>
+  <script defer src="/dress/dress.min.js?v=2b6f825bf2"></script>
 </body>
 </html>

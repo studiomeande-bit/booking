@@ -20,7 +20,7 @@ let lang = chosen ? query.get('lang').toLowerCase() : known(String(navigator.lan
 let d = null, state = '', today = berlinToday(), failed = '', rain = null, messages = null, drawn = false, filmJump = location.hash === '#film';
 
 const say = (s) => esc(s).replace(/E-Mail|\d\d:\d\d/g, '<span class="nb">$&</span>');   // 줄 끝에서 'E-', 사파리에서 '14:' 로 갈라지지 않게
-const euro = (v) => { const n = (Math.round((Number(v) || 0) * 100) / 100).toLocaleString(lang === 'en' ? 'en-US' : 'de-DE', { minimumFractionDigits: Number(v) % 1 ? 2 : 0 }); return lang === 'de' ? `${n} €` : `€${n}`; };
+const euro = (v) => { const n = (Math.round((Number(v) || 0) * 100) / 100).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { minimumFractionDigits: Number(v) % 1 ? 2 : 0 }); return lang === 'de' ? `${n} €` : `€${n}`; };
 const outside = () => ['snap', 'wed', 'biz', '마이리얼트립'].includes(d.itemGroup);   // 출장 촬영 — 스튜디오 길 안내가 아니라 그 장소
 const mapOf = () => (outside() ? (d.location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.location)}` : '') : d.mapUrl || '');
 const show = (id, html) => { $(id).hidden = !html; if (html !== undefined) $(id).innerHTML = html; };

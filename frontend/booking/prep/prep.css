@@ -1,6 +1,7 @@
-/* 촬영 준비 설문 — 흰 벽. 바탕은 shared/wall.css, 사진·이름표·동의 칸은 shared/prints.css */
+/* 촬영 준비 설문 — 흰 벽. 바탕은 shared/wall.css, 사진·이름표·동의 칸은 shared/prints.css, 고르는 단추는 shared/form.css */
 @import "../../shared/wall.css";
 @import "../../shared/prints.css";
+@import "../../shared/form.css";
 @import "../font.css";
 
 .waiting { padding: 30vh 0; text-align: center; color: var(--soft); }
@@ -13,7 +14,6 @@
 
 /* ---------- 문항 ---------- */
 .q { padding-top: 40px; scroll-margin-top: var(--head); }
-.q > h2 small { margin-left: 8px; font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--soft); white-space: nowrap; }
 .q > .fine { margin-top: 5px; }
 .q-msg { margin-top: 8px; font-size: 15px; font-weight: 500; color: var(--bad); }
 .rest { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 15px; color: var(--soft); }
@@ -23,14 +23,6 @@
 .words { display: flex; flex-wrap: wrap; gap: 4px 2px; margin: 14px -13px 0; }
 .word { position: relative; min-height: 48px; padding: 5px 13px; border: 0; background: none; font-size: 21px; line-height: 1.5; letter-spacing: -.012em; -webkit-tap-highlight-color: transparent; }
 .word .pen { inset: 1px 1px; width: calc(100% - 2px); height: calc(100% - 2px); }
-
-.chips { display: flex; flex-wrap: wrap; gap: 12px 10px; margin-top: 16px; }
-.chips.rows { display: grid; }
-.chip { position: relative; min-height: 48px; padding: 11px 16px; border: 1px solid #c6c6cf; border-radius: 3px; background: #fff; font-size: 16px; line-height: 1.45; text-align: left; -webkit-tap-highlight-color: transparent; }
-.chip small { display: block; font-size: 14px; line-height: 1.5; color: var(--soft); }
-.chip.on { border-color: transparent; }
-.chip .pen.loop { inset: -4px -5px; width: calc(100% + 10px); height: calc(100% + 8px); }
-.rows .chip .pen.loop { inset: -5px -12px; width: calc(100% + 24px); height: calc(100% + 10px); }
 
 /* 배경지: 고르면 롤이 내려온다(예약 화면과 같은 모양) */
 .rolls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
@@ -51,7 +43,7 @@
 #noteInput { min-height: 112px; }
 .q > input { margin-top: 12px; }
 .q > input[aria-invalid="true"] { border-color: var(--bad); }
-@media (hover: hover) { .word:hover { color: var(--pen); } .chip:not(.on):hover { border-color: var(--ink); } }
+@media (hover: hover) { .word:hover { color: var(--pen); } }
 
 /* ---------- 보낸 뒤 ---------- */
 .done { padding-top: 38px; }

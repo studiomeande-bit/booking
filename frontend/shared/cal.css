@@ -1,0 +1,32 @@
+/* 레일에 건 종이 달력, 시간 단추, 달력에서 떼어 건 날짜 한 장. 수령 시간 화면과 TFP 신청이 같이 쓴다.
+   ponytail: 예약 화면(booking.css)은 같은 모양을 제 파일에 갖고 있다 — 예약 화면을 다음에 손댈 때 이 파일로 합친다. */
+.cal { position: relative; margin-top: 62px; padding: 12px 11px 16px; background: #fff; box-shadow: var(--hang); }
+.cal::before { content: ""; position: absolute; inset: -40px -10px auto; height: 40px; background: linear-gradient(var(--wire) 0 0) 24% 0 / 1px 100% no-repeat, linear-gradient(var(--wire) 0 0) 76% 0 / 1px 100% no-repeat, var(--rail) 0 0 / 100% 4px no-repeat, linear-gradient(rgb(26 26 46 / .1), transparent); }
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.cal-head strong { font-size: 18px; }
+.month-btn { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; background: none; }
+.month-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.month-btn:disabled { opacity: .25; cursor: default; }
+.week, .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.week span { padding: 8px 0; text-align: center; font-size: 13px; color: var(--soft); }
+.day { position: relative; display: grid; place-items: center; height: 50px; padding: 0; border: 0; background: none; font-weight: 500; font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent; }
+.day:disabled { color: #a3a3ad; font-weight: 400; cursor: default; }
+.day .pen { inset: 3px calc(50% - 23px); width: 46px; height: 44px; }
+.cal-note { margin: 8px 6px 0; font-size: 14px; color: var(--soft); }
+.cal-note:empty { display: none; }
+.cal-note button { margin-left: 8px; }
+.slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 10px; margin-top: 14px; }
+.slots:empty { display: none; }
+.slot { position: relative; min-height: 50px; padding: 4px; border: 1px solid #c6c6cf; border-radius: 3px; background: #fff; -webkit-tap-highlight-color: transparent; }
+.slot.on { border-color: transparent; }
+.slot .pen { inset: -4px -4px; width: calc(100% + 8px); height: calc(100% + 8px); }
+@media (hover: hover) { .day:not(:disabled):hover { color: var(--pen); } .slot:not(.on):hover { border-color: var(--ink); } }
+.leaf { display: grid; align-content: center; justify-items: center; aspect-ratio: 3 / 4; padding: 10px; text-align: center; font-size: 15px; line-height: 1.4; }
+.leaf b { font-size: 58px; line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+@media (min-width: 900px) {
+  .cal { padding: 16px 22px 20px; }
+  .day { height: 56px; }
+  .day .pen { top: 6px; }
+  .leaf { font-size: 18px; }
+  .leaf b { font-size: 88px; }
+}

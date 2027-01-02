@@ -102,6 +102,7 @@ add('예약', 'confirm', '예약 확정 (스튜디오, 계약금)', confirm('sp'
 add('예약', 'confirmSoon', '예약 확정 (촬영이 입금 기한보다 먼저)', confirm('sp', { price: 240, dep: 50, people: '3', at: '2027-01-09 11:00' }));
 add('예약', 'confirmProf', '예약 확정 (프로필, 계약금 없음)', confirm('pb', { price: 65 }));
 add('예약', 'confirmPass', '예약 확정 (여권)', confirm('pass', { price: 30, countries: ['DE'] }));
+add('예약', 'confirmPass3', '예약 확정 (여권, 세 분이 서로 다른 나라)', confirm('pass', { price: 100, people: '3', countries: ['KR', 'DE'], tag: '[국가별 신청] 2명:한국+독일, 1명:Kanada\n' }));
 add('예약', 'confirmBaby', '예약 확정 (백일)', confirm('bd', { price: 270, dep: 50, people: '3', baby: 'baekil', survey: ['baby'] }));
 add('예약', 'confirmCity', '예약 확정 (하이델베르크, 옵션)', confirm('hd', { price: 575, dep: 50, people: '2', at: '2027-01-16 09:00', options: '당일 미리보기 3장 +25€ | 세로 릴스 30초 +60€', optionKeys: ['pre3', 'reel'], location: { ko: '하이델베르크 구시가지', de: 'Heidelberg, Altstadt', en: 'Heidelberg Old Town' } }));
 add('예약', 'confirmHome', '예약 확정 (홈스냅)', confirm('op', { price: 220, dep: 50, people: '3', tag: '[홈스냅]', location: { ko: 'Musterweg 1, 61440 Oberursel', de: 'Musterweg 1, 61440 Oberursel', en: 'Musterweg 1, 61440 Oberursel' } }));

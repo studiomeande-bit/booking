@@ -990,6 +990,7 @@ const COPY = {
     refBrowse: '@studio_mean 사진 보기',
     refHow: '게시물 아래 종이비행기를 누르면 ‘링크 복사’가 있습니다.',
     refTag: '원하는 컷',
+    dressNote: (no) => `드레스 ${no}번을 입고 싶습니다.`,
     consentTitle: '표준 촬영 계약서 및 예약 조건',
     consentCopy: '예약을 완료하기 전 아래 표준 촬영 계약 조건을 확인해 주세요. 본 조건은 예약 시 선택 또는 입력한 촬영 상품, 일정, 장소, 비용, 납품 방식 및 별도 합의사항과 함께 적용됩니다.',
     requiredConsentLabel: '필수 동의',
@@ -1248,6 +1249,7 @@ const COPY = {
     refBrowse: 'Browse @studio_mean',
     refHow: 'Tap the paper plane below the post, then “Copy link”.',
     refTag: 'Shots I’d like',
+    dressNote: (no) => `I’d like to wear dress no. ${no}.`,
     consentTitle: 'Standard photography contract and booking terms',
     consentCopy: 'Please read the standard contract terms below before completing your booking. They apply together with the shooting package, date, location, price, delivery method and any separate agreements selected or entered at booking.',
     requiredConsentLabel: 'Required',
@@ -1506,6 +1508,7 @@ const COPY = {
     refBrowse: '@studio_mean ansehen',
     refHow: 'Tippen Sie unter dem Beitrag auf den Papierflieger, dann auf „Link kopieren“.',
     refTag: 'Wunschbilder',
+    dressNote: (no) => `Ich möchte das Kleid Nr. ${no} tragen.`,
     consentTitle: 'Standard-Fotovertrag und Buchungsbedingungen',
     consentCopy: 'Bitte prüfen Sie vor Abschluss der Buchung die folgenden Standard-Vertragsbedingungen. Diese Bedingungen gelten zusammen mit dem bei der Buchung ausgewählten oder eingegebenen Shooting-Paket, Termin, Ort, Preis, Lieferart und gesonderten Vereinbarungen.',
     requiredConsentLabel: 'Pflicht',
@@ -1820,9 +1823,19 @@ function applyDeepLinkGroup() {
   }
 }
 
+/* 다른 화면에서 이어 온 것: 드레스 페이지의 ?dress=03 은 요청사항에, 상품권의 ?code= 는 상품권 칸에 적어 둔다. 손님이 고치거나 지우실 수 있다.
+   값이 아니라 기본값(defaultValue)에 적는다 — 촬영·상품을 고를 때마다 form.reset() 이 칸을 비우는데, 기본값은 그때 되살아난다 */
+function applyLinkExtras() {
+  const params = new URLSearchParams(window.location.search), no = params.get('dress') || '';
+  if (/^0[1-6]$/.test(no)) els.form.elements.memo.defaultValue = getCopy().dressNote(no);
+  const code = String(params.get('code') || '').trim().toUpperCase();
+  if (/^[A-Z0-9-]{6,30}$/.test(code)) { document.getElementById('gutscheinCodeInput').defaultValue = code; document.getElementById('extrasBox').open = true; }
+}
+
 async function boot() {
   wireEvents();
   applyCopy();
+  applyLinkExtras();
   pingFunnelOnce('visit', { targets: [langOrigin] });
   const cachedInit = readInitDataCache();
   if (cachedInit) {
@@ -3047,6 +3060,8 @@ const GUTSCHEIN_MSG = {
     prizeNote: '화~금요일, 2027년 6월 30일까지 촬영할 수 있어요. 추가 인원·옵션은 기존 금액대로예요.',
     prizeConsent: '이벤트 당첨 예약은 사진 소개 동의가 필요해요.',
     prizeConsumed: '당첨 예약이 접수되었습니다. 감사합니다!',
+    sendNow: (b) => `바뀐 금액을 확인하시고 맨 아래 ‘${b}’ 버튼을 한 번 더 눌러 주세요.`,
+    sendWithout: (b) => `상품권 없이 예약하시려면 맨 아래 ‘${b}’ 버튼을 한 번 더 눌러 주세요.`,
     remove: '제거'
   },
   en: {
@@ -3077,6 +3092,8 @@ const GUTSCHEIN_MSG = {
     prizeNote: 'Bookable Tuesday–Friday until 30 June 2027. Extra people and options are charged as usual.',
     prizeConsent: 'Prize bookings require consent to feature the photos.',
     prizeConsumed: 'Your prize booking was received. Thank you!',
+    sendNow: (b) => `Please check the new total, then press “${b}” at the bottom again.`,
+    sendWithout: (b) => `To book without the voucher, press “${b}” at the bottom again.`,
     remove: 'Remove'
   },
   de: {
@@ -3092,9 +3109,9 @@ const GUTSCHEIN_MSG = {
     HELD: 'Dieser Code wird gerade in einer anderen Buchung verwendet. Bitte in 15 Minuten erneut versuchen.',
     PRODUCT_MISMATCH: 'Dieser Gutschein gilt nicht für die gewählte Leistung.',
     error: 'Der Gutschein konnte nicht angewendet werden. Bitte später erneut versuchen.',
-    applied: (code, d) => `${code} angewendet. Rabatt −€${d}`,
+    applied: (code, d) => `${code} angewendet. Rabatt −${d} €`,
     holdNote: 'Der Code ist bis zum Absenden für die unten angezeigte Zeit reserviert.',
-    holdExpired: 'Die Reservierungszeit ist abgelaufen. Bitte erneut auf [Anwenden] klicken.',
+    holdExpired: 'Die Reservierungszeit ist abgelaufen. Bitte erneut auf „Einlösen“ klicken.',
     consumed: 'Ihr Gutschein wurde auf die Buchung angewendet. Vielen Dank!',
     PRIZE_NOT_FOUND: 'Gewinncode nicht gefunden. Bitte erneut prüfen.',
     PRIZE_USED: 'Dieser Gewinncode wurde bereits eingelöst.',
@@ -3103,10 +3120,12 @@ const GUTSCHEIN_MSG = {
     PRIZE_PRODUCT_MISMATCH: 'Dieser Gewinncode gilt nicht für die gewählte Leistung. Bitte wählen Sie die gewonnene Leistung.',
     PRIZE_DATE_RANGE: 'Der Gewinncode gilt für Shootings bis 30.06.2027. Bitte wählen Sie ein anderes Datum.',
     PRIZE_WEEKDAY: 'Der Gewinncode gilt nur dienstags bis freitags. Bitte wählen Sie ein anderes Datum.',
-    prizeApplied: (code) => `${code} Gewinn angewendet. Leistung €0`,
+    prizeApplied: (code) => `${code} Gewinn angewendet. Leistung 0 €`,
     prizeNote: 'Buchbar dienstags bis freitags bis 30.06.2027. Zusätzliche Personen und Optionen werden wie üblich berechnet.',
     prizeConsent: 'Für Gewinn-Buchungen ist die Einwilligung zur Fotoverwendung nötig.',
     prizeConsumed: 'Ihre Gewinn-Buchung ist eingegangen. Vielen Dank!',
+    sendNow: (b) => `Bitte prüfen Sie den neuen Betrag und drücken Sie ganz unten noch einmal auf „${b}“.`,
+    sendWithout: (b) => `Wenn Sie ohne Gutschein buchen möchten, drücken Sie ganz unten noch einmal auf „${b}“.`,
     remove: 'Entfernen'
   }
 };
@@ -7261,9 +7280,26 @@ async function changeMonth(offset) {
   }
 }
 
+/* 상품권 코드를 적고 '적용'을 누르지 않은 채 보내면 할인 없이 접수됐다 — 한 번 멈춰 대신 적용해 보여 드린다. 같은 코드로 또 누르시면 그대로 보낸다(안 되는 코드가 예약을 막지 않게) */
+let askedCode = '';
+async function typedCodeStops() {
+  const code = String(document.getElementById('gutscheinCodeInput')?.value || '').trim().toUpperCase();
+  if (!code || code === askedCode || getActiveGutschein() || getActivePrize()) return false;
+  askedCode = code;
+  document.getElementById('extrasBox').open = true;
+  els.submitBtn.disabled = true;
+  await applyGutscheinCode();
+  updateSubmitState();
+  const t = gutscheinMsg();
+  document.getElementById('gutscheinResult').insertAdjacentHTML('beforeend', `<div class="gs-line">${escapeHtml((state.gutschein || state.prize ? t.sendNow : t.sendWithout)(els.submitBtn.textContent.trim()))}</div>`);
+  document.getElementById('gutscheinBox').scrollIntoView({ block: 'center' });
+  return true;
+}
+
 async function onSubmit(event) {
   event.preventDefault();
   if (!state.selectedProduct || !state.selectedDate || !state.selectedSlot) return;
+  if (await typedCodeStops()) return;
   normalizeBookingContactFields();
   const formData = new FormData(els.form);
   const isPass = state.selectedProduct.g === 'pass' || state.selectedProduct.t === 'passport';
@@ -7466,6 +7502,7 @@ async function onSubmit(event) {
     renderSubmitResult(payload, result);
     setBanner(getCopy().submitDone, 'success');
     state.bookingRequestId = null;
+    els.form.elements.memo.defaultValue = document.getElementById('gutscheinCodeInput').defaultValue = '';   // 이어 온 것은 이 예약에 썼다
     els.form.reset();
     state.selectedSlot = '';
     state.selectedSlotMeta = null;

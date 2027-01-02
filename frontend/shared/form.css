@@ -1,0 +1,22 @@
+/* 손님이 적는 화면의 공통 부품: 고르는 단추(고르면 연필 동그라미), 이름표가 달린 칸, 동의 줄, 칸 바로 아래의 안내 */
+.q > h2 small { margin-left: 8px; font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--soft); white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 12px 10px; margin-top: 16px; }
+.chips.rows { display: grid; }
+.chip { position: relative; min-height: 48px; padding: 11px 16px; border: 1px solid #c6c6cf; border-radius: 3px; background: #fff; font-size: 16px; line-height: 1.45; text-align: left; -webkit-tap-highlight-color: transparent; }
+.chip small { display: block; font-size: 14px; line-height: 1.5; color: var(--soft); }
+.chip.on { border-color: transparent; }
+.chip .pen.loop { inset: -4px -5px; width: calc(100% + 10px); height: calc(100% + 8px); }
+.rows .chip .pen.loop { inset: -5px -12px; width: calc(100% + 24px); height: calc(100% + 10px); }
+@media (hover: hover) { .chip:not(.on):hover { border-color: var(--ink); } }
+
+.field { display: block; margin-top: 22px; font-size: 15px; font-weight: 500; }
+.field small { display: block; margin-top: 7px; font-size: 14px; line-height: 1.55; font-weight: 400; color: var(--soft); }
+.field em { font-style: normal; font-weight: 400; color: var(--soft); }   /* 선택 */
+.field textarea { min-height: 84px; field-sizing: content; }
+.field [aria-invalid="true"] { border-color: var(--bad); }
+.check { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 13px; padding: 13px 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.55; cursor: pointer; }
+.check:last-of-type { border-bottom: 1px solid var(--line); }
+.check small { display: block; margin-top: 3px; font-size: 14px; line-height: 1.55; color: var(--soft); }
+.check [aria-invalid="true"] { border-color: var(--bad); box-shadow: 0 0 0 1px var(--bad); }
+.said { margin-top: 10px; font-size: 15px; line-height: 1.5; font-weight: 500; color: var(--bad); }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }   /* 사람 눈에 안 보이는 칸 — 채워져 오면 자동 입력이다 */
