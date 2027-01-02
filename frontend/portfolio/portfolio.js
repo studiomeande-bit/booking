@@ -48,6 +48,7 @@ const SHOOTS = {
   '260617_f3f0d0': [1, 'solo', 'steg', 'out face', 'snap', { 2: 'main', 3: 'main', 4: 'berg' }],
   '260530_0b9a01': [2, 'sib', 'studio', 'fam baby', 'sib'],
   '260331_41c673': [3, 'kid', 'studio', 'baby', 'prof'],
+  '250830_804229': [1, 'sib', 'studio', 'fam baby', 'sib'],
   '250823_c66b51': [1, 'kid', 'studio', 'baby', 'prof'],
   '250607_aed345': [1, 'belly', 'studio', 'fam', 'fam'],
   '250521_71ca44': [1, 'face', 'studio', 'face', 'prof'],
