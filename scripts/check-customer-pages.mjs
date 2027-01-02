@@ -71,5 +71,18 @@ for (const page of ['booking/status', 'booking/prep', 'booking/widerruf', 'booki
   if (!/property="og:image"/.test(read(`${page}/index.html`))) fails.push(`${page}: 링크 미리보기 그림(og:image)이 없습니다`);
 }
 
+/* 통계를 묻는 창이 다음 단추를 숨기면, 답하지 않은 손님은 예약도 셀렉도 더 나아가지 못한다(2026-12-31~2027-01-02 에 실제로 그랬다) */
+for (const sheet of ['booking/booking.css', 'shared/wall.css']) {
+  const css = read(sheet);
+  if (/:has\(\.studio-consent-banner\)[^{}]*\.bar\b/.test(css) || !/:has\(\.bar:not\([^{}]*\.studio-consent-banner \{ display: none/.test(css)) fails.push(`${sheet}: 통계 창이 떠 있는 동안 아래 다음 단추가 숨거나 가려집니다`);
+}
+
+/* 촬영이나 구성을 바꿔도 적은 이름과 연락처는 남고, 동의는 새로 받는다 */
+const js = read('booking/booking.js'), keep = js.match(/const KEPT_FIELDS = [\s\S]*?\nfunction clearChoices\(\) \{[\s\S]*?\n\}/)?.[0] || 'function clearChoices() {}';
+const box = (value, checked) => ({ type: checked === undefined ? 'text' : 'checkbox', value, checked }), elements = { name: box('김하늘'), phone: box('+49 176'), email: box('a@b.de'), memo: box('메모'), heardFrom: box('insta'), businessInvoiceNeeded: box('on', true), gdprConsent: box('on', true), babyName: box('하늘') };
+runInNewContext(`${keep}; clearChoices()`, { getPhoneCountrySelect: () => null, els: { form: { elements, reset() { Object.values(elements).forEach((f) => { if (f.type === 'checkbox') f.checked = false; else f.value = ''; }); } } } });
+const left = Object.entries(elements).filter(([, f]) => (f.type === 'checkbox' ? f.checked : f.value)).map(([k]) => k).join();
+if (left !== 'name,phone,email,memo,heardFrom,businessInvoiceNeeded' || (js.match(/\n  clearChoices\(\);/g) || []).length !== 2) fails.push(`촬영이나 구성을 바꿀 때 남는 칸이 다릅니다 — ${left}`);
+
 if (fails.length) { console.error('✗ 손님 화면 검사 실패\n' + fails.map((f) => '  - ' + f).join('\n')); process.exit(1); }
 console.log(`✓ 손님 화면 — 문구 ${count}칸(한·영·독 모두 있음) · 통계 주소에 상품권 코드·세션 번호 없음`);

@@ -1841,6 +1841,15 @@ function applyLinkExtras() {
   if (/^[A-Z0-9-]{6,30}$/.test(code)) { document.getElementById('gutscheinCodeInput').defaultValue = code; document.getElementById('extrasBox').open = true; }
 }
 
+/* 촬영이나 구성을 바꿔도 손님이 적은 것은 남긴다. 동의, 상품권, 아기 이름처럼 상품에 딸린 것은 새로 받는다 */
+const KEPT_FIELDS = ['name', 'phone', 'email', 'address', 'refLinks', 'memo', 'heardFrom', 'businessInvoiceNeeded', 'businessCompanyName', 'businessCompanyAddress', 'businessVatId', 'businessInvoiceEmail', 'businessInvoiceRef'];
+function clearChoices() {
+  const fields = [...KEPT_FIELDS.map((key) => els.form.elements[key]), getPhoneCountrySelect(els.form.elements.phone)].filter(Boolean);
+  const typed = fields.map((field) => (field.type === 'checkbox' ? field.checked : field.value));
+  els.form.reset();
+  fields.forEach((field, i) => { if (field.type === 'checkbox') field.checked = typed[i]; else if (field.value !== typed[i]) field.value = typed[i]; });
+}
+
 async function boot() {
   wireEvents();
   applyCopy();
@@ -5794,7 +5803,7 @@ function selectGroup(groupKey, { tapped = true, place = '' } = {}) {
   state.businessVideoEdit = 'raw';
   state.businessAddonKeys = [];
   state.eventCategory = '';
-  els.form.reset();
+  clearChoices();
   resetPassAddon();
   els.generalPeople.value = '1';
   els.generalPeopleCustom?.classList.add('hidden-field');
@@ -5858,7 +5867,8 @@ async function selectProduct(productId) {
   state.businessVideoEdit = 'raw';
   state.businessAddonKeys = [];
   if (state.selectedProduct?.g !== 'biz') state.eventCategory = '';
-  els.form.reset();
+  clearChoices();
+  renderReturnNotice();   // 당일 재방문 할인은 상품마다 다르다
   resetPassAddon();
   els.generalPeople.value = String(getDefaultPeopleForProduct(state.selectedProduct));
   els.generalPeopleCustom?.classList.add('hidden-field');

@@ -96,9 +96,9 @@ summary::-webkit-details-marker { display: none; }
 .bar-main { font-size: 15px; line-height: 1.4; font-weight: 500; }
 .bar-sub { margin-top: 1px; font-size: 13px; line-height: 1.4; color: var(--soft); }
 .bar-sub:empty { display: none; }
-body:has(.studio-consent-banner) .bar { display: none; }   /* 쿠키 창이 막대를 덮는다 — 답할 때까지 막대를 내린다 */
+body:has(.bar:not([hidden], .hidden)) .studio-consent-banner { display: none; }   /* 통계를 묻는 창이 다음 단추를 막지 않게 비켜 있는다 */
 body:has(.bar:not(.hidden)) .site-footer { padding-bottom: calc(32px + var(--barh) + env(safe-area-inset-bottom)); }
-.note { position: fixed; left: var(--pad); right: var(--pad); bottom: calc(var(--barh) + 14px + env(safe-area-inset-bottom)); z-index: 70; display: none; grid-template-columns: 1fr 44px; max-width: 560px; margin: 0 auto; background: var(--ink); color: #fff; border-radius: 3px; box-shadow: 0 14px 30px -10px rgb(26 26 46 / .6); }
+.note { position: fixed; left: var(--pad); right: var(--pad); bottom: calc(var(--barh) + 14px + env(safe-area-inset-bottom)); z-index: 10000; display: none; grid-template-columns: 1fr 44px; max-width: 560px; margin: 0 auto; background: var(--ink); color: #fff; border-radius: 3px; box-shadow: 0 14px 30px -10px rgb(26 26 46 / .6); }
 .note.on { display: grid; animation: bar-in .3s cubic-bezier(.2, .8, .3, 1); }
 .note p { padding: 13px 0 13px 18px; font-size: 15px; line-height: 1.5; }
 .note button { display: grid; place-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: #fff; }
